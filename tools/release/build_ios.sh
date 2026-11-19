@@ -5,6 +5,7 @@
 #   tools/release/build_ios.sh --check-only      # settings and tools only
 #   tools/release/build_ios.sh                   # build export/ios/DhabaRush-<version>-<build>.ipa
 #   tools/release/build_ios.sh --build=308       # same, with build number 308
+#   tools/release/build_ios.sh --debug ...       # Godot debug template instead of release
 #   tools/release/build_ios.sh --upload --yes    # build, then upload to App Store Connect
 #   tools/release/build_ios.sh --install=<UDID>  # build for a cable-connected iPhone/iPad
 #                                                # (Developer Mode on), install and launch it
@@ -33,9 +34,10 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 PRESET="iOS"
 GODOT_DATA="$HOME/Library/Application Support/Godot"
 
-CHECK_ONLY=0; UPLOAD=0; YES=0; BUILD=""; KEEP=0; DEVICE=""; WORKTREE=0
+CHECK_ONLY=0; UPLOAD=0; YES=0; BUILD=""; KEEP=0; DEVICE=""; WORKTREE=0; GODOT_MODE="release"
 for a in "$@"; do
   case "$a" in
+    --debug) GODOT_MODE="debug" ;;   # Godot debug template (engine errors logged, debug-only switches on)
     --worktree) WORKTREE=1 ;;   # build the working tree (uncommitted changes too), not the last commit
     --check-only) CHECK_ONLY=1 ;;
     --upload) UPLOAD=1 ;;
@@ -43,7 +45,7 @@ for a in "$@"; do
     --build=*) BUILD="${a#--build=}" ;;
     --install=*) DEVICE="${a#--install=}" ;;
     --keep) KEEP=1 ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) printf 'unknown option: %s\n' "$a" >&2; exit 2 ;;
   esac
 done
@@ -148,8 +150,8 @@ say "building $VERSION ($BUILDNO) from commit $COMMIT"
 # ---- Godot: import, then write the Xcode project
 say "Godot import (a few minutes on a fresh copy)"
 HOME="$WORK/home" "$GODOT" --headless --path "$WORK/proj" --import > "$WORK/import.log" 2>&1 || die "Godot import failed: $WORK/import.log (run with --keep)"
-say "Godot export ($PRESET)"
-HOME="$WORK/home" "$GODOT" --headless --path "$WORK/proj" --export-release "$PRESET" "$WORK/out/DhabaRush.ipa" > "$WORK/export.log" 2>&1 \
+say "Godot export ($PRESET, $GODOT_MODE template)"
+HOME="$WORK/home" "$GODOT" --headless --path "$WORK/proj" --export-$GODOT_MODE "$PRESET" "$WORK/out/DhabaRush.ipa" > "$WORK/export.log" 2>&1 \
   || { grep -E "^ERROR" -A2 "$WORK/export.log" | head -20; die "Godot export failed (run with --keep to see $WORK/export.log)"; }
 [[ -d "$WORK/out/DhabaRush.xcodeproj" ]] || die "Godot wrote no Xcode project"
 
