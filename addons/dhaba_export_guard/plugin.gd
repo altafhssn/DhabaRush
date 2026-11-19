@@ -76,6 +76,10 @@ class AbiGuardExport:
 		return out
 
 	func _export_begin(features: PackedStringArray, is_debug: bool, _path: String, _flags: int) -> void:
+		# Godot calls _export_begin for every platform (_supports_platform only
+		# gates the option overrides); the checks below are Android-only.
+		if not features.has("android"):
+			return
 		_ensure_r8()
 		_check_release(is_debug)
 		var blocked: Dictionary = Guard.blocked_abis()
