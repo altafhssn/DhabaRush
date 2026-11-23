@@ -10,25 +10,40 @@ Counts are Unicode code points, the strictest way to count. Play's own counter m
 
 ### 1a. English (United States), the default listing
 
+Rewritten 23 Nov 2026 for the build on TestFlight and the internal test (0.3.7, code 307): Rani narrates, the dhaba grows from a chai cart, the story, traffic that follows the dhaba, signboard rushes. The 2 Nov text is in git history (commit 0fde05b).
+
 | Field | Limit | Text | Count |
 |---|---|---|---|
 | App name | 30 | Dhaba Rush: Indian Idle Tycoon | 30 |
-| Short description | 80 | Apna highway dhaba: staff serve, you fix what's slow. Works without internet! | 77 |
-| Short description, experiment B | 80 | Indian idle tycoon: hire staff, fix what's slow, grow apna highway dhaba! | 73 |
-| Full description | 4000 | below | 3,128 |
+| Short description | 80 | Chai cart to highway dhaba: an Indian idle restaurant game that plays offline | 77 |
+| Short description, experiment B | 80 | Apna highway dhaba: staff serve, you fix what's slow. Works without internet! | 77 |
+| Full description | 4000 | below | 3,724 |
 
-The name was decided on 2026-10-20 (`docs/aso.md` §0) and stays (C9.1). The full brand line "Dhaba Rush: Highway Idle Tycoon" is 31 characters, so it lives on the feature graphic.
+The name was decided on 2026-10-20 (`docs/aso.md` §0) and stays (C9.1). The full brand line "Dhaba Rush: Highway Idle Tycoon" is 31 characters, so it lives on the feature graphic. The new short description leads with the growth hook and carries three search words the old one lacked ("idle", "restaurant", "game"); the 2 Nov short description is kept as experiment B.
 
-Rules this copy follows (C9.1, C9.2, C7.5): English first, with Hinglish ("apna dhaba"); the player's job is stated ("Your staff do the work. You decide what to fix next."), and "serve" is never the player's verb; "dhaba game" and "dukan wala game" appear once each, inside a sentence; "Works without internet" is in the short description and the first line; no earnings words ("earn", "money", "kamaai"); in-game amounts are "dhaba cash", never next to a real price; no MB figure until the phone test records Play's download size (owner-tasks.md).
+Rules this copy follows (C9.1, C9.2, C7.5): English first, with Hinglish ("apna dhaba"); the player's job is stated ("Your staff do the work. You decide what to fix next."), and "serve" is never the player's verb; "dhaba game", "dukan wala game" and "cooking game" appear once each, inside a sentence; "Works without internet" is in the first line and "plays offline" in the short description; no earnings words ("earn", "money", "kamaai"); in-game amounts are "dhaba cash", never next to a real price; no MB figure until the phone test records Play's download size (owner-tasks.md); the story lines say only what the three visits and Simran's phone messages do in the build (section 5).
 
 Full description:
 
 ```
-Run apna highway dhaba on a busy Indian road. Your staff do the work. You decide what to fix next. Works without internet, small download.
+Grow a small chai cart into a busy highway dhaba in this Indian idle restaurant game. Your staff do the work. You decide what to fix next. Works without internet, small download.
 
-Cooks make the chai and the rotis, waiters carry every order to the charpai, and the galla collects the bill. You spot what is slow and fix it: one more waiter, one more table, a faster cook. Munshi-ji, your manager, shows you where to start.
+"Papa said no. He said you run a tea stall." Simran believes in you, your sister Rani keeps the books and shows you where to start, and her father is watching. Build the dhaba that changes his mind.
 
-If you like a dukan wala game, this dhaba game is for you: apna dhaba, apna business, run your way.
+Cooks make the chai and the rotis, waiters carry every order to the charpai, and the galla collects the bill. You spot what is slow and fix it: one more waiter, one more table, a faster cook.
+
+If you like a dukan wala game or a cooking game, this dhaba game is for you: apna dhaba, apna business, run your way.
+
+🛺 FROM CHAI CART TO FAMILY DHABA
+• Start with a chai cart under a neem tree
+• Build a tin shack for the tandoor and the lassi, then a real dhaba for the kadai, and watch the builders put it up
+• Renovate into a Family Dhaba with an AC family hall: prices ×2 forever
+• Then open a second dhaba on NH 48 in Rajasthan, with 16 Rajasthani dishes from dal baati churma to laal maas
+
+💌 A FILMI LOVE STORY
+• Simran's messages arrive on your phone, with tips on what her father respects
+• Her father drives up to judge your dhaba at three big moments. The first time, he doesn't even get out of the car
+• After every visit, Rani tells you what he really thought
 
 ☕ 4 COUNTERS, 16 DISHES PER HIGHWAY
 • Chai counter: chai, coffee, green tea, kesar doodh
@@ -38,15 +53,11 @@ If you like a dukan wala game, this dhaba game is for you: apna dhaba, apna busi
 Level a counter up and new dishes join the menu. Every new dish makes each bill bigger.
 
 👥 SEE WHAT'S SLOW, FIX IT
-• A board at the gate counts the seats in use. When it says FULL, travellers wait at the gate and passing lorries drive on
+• The more your dhaba can serve, the more travellers pull in off the highway
+• A board at the gate counts the seats in use. When it says FULL, travellers wait at the gate
 • A four-line meter shows whether seats, cooks, waiters or cashiers hold you back
 • Waiters carry each traveller's whole order in one trip, and get a bigger tray at higher levels
-• Cooks at every counter make more at once; cashiers at the galla keep the bill line moving
-
-🏨 FROM ROADSIDE STOP TO FAMILY DHABA
-• Build a highway signboard after the kadai, and more lorries stop
-• Renovate into a Family Dhaba with an AC family hall: prices ×2 forever
-• Then open a second dhaba on NH 48 in Rajasthan, with 16 Rajasthani dishes from dal baati churma to laal maas
+• A highway signboard brings bigger lunch and dinner rushes
 
 📅 A REASON TO COME BACK
 • Aaj ka special: once your menu grows, come back on another day and one dish sells at double price for 24 hours
@@ -58,7 +69,7 @@ Lorries back into the truck parking, buses drop off hungry passengers, and autos
 💰 IDLE, THE FAIR WAY
 • Play offline, anywhere: no connection needed (bonus videos and purchases need one)
 • Your staff keep working while you're away: after 10 minutes or more, collect a share of your takings for up to 2 hours
-• Tasks pay dhaba cash, and every 10 tasks fill a bonus chest. After 20 claims, Munshi-ji claims finished tasks for you
+• Tasks pay dhaba cash, and every 10 tasks fill a bonus chest. After 20 claims, Rani claims finished tasks for you
 • Progress is saved on your phone
 • Small download, nothing more to download inside the game
 
@@ -74,7 +85,7 @@ Lorries back into the truck parking, buses drop off hungry passengers, and autos
 • Indian numbers: lakh and crore
 • A LOW graphics mode for older phones
 
-If you enjoy idle games and restaurant tycoons, pull over: the chai is ready and your dhaba is waiting.
+If you enjoy idle games, food games and restaurant tycoons, pull over: the chai is ready and your dhaba is waiting.
 ```
 
 ### 1b. Hindi (India), a translation of the listing
@@ -89,7 +100,7 @@ The Hindi name is the brand line from the feature graphic ("Highway Idle Tycoon"
 
 The tone follows `docs/launch/hindi.md` §2: everyday Hindi, polite imperative (करें, रखें, बनाएँ), and the words the game uses on screen (स्टाफ़, मुसाफ़िर, गल्ला, मुंशी जी, "ऐड हटाएँ", बोनस, ढाबा कैश). The listing has "बिज़नेस गेम" once (first line) and one Roman-script line (line 3, for the many Hindi-locale players who type in Roman script). Earnings words are left out here too: the away-pay line says बिक्री (sales), not कमाई. Get one native-speaker read before publishing (C8.5; it goes on the review sheet that the Hindi pass regenerates once the English is final).
 
-The English and Hindi full descriptions have the same number of non-empty lines (40 each), so the review sheet (`docs/hindi-review/make_review.py`) pairs them line by line. Keep it that way when either changes.
+**Out of step since 23 Nov:** the English listing above was rewritten (47 non-empty lines); the Hindi below is still the 2 Nov translation (40 lines): it names मुंशी जी instead of Rani and has no cart, no story and the old signboard line. Hindi is frozen until the owner finalises the English (`HINDI_FROZEN`), so it was not touched. When the Hindi pass runs, translate the new English line by line so the review sheet (`docs/hindi-review/make_review.py`) can pair them again, and do not publish the Hindi listing before then.
 
 Full description:
 
@@ -167,13 +178,14 @@ From `docs/aso.md` §3, applied to Play. Play gives the title the most weight, t
 | Keyword | Where it appears |
 |---|---|
 | dhaba (own-able: no idle dhaba game on Play) | Title, short description, full description (apna dhaba, Family Dhaba, the closing line) |
-| apna dhaba, apna highway dhaba (Hinglish, C9.1) | Short description; full description lines 1 and 3 |
-| dhaba game, dukan wala game (Hindi-locale searches typed in Roman script, g3) | Full description line 3, once each |
-| idle, tycoon, idle tycoon | Title; full description ("IDLE, THE FAIR WAY", "idle games and restaurant tycoons"); experiment B short description |
-| Indian, highway | Title ("Indian"), short ("highway"), full ("busy Indian road", "A REAL INDIAN HIGHWAY", "highway signboard") |
+| apna dhaba, apna highway dhaba (Hinglish, C9.1) | Full description line 4; experiment B short description |
+| dhaba game, dukan wala game, cooking game (Hindi-locale searches typed in Roman script, g3; "cooking game" is the genre search) | Full description line 4, once each |
+| idle, tycoon, idle restaurant game | Title; short description ("Indian idle restaurant game"); full description line 1, "IDLE, THE FAIR WAY", the closing line |
+| restaurant, food | Short description; full description line 1 and the closing line ("food games and restaurant tycoons") |
+| chai cart, tea stall, love story (the growth and story hooks, 23 Nov) | Short description ("Chai cart"); full description lines 1–2 and the two new sections |
+| Indian, highway | Title ("Indian"), short ("highway dhaba"), full ("Indian idle restaurant game", "A REAL INDIAN HIGHWAY", "highway signboard") |
 | chai, lorry, roti, paratha, lassi, paneer | Full description (the dish list, the highway lines) |
-| works without internet, offline | Short description, full description line 1 ("Works without internet"), one bullet ("Play offline") |
-| restaurant | Full description, once |
+| works without internet, offline | Short description ("plays offline"), full description line 1 ("Works without internet"), one bullet ("Play offline") |
 | Hindi listing | The words people type in Devanagari (ढाबा, चाय, हाईवे, आइडल टाइकून, ऑफ़लाइन, बिज़नेस गेम) in the same places, except that the Hindi title carries हाईवे where the English one has "Indian" (see §1b). One Roman-script line: "Apna dhaba, apna business: the dhaba game that works bina internet ke." |
 
 Left out on purpose: competitor names, "free", "best", "#1", "3D simulator", lists of other genres, and earnings words ("earn", "money", "kamaai", "payout"), which g3 links to real-money apps. The week the listing goes live, rerun `tools/aso/store_scrape.py playsearch "dhaba game" "idle dhaba" "highway tycoon" "dukan wala game" "बिज़नेस गेम"` and track those five queries.
@@ -204,6 +216,8 @@ The captions live twice: in the table below and in `docs/store/pipeline/make_sto
 | 7 | **Munshi-ji** shows you what to do | **मुंशी जी** बताएँगे आगे क्या करना है | Munshi-ji's free-play note "We can afford a LASSI counter! Tap BUILD." over the lassi pad and its price tag | MunshiNotes line `menu_lassi` |
 | 8 | Your staff work **while you're away** | आप न हों, तब भी **स्टाफ़ काम करता है** | WELCOME BACK after 2 h away, with COLLECT and COLLECT ×2 | Away pay starts at 10 min, is capped at 2 h and pays a quarter of the rate; ×2 by rewarded ad from 30 min, shown only while that ad is ready (C7.2) |
 
+**23 Nov: the set also predates the story and the growth.** Munshi-ji is no longer the narrator (Rani is; the icon and feature graphic still show Munshi-ji, which is the owner's call), and new games start on the chai cart. When the set is recaptured: caption 7 becomes "**Rani** shows you what to do" with a Rani frame; give one of shots 4–6 to the growth (the cart, or the shack with the builders at work) and consider one for the story (the father's Ambassador at the gate, or Simran's message on the phone). The listing text above already describes these.
+
 Shots 1–3 show in search results and decide most installs, so the busiest moment, the dish unlock and the night view lead. When the set is recaptured, consider swapping one of shots 4–7 for a frame that shows this build's new hooks (the seats board and the meter, the Family Dhaba hall, NH 48 or the baraat), with a caption from the full description; every such frame must come from the build as it is (section 6 of `docs/store/README.md`).
 
 Not used, and why:
@@ -224,7 +238,10 @@ Every promise above is in the code on 2 Nov 2026 (the core-and-feel build). If o
 | Travellers wait at the gate; passing vehicles drive on when it is full | `seating.give_up_s` 0 (nobody gives up), `door_line_max` 4, `Sim.arrival_room()` and `Traffic.drive_past()` |
 | The four-line meter (seats, cooks, waiters, cashiers) | `scripts/v3/ui/bottleneck_meter.gd`, fed by `scripts/v3/core/readout.gd` |
 | Up to 3 waiters (4 after the Family Dhaba), 2 cashiers, 3 cooks per counter, 5 tables (8 after the Family Dhaba) | `Game.waiter_max()`, `Game.galla_max()`, `Layout3.MAX_STATION_STAFF`, `seating.tables_max` / `tables_max_family` |
-| Highway signboard after the kadai; more lorries stop | `data/economy_v3.json` `signboard` (`requires` kadai, +1.5 travellers a minute per level, 4 levels, 6 after the Family Dhaba) |
+| A chai cart under a neem tree, then a tin shack (tandoor, lassi), then the dhaba (kadai); the builders are visible | `data/economy_v3.json` `growth` (stages cart / shack / dhaba; timed builds, shack 3 min with one free FINISH NOW, dhaba 5 min); construction set and workers from `tools/blender/v3_growth.py`; new games start on the cart |
+| Story: "Papa said no. He said you run a tea stall."; Simran's tips on the phone; three visits by her father, the first without leaving the car; Rani reads each visit | `scripts/v3/core/story.gd` (`day1` and the other messages, PHONE button and PhonePopup); `scripts/v3/story/father_visits.gd` (window / meal / daughter; `visit<n>_read` lines) |
+| The more the dhaba can serve, the more travellers stop | `traffic.follow_dhaba` / `follow_k` in `data/economy_v3.json` (the road cap lifts after the tutorial) |
+| Highway signboard after the kadai; bigger lunch and dinner rushes | `data/economy_v3.json` `signboard` (`requires` kadai; with `follow_dhaba` on, each level makes the two `rush_windows` busier by `rush_per_level` 0.25; 4 levels, 6 after the Family Dhaba) |
 | Family Dhaba with an AC family hall, prices ×2 forever | `renovation` (`mult` 2.0, unlocks with all 16 dishes, ₹1,00,000 in game); `Game.renovate()` |
 | A second dhaba on NH 48, Rajasthan, 16 Rajasthani dishes | `locations.nh48` (`mult` 1.5, total ×3; unlocks after the Family Dhaba with every counter at Lv 100); `Game.move_highway()` |
 | Aaj ka special: one dish ×2 for 24 hours on another day | `scripts/v3/core/daily_special.gd`, `special` (`mult` 2.0, `hours` 24). Picked at a launch or a resume, never on the day the tutorial was finished, among dishes whose share of the bill is 3–15 % (else the smallest share when it is at most 22 %, `fallback_max` in `daily_special.gd`): a menu of one dish per counter gets none, hence "once your menu grows" |
@@ -233,7 +250,7 @@ Every promise above is in the code on 2 Nov 2026 (the core-and-feel build). If o
 | Lorries park, buses stop, autos, cars and bikes pass | `scripts/v3/world/traffic.gd` vehicle kinds (tractor kind exists but has no model, so it never spawns) |
 | Day and night with fairy lights | `daynight` block, `scripts/v3/world/day_night.gd` |
 | Away pay from 10 min, up to 2 h, ×2 ad from 30 min | `offline`: `min_away_s` 600, `cap_hours` 2, `rate` 0.25, `ad_min_away_s` 1800; the ×2 button shows only while its ad is ready (`offline_popup.gd`) |
-| Tasks pay dhaba cash; every 10 tasks fill a chest; Munshi-ji claims finished tasks after 20 claims | `tasks`: `chest_claims` 10; `delegation.munshi_claims` (`claims_needed` 20; ON by default, a STAFF › WAITERS toggle; the chest stays a player tap) |
+| Tasks pay dhaba cash; every 10 tasks fill a chest; Rani claims finished tasks after 20 claims (the STAFF row shows her face and "RANI"; the code key is still `munshi_claims`) | `tasks`: `chest_claims` 10; `delegation.munshi_claims` (`claims_needed` 20; ON by default, a STAFF › WAITERS toggle; the chest stays a player tap) |
 | No forced ads: interstitials are off | `config/monetization.cfg` `interstitials_enabled=false`; the code default in `scripts/autoload/ads.gd` is off too |
 | Every ad is the player's choice; the bubble only shows when an ad is ready | `Game._update_ad_bubble()` (hides when no ad is loaded, `ad_bubble.hide_when_not_ready`); rewarded ads pay only after the SDK's reward event, and a reward owed when the app closed during an ad is paid on the next launch |
 | Remove Ads: one-time, forever; no forced ads now or later; bonus videos stay | `iap.gd` `remove_ads` (non-consumable); `ads.gd` `interstitial_block_reason()` returns `remove_ads` for buyers if interstitials are ever switched on; rewarded ads are untouched |
@@ -248,4 +265,4 @@ Every promise above is in the code on 2 Nov 2026 (the core-and-feel build). If o
 | **Small download** | **No figure is given.** Play shows the size itself. The phone test records it (A2 in `docs/launch/phone-test.md`); this build adds about 30 new models and three sounds, so expect a little more than 0.3.7's estimated 34 MB. If the recorded size is not small for the genre, delete "small download" in both languages |
 | **Works without internet / Play offline** | **Not yet checked on a phone.** Before publishing, install the internal-test build, turn on airplane mode, cold-start and play for 5 minutes (phone test J). If anything blocks (consent, billing, a hang), delete "Works without internet" from both short descriptions, the first line and the offline bullet in both languages, and the Offline tag |
 
-Do not add "Made in India" unless the studio is registered in India (`docs/aso.md` §10). Do not mention sikke: the sikke pill and the shop are switched off, so players can neither see nor spend them. Do not promise Munshi-ji's reactions to your fixes or other features until the build that ships has them and the claims table lists them.
+Do not add "Made in India" unless the studio is registered in India (`docs/aso.md` §10). Do not mention sikke: the sikke pill and the shop are switched off, so players can neither see nor spend them. Do not promise Rani's reactions to your fixes, more father's visits than the three in the build, Simran on screen beyond the third visit, or other features until the build that ships has them and the claims table lists them.
