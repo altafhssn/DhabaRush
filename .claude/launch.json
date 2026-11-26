@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "dhaba-web",
-      "runtimeExecutable": "/bin/sh",
-      "runtimeArgs": ["-c", "cd /Users/almeer/Documents/HighwayDhaba/web && exec python3 -m http.server 8700 --bind 127.0.0.1"],
+      "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "runtimeArgs": ["/Users/almeer/Documents/HighwayDhaba/tools/web/serve.py", "8700"],
       "port": 8700
     }
   ]
