@@ -270,6 +270,8 @@ const LINES := {
 	#      Rani's answer once it was read (chip)
 	"phone_first": {"text": "Bhaiya, your [k]PHONE[/k]! It's Simran.", "pose": "point", "chip": true},
 	"tea_stall": {"text": "A tea stall? Bhaiya, we'll show him.", "pose": "cheer", "chip": true},
+	# ---- Story ending (26 Nov): after Simran's dinner invitation was read (chip)
+	"invite_read": {"text": "Dinner at their house, Bhaiya! Wear the good shirt.", "pose": "cheer", "chip": true},
 	# ---- Story (4 Nov): the father's three visits (FatherVisits): Rani's arrival
 	#      line as his Ambassador drives in (a chip: the box would hide the car),
 	#      and her read once he has gone (dialogue)
@@ -308,7 +310,7 @@ const LINES := {
 		"pose": "cheer", "enter": "bottom", "chain": ["namaste"], "dim": true,
 	},
 	"dhaba_done": {
-		"text": "Brick walls and a painted front! Now it's a real dhaba. Still a tea stall, Papa?",
+		"text": "Brick walls and a painted front! A real dhaba. Tea stall, he said!",
 		"pose": "cheer", "enter": "bottom", "chain": ["point"], "dim": true,
 	},
 	# ---- C6.4: once per weekend, as the BARAAT button appears (chip)

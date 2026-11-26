@@ -5102,6 +5102,24 @@ func signboard_gain_per_min() -> float:
 	return takings_estimate_per_min() * maxf(0.0, thr_a / thr_b - 1.0)
 
 
+## While the road follows the dhaba the signboard no longer raises the road:
+## one more level makes the lunch and dinner rushes rush_per_level bigger.
+## The estimate used only to decide when to OFFER it (never shown as money):
+## the HUD takings x rush_per_level x the share of the day the rush windows
+## cover. An upper bound: a rush the dhaba cannot serve only lengthens the
+## door line. 0 when maxed, locked or in the tutorial.
+func signboard_rush_gain_per_min() -> float:
+	if signboard_maxed() or not signboard_unlocked() or not road_follows():
+		return 0.0
+	var share: float = 0.0
+	var w: Variant = _sbdef().get("rush_windows", [])
+	if w is Array:
+		for r: Variant in (w as Array):
+			if r is Array and (r as Array).size() >= 2:
+				share += maxf(0.0, float(r[1]) - float(r[0]))
+	return takings_estimate_per_min() * maxf(0.0, float(_sbdef().get("rush_per_level", 0.25))) * clampf(share, 0.0, 1.0)
+
+
 ## Minutes one LEVEL UP of `id` takes to pay for itself: level_cost(id) /
 ## (its price step x the current throughput x order_share(id) x
 ## income_mult()); INF when it gains nothing (unbuilt, maxed, no throughput).
@@ -5121,6 +5139,10 @@ func level_payback_min(id: String) -> float:
 ## max(signboard.offer_payback_min, the best LEVEL UP payback). reason: "" or
 ## "locked", "maxed", "road", "payback", "cash". Cached for half a second
 ## (any purchase drops it); affordability is always fresh.
+## 26 Nov: while the road follows the dhaba (road_follows()) the road is never
+## the limit, so that test is dropped and the gain is the rush estimate
+## (signboard_rush_gain_per_min()); before this the offer could never show
+## after the tutorial.
 func signboard_offer() -> Dictionary:
 	var hit: Variant = _staff_cached("sbo", STAFF_CACHE_S)
 	var out: Dictionary = (hit as Dictionary) if hit is Dictionary else _staff_store("sbo", _signboard_offer_now())
@@ -5134,7 +5156,8 @@ func signboard_offer() -> Dictionary:
 
 func _signboard_offer_now() -> Dictionary:
 	var cost: float = signboard_cost()
-	var gain: float = signboard_gain_per_min()
+	var follows: bool = road_follows()
+	var gain: float = signboard_rush_gain_per_min() if follows else signboard_gain_per_min()
 	var pay: float = cost / gain if gain > 0.0 else INF
 	var best: float = INF
 	for id: String in built_station_ids():
@@ -5144,7 +5167,7 @@ func _signboard_offer_now() -> Dictionary:
 		reason = "locked"
 	elif signboard_maxed():
 		reason = "maxed"
-	elif not _sys_bool("readout", "road_capped", [], false):
+	elif not follows and not _sys_bool("readout", "road_capped", [], false):
 		reason = "road"
 	elif pay > maxf(float(_sbdef().get("offer_payback_min", 10.0)), best):
 		reason = "payback"
@@ -6039,6 +6062,11 @@ func phone_unread() -> int:
 ## The PHONE popup opened: every message so far is read.
 func phone_read_all() -> void:
 	_sys_call("story", "read_all", [])
+
+
+## Simran's message `id` has arrived (module "story").
+func phone_has(id: String) -> bool:
+	return bool(_sys_call("story", "has", [id], false))
 
 
 ## The father's visits so far (0..3).

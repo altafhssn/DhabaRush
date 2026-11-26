@@ -44,11 +44,26 @@ const MESSAGES = {
   tip_nh48: 'He has business in Jaipur next month. If only there was a good dhaba on that road.',
   after_v3: "I saw it. All of it. I'm so proud of you.",
   missed_you: "You didn't reply yesterday. Papa says a man who ignores his phone ignores his customers.",
+  // Story moments (26 Nov): between the visits, and the launch ending.
+  mid_dhaba: 'Papa drove past your place again. He slowed down. He never slows down.',
+  mid_kadai: 'I told Mummy about your egg bhurji. Papa pretended not to listen. He was listening.',
+  mid_menu: "Papa asked how many dishes you serve. I counted them for him. He said 'Hmm'. The good Hmm.",
+  mid_board: 'Papa read your signboard out loud from the bus. Twice.',
+  mid_photo: 'Rani sent me a photo of your menu. I showed Papa. He zoomed in.',
+  mid_hall: "Papa told his friend about a dhaba with an AC hall. He didn't say whose.",
+  invite: 'Papa wants you to come home for dinner. Sunday. He said, bring the sister too.',
 };
+// The story moments in the order they are tried (rules in _moment_due()).
+const MOMENTS = ['mid_dhaba', 'mid_kadai', 'mid_menu', 'mid_board', 'mid_photo', 'mid_hall', 'invite'];
+const MENU_DISHES = 8;
+const PHOTO_DISHES = 12;
+const HOME_ID = 'nh44';
+const HALL_LEVEL = 50;
 // The player's own answers, shown under her message in the chat (owner,
 // 9 Nov: the hero promises too). English msgids like MESSAGES.
 const REPLIES = {
   day1: "I'm not giving up either.",
+  invite: "We'll be there.",
 };
 const STAGE_TIPS = { seats: 'tip_seats', cooks: 'tip_cooks', waiters: 'tip_waiters', cashiers: 'tip_cashiers' };
 // The payoff after visit n comes this many play seconds after it.
@@ -59,6 +74,8 @@ const GAP_S = 180.0;
 const MISSED_AWAY_S = 20.0 * 3600.0;
 const CHECK_S = 1.0;
 const VISITS = 3;
+// _hold key: the signboard has been unlocked and unbuilt (the road follows).
+const BOARD_HOLD = 'board';
 
 export class Story extends RefCounted {
   static MESSAGES = MESSAGES;
@@ -281,15 +298,27 @@ export class Story extends RefCounted {
     }
     const st = this.game.bottleneck_state();
     const limit = bool(dget(st, 'road_capped', false)) ? 'road' : str(dget(st, 'limit', ''));
+    // The road follows the dhaba: the signboard waiting unbuilt counts instead
+    // of the road being the limit (hold key BOARD_HOLD; 26 Nov).
+    const board_waits = bool(this.game.road_follows()) && bool(this.game.signboard_unlocked())
+      && int(this.game.signboard_level()) === 0;
     for (const k of dkeys(this._hold)) {
-      if (k !== limit) {
+      if (k !== limit && !(k === BOARD_HOLD && board_waits)) {
         derase(this._hold, k);
       }
     }
     if (limit !== '') {
       this._hold[limit] = float(dget(this._hold, limit, 0.0)) + step;
     }
+    if (board_waits) {
+      this._hold[BOARD_HOLD] = float(dget(this._hold, BOARD_HOLD, 0.0)) + step;
+    }
     if (this._since < GAP_S) {
+      return;
+    }
+    const moment = this._moment_due();
+    if (moment !== '') {
+      this._receive(moment);
       return;
     }
     let tip = '';
@@ -302,6 +331,10 @@ export class Story extends RefCounted {
     }
     if (tip !== '' && !this.has(tip) && float(dget(this._hold, limit, 0.0)) >= TIP_HOLD_S) {
       this._receive(tip);
+      return;
+    }
+    if (board_waits && !this.has('tip_road') && float(dget(this._hold, BOARD_HOLD, 0.0)) >= TIP_HOLD_S) {   // lint-ok: dict-has (Story.has)
+      this._receive('tip_road');
       return;
     }
     if (!this.has('tip_family') && int(this.game.renovations()) === 0) {   // lint-ok: dict-has (Story.has)
@@ -318,6 +351,65 @@ export class Story extends RefCounted {
         return;
       }
     }
+  }
+
+  // The first story moment whose state of the dhaba holds now ('' for none).
+  // The roadside ones stop at the renovation and "mid_hall" at the move, so a
+  // save far past them never gets a stale note; none names a number.
+  _moment_due() {
+    const game = this.game;
+    const home = str(game.location_id()) === HOME_ID;
+    const reno = int(game.renovations());
+    const roadside = home && reno === 0;
+    let dishes = 0;
+    let all_dishes = true;
+    let low = 1000000;
+    for (const id of game.station_ids()) {
+      if (!bool(game.is_built(id))) {
+        all_dishes = false;
+        low = 0;
+        continue;
+      }
+      const n = int(game.dishes_unlocked(id));
+      dishes += n;
+      if (n < game.dish_ids(id).length) {
+        all_dishes = false;
+      }
+      low = Math.min(low, int(game.station_level(id)));
+    }
+    for (const m of MOMENTS) {
+      if (this.has(m)) {   // lint-ok: dict-has (Story.has)
+        continue;
+      }
+      let due = false;
+      switch (m) {
+        case 'mid_dhaba':
+          due = roadside && int(game.stage()) >= 2 && this._visits >= 1;
+          break;
+        case 'mid_kadai':
+          due = roadside && bool(game.is_built('kadai'));
+          break;
+        case 'mid_menu':
+          due = roadside && dishes >= MENU_DISHES;
+          break;
+        case 'mid_board':
+          due = home && int(game.signboard_level()) >= 1;
+          break;
+        case 'mid_photo':
+          due = roadside && dishes >= PHOTO_DISHES;
+          break;
+        case 'mid_hall':
+          due = home && reno > 0 && this._visits >= 2 && low >= HALL_LEVEL;
+          break;
+        case 'invite':
+          due = !home && all_dishes && this._visits >= VISITS && this.has('after_v3');   // lint-ok: dict-has (Story.has)
+          break;
+      }
+      if (due) {
+        return m;
+      }
+    }
+    return '';
   }
 
   _check_missed(away_s) {

@@ -1007,6 +1007,10 @@ export class MunshiNotes extends Node {
       Game.mark_note("phone_first");   // read before the pointer showed: skip it
       return this._chip_note("tea_stall", "tea_stall");
     }
+    // Story ending (26 Nov): Rani's answer once Simran's dinner invitation was read.
+    if (!Game.note_seen("invite_read") && Game.phone_has("invite") && Game.phone_unread() === 0) {
+      return this._chip_note("invite_read", "invite_read");
+    }
     if (!Game.note_seen("reno_tease")) {
       if (Game.renovations() > 0 || bool(dget(Game.renovation_state(), "unlocked", false))) {
         Game.mark_note("reno_tease");   // the real thing is here: no tease

@@ -10,9 +10,19 @@ extends RefCounted
 ##  - a stage tip ("tip_seats", "tip_cooks", "tip_waiters", "tip_cashiers")
 ##    once the readout's limit has been that stage for TIP_HOLD_S without a
 ##    break, and "tip_road" once the road has been the limit that long with
-##    the signboard unlocked and unbuilt;
+##    the signboard unlocked and unbuilt. While the road follows the dhaba
+##    (Game.road_follows(), 5 Nov) the road is never the limit, so "tip_road"
+##    comes once the signboard has been unlocked and unbuilt for TIP_HOLD_S
+##    (26 Nov; a stage tip that is due goes first);
 ##  - "tip_family" when the Family Dhaba renovation is affordable (before
 ##    the first one), "tip_nh48" when the move to NH 48 is affordable;
+##  - story moments (26 Nov, MOMENTS): short notes from Simran between the
+##    father's visits, each once its own state of the dhaba is reached and
+##    still current ("mid_dhaba" .. "mid_hall"), so the long stretch between
+##    visits 1 and 2 is not silent; and the launch ending, "invite" (dinner
+##    at her home: no yes yet, the story plan keeps that for a later region)
+##    once NH 48 has all 16 dishes after the third visit. A moment that is
+##    due goes before a tip;
 ##  - "after_v1" .. "after_v3" a little after each of the father's visits
 ##    (visit_done(n); the visits themselves are built separately);
 ##  - "missed_you" once, on a return after MISSED_AWAY_S or more away.
@@ -38,11 +48,26 @@ const MESSAGES := {
 	"tip_nh48": "He has business in Jaipur next month. If only there was a good dhaba on that road.",
 	"after_v3": "I saw it. All of it. I'm so proud of you.",
 	"missed_you": "You didn't reply yesterday. Papa says a man who ignores his phone ignores his customers.",
+	# Story moments (26 Nov): between the visits, and the launch ending.
+	"mid_dhaba": "Papa drove past your place again. He slowed down. He never slows down.",
+	"mid_kadai": "I told Mummy about your egg bhurji. Papa pretended not to listen. He was listening.",
+	"mid_menu": "Papa asked how many dishes you serve. I counted them for him. He said 'Hmm'. The good Hmm.",
+	"mid_board": "Papa read your signboard out loud from the bus. Twice.",
+	"mid_photo": "Rani sent me a photo of your menu. I showed Papa. He zoomed in.",
+	"mid_hall": "Papa told his friend about a dhaba with an AC hall. He didn't say whose.",
+	"invite": "Papa wants you to come home for dinner. Sunday. He said, bring the sister too.",
 }
+## The story moments in the order they are tried (rules in _moment_due()).
+const MOMENTS := ["mid_dhaba", "mid_kadai", "mid_menu", "mid_board", "mid_photo", "mid_hall", "invite"]
+const MENU_DISHES := 8
+const PHOTO_DISHES := 12
+const HOME_ID := "nh44"
+const HALL_LEVEL := 50
 ## The player's own answers, shown under her message in the chat (owner,
 ## 9 Nov: the hero promises too). English msgids like MESSAGES.
 const REPLIES := {
 	"day1": "I'm not giving up either.",
+	"invite": "We'll be there.",
 }
 const STAGE_TIPS := {"seats": "tip_seats", "cooks": "tip_cooks", "waiters": "tip_waiters", "cashiers": "tip_cashiers"}
 ## The payoff after visit n comes this many play seconds after it.
@@ -53,6 +78,8 @@ const GAP_S := 180.0
 const MISSED_AWAY_S := 20.0 * 3600.0
 const CHECK_S := 1.0
 const VISITS := 3
+## _hold key: the signboard has been unlocked and unbuilt (the road follows).
+const BOARD_HOLD := "board"
 
 var game: Node
 
@@ -235,12 +262,22 @@ func _check(step: float) -> void:
 			return
 	var st: Dictionary = game.bottleneck_state()
 	var limit: String = "road" if bool(st.get("road_capped", false)) else str(st.get("limit", ""))
+	# The road follows the dhaba: the signboard waiting unbuilt counts instead
+	# of the road being the limit (hold key BOARD_HOLD).
+	var board_waits: bool = game.has_method("road_follows") and bool(game.road_follows()) \
+			and bool(game.signboard_unlocked()) and int(game.signboard_level()) == 0
 	for k in _hold.keys():
-		if k != limit:
+		if k != limit and not (k == BOARD_HOLD and board_waits):
 			_hold.erase(k)
 	if limit != "":
 		_hold[limit] = float(_hold.get(limit, 0.0)) + step
+	if board_waits:
+		_hold[BOARD_HOLD] = float(_hold.get(BOARD_HOLD, 0.0)) + step
 	if _since < GAP_S:
+		return
+	var moment: String = _moment_due()
+	if moment != "":
+		_receive(moment)
 		return
 	var tip: String = ""
 	if limit == "road":
@@ -250,6 +287,9 @@ func _check(step: float) -> void:
 		tip = str(STAGE_TIPS[limit])
 	if tip != "" and not has(tip) and float(_hold.get(limit, 0.0)) >= TIP_HOLD_S:
 		_receive(tip)
+		return
+	if board_waits and not has("tip_road") and float(_hold.get(BOARD_HOLD, 0.0)) >= TIP_HOLD_S:
+		_receive("tip_road")
 		return
 	if not has("tip_family") and int(game.renovations()) == 0:
 		var rs: Dictionary = game.renovation_state()
@@ -261,6 +301,50 @@ func _check(step: float) -> void:
 		if bool(ls.get("affordable", false)):
 			_receive("tip_nh48")
 			return
+
+
+## The first story moment whose state of the dhaba holds now ("" for none).
+## The roadside ones stop at the renovation and "mid_hall" at the move, so a
+## save far past them never gets a stale note; none names a number.
+func _moment_due() -> String:
+	var home: bool = str(game.location_id()) == HOME_ID
+	var reno: int = int(game.renovations())
+	var roadside: bool = home and reno == 0
+	var dishes: int = 0
+	var all_dishes: bool = true
+	var low: int = 1000000
+	for id: String in game.station_ids():
+		if not bool(game.is_built(id)):
+			all_dishes = false
+			low = 0
+			continue
+		var n: int = int(game.dishes_unlocked(id))
+		dishes += n
+		if n < (game.dish_ids(id) as Array).size():
+			all_dishes = false
+		low = mini(low, int(game.station_level(id)))
+	for m: String in MOMENTS:
+		if has(m):
+			continue
+		var due: bool = false
+		match m:
+			"mid_dhaba":
+				due = roadside and int(game.stage()) >= 2 and _visits >= 1
+			"mid_kadai":
+				due = roadside and bool(game.is_built("kadai"))
+			"mid_menu":
+				due = roadside and dishes >= MENU_DISHES
+			"mid_board":
+				due = home and int(game.signboard_level()) >= 1
+			"mid_photo":
+				due = roadside and dishes >= PHOTO_DISHES
+			"mid_hall":
+				due = home and reno > 0 and _visits >= 2 and low >= HALL_LEVEL
+			"invite":
+				due = not home and all_dishes and _visits >= VISITS and has("after_v3")
+		if due:
+			return m
+	return ""
 
 
 func _check_missed(away_s: float) -> void:

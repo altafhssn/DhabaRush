@@ -5857,6 +5857,28 @@ export class GameAutoload extends Node {
     return this.takings_estimate_per_min() * maxf(0.0, thr_a / thr_b - 1.0);
   }
 
+  // While the road follows the dhaba the signboard no longer raises the road:
+  // one more level makes the lunch and dinner rushes rush_per_level bigger.
+  // The estimate used only to decide when to OFFER it (never shown as money):
+  // the HUD takings x rush_per_level x the share of the day the rush windows
+  // cover. An upper bound: a rush the dhaba cannot serve only lengthens the
+  // door line. 0 when maxed, locked or in the tutorial.
+  signboard_rush_gain_per_min() {
+    if (this.signboard_maxed() || !this.signboard_unlocked() || !this.road_follows()) {
+      return 0.0;
+    }
+    let share = 0.0;
+    const w = dget(this._sbdef(), "rush_windows", []);
+    if (Array.isArray(w)) {
+      for (const r of w) {
+        if (Array.isArray(r) && r.length >= 2) {
+          share += maxf(0.0, float(r[1]) - float(r[0]));
+        }
+      }
+    }
+    return this.takings_estimate_per_min() * maxf(0.0, float(dget(this._sbdef(), "rush_per_level", 0.25))) * clampf(share, 0.0, 1.0);
+  }
+
   // Minutes one LEVEL UP of `id` takes to pay for itself: level_cost(id) /
   // (its price step x the current throughput x order_share(id) x
   // income_mult()); INF when it gains nothing (unbuilt, maxed, no throughput).
@@ -5892,7 +5914,10 @@ export class GameAutoload extends Node {
 
   _signboard_offer_now() {
     let cost = this.signboard_cost();
-    let gain = this.signboard_gain_per_min();
+    // 26 Nov: while the road follows the dhaba the road is never the limit, so
+    // that test is dropped and the gain is the rush estimate.
+    const follows = this.road_follows();
+    let gain = follows ? this.signboard_rush_gain_per_min() : this.signboard_gain_per_min();
     let pay = gain > 0.0 ? cost / gain : INF;
     let best = INF;
     for (const id of this.built_station_ids()) {
@@ -5903,7 +5928,7 @@ export class GameAutoload extends Node {
       reason = "locked";
     } else if (this.signboard_maxed()) {
       reason = "maxed";
-    } else if (!this._sys_bool("readout", "road_capped", [], false)) {
+    } else if (!follows && !this._sys_bool("readout", "road_capped", [], false)) {
       reason = "road";
     } else if (pay > maxf(float(dget(this._sbdef(), "offer_payback_min", 10.0)), best)) {
       reason = "payback";
@@ -6883,6 +6908,11 @@ export class GameAutoload extends Node {
   // The PHONE popup opened: every message so far is read.
   phone_read_all() {
     this._sys_call("story", "read_all", []);
+  }
+
+  // Simran's message `id` has arrived (module "story").
+  phone_has(id) {
+    return bool(this._sys_call("story", "has", [id], false));
   }
 
   // The father's visits so far (0..3).

@@ -831,6 +831,9 @@ func _chip_lines() -> bool:
 	if not Game.note_seen("tea_stall") and Game.hud_revealed("phone") and Game.phone_unread() == 0:
 		Game.mark_note("phone_first")   # read before the pointer showed: skip it
 		return _chip_note("tea_stall", "tea_stall")
+	# Story ending (26 Nov): Rani's answer once Simran's dinner invitation was read.
+	if not Game.note_seen("invite_read") and Game.phone_has("invite") and Game.phone_unread() == 0:
+		return _chip_note("invite_read", "invite_read")
 	if not Game.note_seen("reno_tease"):
 		if Game.renovations() > 0 or bool(Game.renovation_state().get("unlocked", false)):
 			Game.mark_note("reno_tease")   # the real thing is here: no tease
