@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio demo</title>
+<style>
+  :root { --bg: #fbf6ee; --fg: #2b2118; --muted: #7a6a5a; --card: #fff; --line: #e6dccd; --accent: #d9822b; --ok: #2f8f5b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1915; --fg: #f1e8dc; --muted: #a8988a; --card: #29231d; --line: #3b332b; --accent: #f0a050; --ok: #5cc28a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: 14px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  label.row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  input[type=range] { flex: 1; max-width: 320px; }
+  #status { font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: var(--muted); }
+  #log { font: 12px/1.4 ui-monospace, monospace; max-height: 160px; overflow: auto; color: var(--muted); }
+  .ok { color: var(--ok); }
+</style>
+</head>
+<body>
+<h1>Dhaba Rush audio on the web runtime</h1>
+<p class="sub">Sfx.gd's buses (Music, SFX, UI at +3 dB, Master hard limiter at -0.8 dB), its volume table, pitch jitter and variants, the music bed with the night low-pass, and the day / night ambience. Tap anything first: browsers start audio only after a gesture.</p>
+
+<section>
+  <h2>Sounds (play() with pitch jitter, cooldowns, variants)</h2>
+  <div class="grid" id="sounds"></div>
+</section>
+<section>
+  <h2>Pitched (play_pitched)</h2>
+  <div class="grid">
+    <button id="levelup">LEVEL UP x6 (rising)</button>
+    <button id="countup">reward_count ticks</button>
+    <button id="pileup">pile-up: 10 at once (limiter)</button>
+  </div>
+</section>
+<section>
+  <h2>Beds and mix</h2>
+  <div class="grid">
+    <button id="music" class="on">Music on</button>
+    <button id="sound" class="on">Sound on</button>
+    <button id="admute">Ad mute (Master)</button>
+    <button id="duck">Duck (dialogue open)</button>
+  </div>
+  <label class="row">Night <input id="night" type="range" min="0" max="1" step="0.01" value="0"> <span id="nightv">0.00</span></label>
+</section>
+<section>
+  <h2>Status</h2>
+  <div id="status">loading...</div>
+  <div id="log"></div>
+</section>
+
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/addons/" } }
+</script>
+<script type="module">
+import { Node, SceneTree } from '../src/gd/node.js';
+import { ClassDB } from '../src/gd/platform.js';
+import { preload_all, load, ResourceLoader } from '../src/gd/resources.js';
+import { AudioServer, AudioStreamPlayer, AudioStreamOggVorbis, AudioEffectLowPassFilter, linear_to_db, audio_context, audio_unlocked } from '../src/gd/audio.js';
+
+const logEl = document.getElementById('log');
+const log = (s) => { const d = document.createElement('div'); d.textContent = s; logEl.prepend(d); };
+
+// ---------------------------------------------------------------- the tables from scripts/autoload/sfx.gd
+const DIR = 'res://assets/audio/';
+const BUS_DB = { Music: 3.0, SFX: 3.0, UI: 3.0 };
+const BUS_OF = { tap: 'UI', button_thunk: 'UI', deny: 'UI', typewriter: 'UI', marker_pop: 'UI', reward_count: 'UI', claim: 'UI',
+  build_done: 'UI', menu_unlock: 'UI', ready: 'UI', upgrade: 'UI', tv_cheer: 'SFX', baraat_band: 'SFX', dog_bark: 'SFX',
+  hire: 'UI', table_knock: 'UI', phone_buzz: 'UI' };
+const COOLDOWN = { serve: 0.1, horn: 2.5, tap: 0.05, angry: 0.5, bill_whoosh: 0.12, sale_chime: 0.08, typewriter: 0.05,
+  button_thunk: 0.04, reward_count: 0.03, build_done: 0.5, marker_pop: 0.2, claim: 0.3, churn: 1.2, egg_crack: 1.2,
+  handi_bubble: 1.5, chai_pour: 1.5, tandoor_slap: 1.2, menu_unlock: 0.5, kadai_sizzle: 1.2, upgrade: 0.08, ready: 0.3,
+  tv_cheer: 30.0, baraat_band: 20.0, dog_bark: 20.0, hire: 0.3, table_knock: 0.3, phone_buzz: 2.0 };
+const HORN_IDS = ['horn', 'horn_truck', 'horn_auto', 'bike'];
+const VOLUME_DB = { sale_chime: -6.8, sale_chime_2: -7.0, sale_chime_3: -6.5, bill_whoosh: -9.8, bill_whoosh_2: -10.0,
+  serve: -4.2, serve_2: -3.5, serve_3: -2.7, pop: -1.1, horn: -10.3, horn_truck: -10.1, horn_auto: -12.6, bike: -13.7,
+  chai_pour: -12.5, tandoor_slap: -5.0, churn: -11.0, kadai_sizzle: -6.2, egg_crack: -2.6, handi_bubble: -10.5,
+  tap: -3.1, button_thunk: -1.2, typewriter: -6.0, marker_pop: -4.4, deny: -4.9, claim: -2.7, build_done: -0.8,
+  menu_unlock: -3.0, ready: -2.9, upgrade: -2.9, hire: -3.0, table_knock: -2.0, phone_buzz: -4.0, angry: -13.9,
+  tv_cheer: -15.6, baraat_band: -10.5, dog_bark: -9.9, music_loop: -14.1, amb_day: -21.7, amb_night: -19.4 };
+const PITCHED_DB = { pop: -5.0, deny: -4.9, reward_count: -7.0, upgrade: -6.0 };
+const PITCH_JITTER_MAX = { sale_chime: 0.012, serve: 0.025, claim: 0.0, build_done: 0.0, menu_unlock: 0.0, ready: 0.01,
+  marker_pop: 0.015, upgrade: 0.012, horn: 0.03, horn_truck: 0.03, horn_auto: 0.03, bike: 0.03, reward_count: 0.0,
+  baraat_band: 0.0, hire: 0.0, table_knock: 0.0, phone_buzz: 0.0 };
+const VARIANTS = { sale_chime: [['sale_chime', 1], ['sale_chime_2', 1], ['sale_chime_3', 1]],
+  bill_whoosh: [['bill_whoosh', 1], ['bill_whoosh_2', 1]], serve: [['serve', 1], ['serve_2', 1], ['serve_3', 1]] };
+const POOL = 10;
+
+// ---------------------------------------------------------------- a tiny Sfx (same logic as sfx.gd)
+const root = new Node();
+root.name = 'root';
+const tree = new SceneTree(root);
+const sfx = new Node();
+sfx.name = 'Sfx';
+root.add_child(sfx);
+const bus = {};
+let lpf_idx = -1;
+const players = [];
+let next = 0;
+const last_played = {}, last_variant = {}, streams = {};
+let sound_on = true, music_on = true, night_target = 0, duck_target = 0;
+let night = 0, duck = 0, music_t = 0, amb_t = 0;
+const applied = {};
+const now = () => performance.now() / 1000;
+
+function setup_buses() {
+  for (const name of ['Music', 'SFX', 'UI']) {
+    let i = AudioServer.get_bus_index(name);
+    if (i < 0) {
+      AudioServer.add_bus();
+      i = AudioServer.bus_count - 1;
+      AudioServer.set_bus_name(i, name);
+      AudioServer.set_bus_send(i, 'Master');
+    }
+    bus[name] = i;
+    AudioServer.set_bus_volume_db(i, BUS_DB[name]);
+  }
+  const lpf = new AudioEffectLowPassFilter();
+  lpf.cutoff_hz = 20000.0;
+  AudioServer.add_bus_effect(bus.Music, lpf);
+  lpf_idx = AudioServer.get_bus_effect_count(bus.Music) - 1;
+  AudioServer.set_bus_effect_enabled(bus.Music, lpf_idx, false);
+  if (ClassDB.class_exists('AudioEffectHardLimiter')) {
+    const lim = ClassDB.instantiate('AudioEffectHardLimiter');
+    lim.set('ceiling_db', -0.8);
+    AudioServer.add_bus_effect(0, lim);
+  }
+}
+function stream(id) {
+  if (!(id in streams)) {
+    let s = null;
+    for (const ext of ['.ogg', '.wav']) {
+      const path = DIR + id + ext;
+      if (ResourceLoader.exists(path)) { s = load(path); break; }
+    }
+    streams[id] = s;
+  }
+  return streams[id];
+}
+function bed_player(id, busname) {
+  const p = new AudioStreamPlayer();
+  p.bus = busname;
+  p.volume_db = VOLUME_DB[id] ?? 0;
+  const s = stream(id);
+  if (s instanceof AudioStreamOggVorbis) s.loop = true;
+  p.stream = s;
+  sfx.add_child(p);
+  return p;
+}
+function pick_variant(id) {
+  if (!VARIANTS[id]) return id;
+  const opts = VARIANTS[id], last = last_variant[id] ?? '';
+  const w = opts.map(([f, wt]) => (f === last ? 0 : wt));
+  const total = w.reduce((a, b) => a + b, 0);
+  let pick = opts[0][0];
+  if (total > 0) {
+    let r = Math.random() * total;
+    for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r <= 0) { pick = opts[i][0]; break; } }
+  }
+  last_variant[id] = pick;
+  return pick;
+}
+function start(s, busname, db, pitch) {
+  let p = null;
+  for (let k = 0; k < POOL; k++) {
+    const q = players[(next + k) % POOL];
+    if (!q.playing) { p = q; next = (next + k + 1) % POOL; break; }
+  }
+  if (!p) { p = players[next]; next = (next + 1) % POOL; }
+  p.stream = s;
+  p.bus = busname;
+  p.volume_db = db;
+  p.pitch_scale = pitch;
+  p.play();
+  return p;
+}
+function play(id, jitter = 0.06) {
+  if (!sound_on) return;
+  const t = now();
+  const key = HORN_IDS.includes(id) ? 'horn' : id;
+  if (t - (last_played[key] ?? -99) < (COOLDOWN[key] ?? 0.03)) { log(`${id}: cooldown`); return; }
+  last_played[key] = t;
+  const file = pick_variant(id);
+  const s = stream(file);
+  if (!s) return;
+  const j = Math.min(jitter, PITCH_JITTER_MAX[id] ?? jitter);
+  const pitch = 1 + (Math.random() * 2 - 1) * j;
+  start(s, BUS_OF[id] ?? 'SFX', VOLUME_DB[file] ?? VOLUME_DB[id] ?? 0, pitch);
+  log(`${file}  bus ${BUS_OF[id] ?? 'SFX'}  ${(VOLUME_DB[file] ?? VOLUME_DB[id] ?? 0).toFixed(1)} dB  pitch ${pitch.toFixed(3)}`);
+}
+function play_pitched(id, pitch) {
+  if (!sound_on) return;
+  const t = now();
+  if (t - (last_played[id + '_p'] ?? -99) < 0.045) return;
+  last_played[id + '_p'] = t;
+  const s = stream(id);
+  if (s) start(s, BUS_OF[id] ?? 'SFX', PITCHED_DB[id] ?? -4.0, pitch);
+}
+const move_toward = (a, b, d) => (Math.abs(b - a) <= d ? b : a + Math.sign(b - a) * d);
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function set_bus_db(name, db) {
+  if (Math.abs(db - (applied[name] ?? 999)) < 0.05) return;
+  applied[name] = db;
+  AudioServer.set_bus_volume_db(bus[name], db);
+}
+function bed(p, id, gain, on) {
+  if (!p.stream) return;
+  const want = on && gain > 0.01;
+  if (want && !p.playing) p.play(Math.random() * Math.max(p.stream.get_length() - 1, 0));
+  else if (!want && p.playing) p.stop();
+  if (want) {
+    const db = (VOLUME_DB[id] ?? 0) + linear_to_db(Math.max(gain, 0.0001));
+    if (Math.abs(db - p.volume_db) > 0.05) p.volume_db = db;
+  }
+}
+function process(dt) {
+  dt = Math.min(Math.max(dt, 0), 0.1);
+  night = move_toward(night, night_target, dt / 3);
+  duck = move_toward(duck, duck_target, dt / (duck_target > duck ? 0.35 : 1.2));
+  if (music.playing) music_t = Math.min(music_t + dt, 2.5);
+  const fade = music_t / 2.5;
+  set_bus_db('Music', BUS_DB.Music + -3.0 * duck + -4.0 * night + (fade < 1 ? linear_to_db(Math.max(fade * fade, 0.0001)) : 0));
+  const on = night > 0.02;
+  if (on !== !!applied.lpf_on) { applied.lpf_on = on; AudioServer.set_bus_effect_enabled(bus.Music, lpf_idx, on); }
+  if (on) {
+    const hz = 16000 + (4500 - 16000) * smoothstep(0, 1, night);
+    if (Math.abs(hz - (applied.lpf_hz ?? 0)) > 50) { applied.lpf_hz = hz; AudioServer.get_bus_effect(bus.Music, lpf_idx).cutoff_hz = hz; }
+  }
+  amb_t = Math.min(amb_t + dt, 1.5);
+  const f = amb_t / 1.5;
+  bed(amb_day, 'amb_day', (1 - night) * f, sound_on && amb_t > 0);
+  bed(amb_night, 'amb_night', night * f, sound_on && amb_t > 0);
+}
+
+// ---------------------------------------------------------------- boot
+const status = document.getElementById('status');
+const res = await preload_all(undefined, null, { modules: [], only: (p) => p.startsWith('res://assets/audio/') || p === 'res://project.godot' });
+setup_buses();
+for (let i = 0; i < POOL; i++) { const p = new AudioStreamPlayer(); p.bus = 'SFX'; sfx.add_child(p); players.push(p); }
+const music = bed_player('music_loop', 'Music');
+music.finished.connect(() => { if (music_on) music.play(); });
+const amb_day = bed_player('amb_day', 'SFX');
+const amb_night = bed_player('amb_night', 'SFX');
+if (music_on) { music_t = 0; music.play(); }
+log(`boot: ${res.loaded} boot files, audio loading in the background`);
+res.lazy.then(() => log('all audio fetched and decoded'));
+
+// meter on the Master output (for checks: demo.level())
+let analyser = null;
+function meter() {
+  const ctx = audio_context();
+  if (!ctx || analyser) return;
+  const m = AudioServer._buses[0]._fader;
+  if (!m) return;
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  m.connect(analyser);
+}
+
+let last_t = performance.now();
+function frame(t) {
+  const dt = (t - last_t) / 1000;
+  last_t = t;
+  process(dt);
+  tree.iteration(dt);
+  if (Math.floor(t / 250) !== Math.floor((t - dt * 1000) / 250)) render_status();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function render_status() {
+  meter();
+  const ctx = audio_context();
+  const decoded = Object.values(streams).filter(s => s && s._buffer).length;
+  const names = Array.from({ length: AudioServer.bus_count }, (_, i) =>
+    `${AudioServer.get_bus_name(i)} ${AudioServer.get_bus_volume_db(i).toFixed(1)} dB${AudioServer.is_bus_mute(i) ? ' muted' : ''}` +
+    (AudioServer.get_bus_effect_count(i) ? ` [${Array.from({ length: AudioServer.get_bus_effect_count(i) }, (_, e) =>
+      AudioServer.get_bus_effect(i, e).get_class().replace('AudioEffect', '') + (AudioServer.is_bus_effect_enabled(i, e) ? '' : ' off')).join(', ')}]` : ''));
+  status.innerHTML = '';
+  status.textContent = `context: ${ctx ? ctx.state : 'none'} (${ctx ? ctx.sampleRate : 0} Hz)${audio_unlocked() ? '' : '  <- tap anything to start audio'}\n` +
+    `buses: ${names.join(' | ')}\n` +
+    `voices playing: ${players.filter(p => p.playing).length}/${POOL}   music ${music.playing ? 'playing ' + music.get_playback_position().toFixed(1) + ' s' : 'stopped'}` +
+    `   amb day ${amb_day.playing ? amb_day.volume_db.toFixed(1) + ' dB' : 'off'}   amb night ${amb_night.playing ? amb_night.volume_db.toFixed(1) + ' dB' : 'off'}\n` +
+    `streams used: ${Object.keys(streams).length}, decoded ${decoded}   level ${demo.level().toFixed(1)} dBFS`;
+}
+
+// ---------------------------------------------------------------- UI
+const ids = ['sale_chime', 'serve', 'bill_whoosh', 'tap', 'button_thunk', 'deny', 'claim', 'build_done', 'menu_unlock', 'ready',
+  'upgrade', 'hire', 'phone_buzz', 'horn', 'horn_truck', 'horn_auto', 'bike', 'chai_pour', 'kadai_sizzle', 'tandoor_slap',
+  'baraat_band', 'tv_cheer', 'dog_bark', 'typewriter', 'pop', 'angry'];
+const box = document.getElementById('sounds');
+for (const id of ids) {
+  const b = document.createElement('button');
+  b.textContent = id;
+  b.onclick = () => play(id);
+  box.appendChild(b);
+}
+document.getElementById('levelup').onclick = async () => {
+  for (let k = 0; k < 6; k++) { play_pitched('upgrade', 1 + k * 0.06); await new Promise(r => setTimeout(r, 140)); }
+};
+document.getElementById('countup').onclick = async () => {
+  for (let k = 0; k < 12; k++) { play_pitched('reward_count', 1 + k * 0.04); await new Promise(r => setTimeout(r, 60)); }
+};
+document.getElementById('pileup').onclick = () => {
+  for (const [i, id] of ['sale_chime', 'serve', 'bill_whoosh', 'build_done', 'claim', 'horn', 'pop', 'upgrade', 'ready', 'baraat_band'].entries()) {
+    last_played[HORN_IDS.includes(id) ? 'horn' : id] = -99;
+    play(id);
+  }
+};
+const toggle = (el, on, label) => { el.classList.toggle('on', on); el.textContent = label; };
+document.getElementById('music').onclick = (e) => {
+  music_on = !music_on;
+  if (music_on && !music.playing) { music_t = 0; music.play(); } else if (!music_on) music.stop();
+  toggle(e.target, music_on, music_on ? 'Music on' : 'Music off');
+};
+document.getElementById('sound').onclick = (e) => {
+  sound_on = !sound_on;
+  for (const b of ['SFX', 'UI']) AudioServer.set_bus_mute(bus[b], !sound_on);
+  toggle(e.target, sound_on, sound_on ? 'Sound on' : 'Sound off');
+};
+document.getElementById('admute').onclick = (e) => {
+  const m = !AudioServer.is_bus_mute(0);
+  AudioServer.set_bus_mute(0, m);
+  toggle(e.target, m, m ? 'Ad mute: on' : 'Ad mute (Master)');
+};
+document.getElementById('duck').onclick = (e) => {
+  duck_target = duck_target ? 0 : 1;
+  toggle(e.target, !!duck_target, duck_target ? 'Duck: on' : 'Duck (dialogue open)');
+};
+const nightEl = document.getElementById('night');
+nightEl.oninput = () => { night_target = +nightEl.value; document.getElementById('nightv').textContent = night_target.toFixed(2); };
+
+// ---------------------------------------------------------------- hooks for automated checks
+const demo = window.demo = {
+  play, play_pitched, players, music, amb_day, amb_night, streams, bus,
+  set_night(v) { night_target = v; night = v; },
+  /** Peak level on the Master output, dBFS (-inf when silent). */
+  level() {
+    if (!analyser) return -Infinity;
+    const a = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(a);
+    let p = 0;
+    for (const x of a) p = Math.max(p, Math.abs(x));
+    return p > 0 ? 20 * Math.log10(p) : -Infinity;
+  },
+  /** Energy above 6 kHz relative to the total (dB): drops when the night low-pass closes. */
+  hf_ratio() {
+    if (!analyser) return null;
+    const f = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(f);
+    const hz = audio_context().sampleRate / 2 / f.length;
+    let hi = 0, all = 0;
+    f.forEach((db, i) => { const e = Math.pow(10, db / 10); all += e; if (i * hz > 6000) hi += e; });
+    return all > 0 ? 10 * Math.log10(hi / all) : null;
+  },
+  state() {
+    const ctx = audio_context();
+    return { ctx: ctx ? ctx.state : null, unlocked: audio_unlocked(), playing: players.filter(p => p.playing).length,
+      voices_live: players.reduce((n, p) => n + p._voices.filter(v => v.state === 'live').length, 0),
+      music: { playing: music.playing, pos: music.get_playback_position(), live: music._voices.map(v => v.state) },
+      music_bus_db: AudioServer.get_bus_volume_db(bus.Music), lpf_on: AudioServer.is_bus_effect_enabled(bus.Music, lpf_idx),
+      lpf_hz: AudioServer.get_bus_effect(bus.Music, lpf_idx).cutoff_hz,
+      decoded: Object.entries(streams).filter(([, s]) => s && s._buffer).map(([k]) => k), level: this.level() };
+  },
+};
+render_status();
+</script>
+</body>
+</html>

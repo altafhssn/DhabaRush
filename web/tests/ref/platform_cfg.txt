@@ -1,0 +1,40 @@
+; ConfigFile edge cases for web/tests/platform_test.js (read by platform_ref.gd and the JS test).
+top_level=1
+
+[sec one]
+a=1
+b=-2.5e3
+c="multi
+line"
+d="esc \"q\" \\ \t tab é"
+e=Vector2(1, 2.5)
+f=Color(0.1, 0.2, 0.3, 0.4)
+g=[1, "two", [3, 4], {"k": true}]
+h={
+"x": 1,
+"y": [Vector2i(3, 4)]
+}
+i=PackedStringArray("a", "b c")
+k=true
+l=PackedInt32Array(1, 2, 3)
+"quoted key"=5
+m=Rect2(1, 2, 3, 4)
+n=&"sn"
+o=PackedVector2Array(1, 2, 3, 4)
+p=1e3
+q=0.1
+r=Vector3(1, 2, 3)
+s=-7
+t = "spaces around"   ; trailing comment
+u=PackedFloat32Array(0.5, -1)
+v=""
+
+[empty]
+
+[second]
+x=Array[int]([1, 2])
+y={
+1: "one",
+2: "two"
+}
+z=Color("#ff8000")

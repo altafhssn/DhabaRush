@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Layer Test</title>
+<style>
+  :root { --bg: #fbf7ef; --fg: #2b1d12; --bad: #b3261e; --ok: #1f6e3a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16120e; --fg: #efe6da; --bad: #ff8a80; --ok: #7bd88f; } }
+  :root[data-theme="dark"] { --bg: #16120e; --fg: #efe6da; --bad: #ff8a80; --ok: #7bd88f; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.45 ui-monospace, Menlo, monospace; }
+  #sum { font-weight: 700; margin-bottom: 8px; }
+  .fail { color: var(--bad); white-space: pre-wrap; }
+  .note { color: var(--ok); white-space: pre-wrap; }
+</style>
+<script type="importmap">{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/addons/" } }</script>
+</head>
+<body>
+<div id="sum">running...</div>
+<div id="log"></div>
+<script type="module">
+import { run_ui_tests } from './ui_test.js';
+const out = document.getElementById('log');
+const line = (s, cls) => { const d = document.createElement('div'); d.className = cls; d.textContent = s; out.appendChild(d); };
+const ref = await (await fetch('ref/ui_ref.json')).json();
+const files = ['Baloo2.ttf', 'NotoSans.ttf', 'NotoSansDevanagari.ttf', 'NotoSansSymbols2.ttf', 'NotoSansSymbols.ttf'];
+const font_bytes = {};
+for (const f of files) {
+  // web/assets/fonts (packed build) or the repo's assets/fonts when serving the repo root
+  for (const base of ['../assets/fonts/', '../../assets/fonts/']) {
+    try { const r = await fetch(base + f); if (r.ok) { font_bytes[f] = await r.arrayBuffer(); break; } } catch (e) {}
+  }
+}
+const res = await run_ui_tests({ ref, font_bytes, text: true, await_fonts: true,
+  log: (s) => line(s, s.startsWith('FAIL') || s.startsWith('  got') || s.startsWith('  want') || /^\s+\d+:/.test(s) ? 'fail' : 'note') });
+document.getElementById('sum').textContent = res.report;
+window.__ui_test = res;
+</script>
+</body>
+</html>

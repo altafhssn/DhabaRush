@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b1a12">
+<meta name="description" content="Dhaba Rush: grow a chai cart into a highway dhaba. An Indian idle restaurant game.">
+<title>Dhaba Rush</title>
+<link rel="icon" href="assets/textures/icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --page: #2b1a12;
+    --splash: #f5a14a;
+    --ink: #fff7ec;
+    --bar-track: rgba(60, 25, 10, 0.35);
+    --bar-fill: #fff3df;
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--page);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { display: flex; align-items: center; justify-content: center; }
+  #frame {
+    position: relative; overflow: hidden;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: var(--splash);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.45);
+  }
+  #frame canvas { position: absolute; left: 0; top: 0; display: block; }
+  #gl { z-index: 0; }
+  #ui { z-index: 1; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    background: var(--splash) url("assets/textures/boot_splash.png") center / contain no-repeat;
+    color: var(--ink);
+  }
+  .overlay[hidden] { display: none; }
+  #progress { width: min(70%, 420px); margin-bottom: 19vh; margin-bottom: 19dvh; text-align: center; }
+  #track { height: 10px; border-radius: 5px; background: var(--bar-track); overflow: hidden; }
+  #bar { height: 100%; width: 0; border-radius: 5px; background: var(--bar-fill); transition: width 0.15s linear; }
+  #pct { margin-top: 8px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-shadow: 0 1px 2px rgba(60, 25, 10, 0.5); }
+  #error, #quit { justify-content: center; text-align: center; padding: 0 28px; background-image: none; }
+  #error h1, #quit h1 { font-size: 22px; margin: 0 0 10px; }
+  #error p, #quit p { font-size: 15px; margin: 0 0 18px; line-height: 1.4; }
+  button.again {
+    font: inherit; font-weight: 700; font-size: 16px; color: #5a2a0e;
+    background: var(--ink); border: 0; border-radius: 22px; padding: 11px 26px; cursor: pointer;
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<div id="frame">
+  <canvas id="gl"></canvas>
+  <canvas id="ui"></canvas>
+  <div id="loading" class="overlay">
+    <div id="progress" role="progressbar" aria-label="Loading Dhaba Rush">
+      <div id="track"><div id="bar"></div></div>
+      <div id="pct">0%</div>
+    </div>
+  </div>
+  <div id="error" class="overlay" hidden>
+    <h1>The dhaba couldn't open</h1>
+    <p id="error-text">Something went wrong while loading.</p>
+    <button class="again" onclick="location.reload()">Try again</button>
+  </div>
+  <div id="quit" class="overlay" hidden>
+    <h1>See you soon, Bhaiya!</h1>
+    <p>Your dhaba is saved on this device.</p>
+    <button class="again" onclick="location.reload()">Open the dhaba</button>
+  </div>
+</div>
+<noscript><p style="color:#fff;text-align:center">Dhaba Rush needs JavaScript.</p></noscript>
+<script>
+  // A module that fails to download (flaky network) stops the whole module graph
+  // before main.js runs; show the error screen instead of a frozen loading bar.
+  function dhabaBootFailed(msg) {
+    if (window.__dhaba) return;
+    document.getElementById('error-text').textContent = msg;
+    document.getElementById('error').hidden = false;
+    document.getElementById('loading').hidden = true;
+  }
+  window.addEventListener('error', (e) => {
+    if (e.target && e.target.tagName === 'SCRIPT') dhabaBootFailed('A game file did not download. Check the connection and try again.');
+  }, true);
+</script>
+<script type="module" src="src/main.js" onerror="dhabaBootFailed('A game file did not download. Check the connection and try again.')"></script>
+</body>
+</html>

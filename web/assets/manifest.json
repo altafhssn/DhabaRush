@@ -1,0 +1,1660 @@
+{
+ "format": 1,
+ "version": "4d42830-e5c2522351",
+ "base": "urls are relative to web/ (the page's folder)",
+ "total_bytes": 12827975,
+ "boot_bytes": 9737728,
+ "count": 183,
+ "shared": {
+  "palette": "assets/textures/palette.png",
+  "splash": "assets/textures/boot_splash.png",
+  "splash_bg": "#f5a14a"
+ },
+ "files": {
+  "res://assets/models/auto.glb": {
+   "url": "assets/models/auto.glb",
+   "type": "glb",
+   "bytes": 10392,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/bablu.glb": {
+   "url": "assets/models/bablu.glb",
+   "type": "glb",
+   "bytes": 45728,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Bablu (galla.staff)"
+  },
+  "res://assets/models/balwant.glb": {
+   "url": "assets/models/balwant.glb",
+   "type": "glb",
+   "bytes": 49688,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Balwant (stations.*.staff)"
+  },
+  "res://assets/models/banknote.glb": {
+   "url": "assets/models/banknote.glb",
+   "type": "glb",
+   "bytes": 14936,
+   "boot": true,
+   "palette": true,
+   "from": "v3/fx/cash_burst.gd:227"
+  },
+  "res://assets/models/bhurji_wala.glb": {
+   "url": "assets/models/bhurji_wala.glb",
+   "type": "glb",
+   "bytes": 50220,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_staff_models()"
+  },
+  "res://assets/models/bike.glb": {
+   "url": "assets/models/bike.glb",
+   "type": "glb",
+   "bytes": 8288,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/bittu.glb": {
+   "url": "assets/models/bittu.glb",
+   "type": "glb",
+   "bytes": 43240,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Bittu (stations.*.staff)"
+  },
+  "res://assets/models/bus.glb": {
+   "url": "assets/models/bus.glb",
+   "type": "glb",
+   "bytes": 38868,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/bus_baraat.glb": {
+   "url": "assets/models/bus_baraat.glb",
+   "type": "glb",
+   "bytes": 85836,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/traffic.gd:3799"
+  },
+  "res://assets/models/camel_cart.glb": {
+   "url": "assets/models/camel_cart.glb",
+   "type": "glb",
+   "bytes": 55840,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/region_look.gd:178"
+  },
+  "res://assets/models/car.glb": {
+   "url": "assets/models/car.glb",
+   "type": "glb",
+   "bytes": 11964,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/car_ambassador.glb": {
+   "url": "assets/models/car_ambassador.glb",
+   "type": "glb",
+   "bytes": 36988,
+   "boot": true,
+   "palette": true,
+   "from": "v3/story/father_visits.gd:209"
+  },
+  "res://assets/models/car_blue.glb": {
+   "url": "assets/models/car_blue.glb",
+   "type": "glb",
+   "bytes": 11980,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/car_red.glb": {
+   "url": "assets/models/car_red.glb",
+   "type": "glb",
+   "bytes": 11976,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/car_taxi.glb": {
+   "url": "assets/models/car_taxi.glb",
+   "type": "glb",
+   "bytes": 11980,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/chai_counter_v3.glb": {
+   "url": "assets/models/chai_counter_v3.glb",
+   "type": "glb",
+   "bytes": 102916,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_model()"
+  },
+  "res://assets/models/charpai.glb": {
+   "url": "assets/models/charpai.glb",
+   "type": "glb",
+   "bytes": 13956,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd set_models()"
+  },
+  "res://assets/models/chhotu.glb": {
+   "url": "assets/models/chhotu.glb",
+   "type": "glb",
+   "bytes": 48852,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Chhotu (growth.stages.*.waiter_names)"
+  },
+  "res://assets/models/cow.glb": {
+   "url": "assets/models/cow.glb",
+   "type": "glb",
+   "bytes": 47488,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/traffic.gd:4354"
+  },
+  "res://assets/models/dal_wala.glb": {
+   "url": "assets/models/dal_wala.glb",
+   "type": "glb",
+   "bytes": 52216,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_staff_models()"
+  },
+  "res://assets/models/deco_baraat.glb": {
+   "url": "assets/models/deco_baraat.glb",
+   "type": "glb",
+   "bytes": 189544,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/event_deco.gd:23"
+  },
+  "res://assets/models/dhaba_v3.glb": {
+   "url": "assets/models/dhaba_v3.glb",
+   "type": "glb",
+   "bytes": 929092,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd stage_world_models()"
+  },
+  "res://assets/models/dining_table.glb": {
+   "url": "assets/models/dining_table.glb",
+   "type": "glb",
+   "bytes": 14472,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd set_models()"
+  },
+  "res://assets/models/dog.glb": {
+   "url": "assets/models/dog.glb",
+   "type": "glb",
+   "bytes": 17660,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/traffic.gd:4371"
+  },
+  "res://assets/models/dog_sit.glb": {
+   "url": "assets/models/dog_sit.glb",
+   "type": "glb",
+   "bytes": 26472,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/traffic.gd:4377"
+  },
+  "res://assets/models/family_hall.glb": {
+   "url": "assets/models/family_hall.glb",
+   "type": "glb",
+   "bytes": 91252,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/sim.gd:3833"
+  },
+  "res://assets/models/family_table.glb": {
+   "url": "assets/models/family_table.glb",
+   "type": "glb",
+   "bytes": 21940,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd table_model()"
+  },
+  "res://assets/models/galla_desk.glb": {
+   "url": "assets/models/galla_desk.glb",
+   "type": "glb",
+   "bytes": 32516,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd galla_model()"
+  },
+  "res://assets/models/gopal.glb": {
+   "url": "assets/models/gopal.glb",
+   "type": "glb",
+   "bytes": 49048,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Gopal (waiters.names)"
+  },
+  "res://assets/models/growth_barrow.glb": {
+   "url": "assets/models/growth_barrow.glb",
+   "type": "glb",
+   "bytes": 18616,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_bench.glb": {
+   "url": "assets/models/growth_bench.glb",
+   "type": "glb",
+   "bytes": 6900,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd set_models()"
+  },
+  "res://assets/models/growth_bricks.glb": {
+   "url": "assets/models/growth_bricks.glb",
+   "type": "glb",
+   "bytes": 37856,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_cart.glb": {
+   "url": "assets/models/growth_cart.glb",
+   "type": "glb",
+   "bytes": 75680,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_model()"
+  },
+  "res://assets/models/growth_cart_yard.glb": {
+   "url": "assets/models/growth_cart_yard.glb",
+   "type": "glb",
+   "bytes": 44460,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd stage_world_models()"
+  },
+  "res://assets/models/growth_cash_box.glb": {
+   "url": "assets/models/growth_cash_box.glb",
+   "type": "glb",
+   "bytes": 16488,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd tray_rack_model()"
+  },
+  "res://assets/models/growth_cement.glb": {
+   "url": "assets/models/growth_cement.glb",
+   "type": "glb",
+   "bytes": 11048,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_crate_table.glb": {
+   "url": "assets/models/growth_crate_table.glb",
+   "type": "glb",
+   "bytes": 6776,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd set_models()"
+  },
+  "res://assets/models/growth_ladder.glb": {
+   "url": "assets/models/growth_ladder.glb",
+   "type": "glb",
+   "bytes": 20740,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_neem.glb": {
+   "url": "assets/models/growth_neem.glb",
+   "type": "glb",
+   "bytes": 43320,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/sim.gd:3821"
+  },
+  "res://assets/models/growth_sand.glb": {
+   "url": "assets/models/growth_sand.glb",
+   "type": "glb",
+   "bytes": 8636,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_scaffold.glb": {
+   "url": "assets/models/growth_scaffold.glb",
+   "type": "glb",
+   "bytes": 31664,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_shack.glb": {
+   "url": "assets/models/growth_shack.glb",
+   "type": "glb",
+   "bytes": 105720,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd stage_world_models()"
+  },
+  "res://assets/models/growth_shack_tin.glb": {
+   "url": "assets/models/growth_shack_tin.glb",
+   "type": "glb",
+   "bytes": 62648,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd stage_world_models()"
+  },
+  "res://assets/models/growth_site_board.glb": {
+   "url": "assets/models/growth_site_board.glb",
+   "type": "glb",
+   "bytes": 24272,
+   "boot": true,
+   "palette": true,
+   "from": "construction_site.gd PIECES"
+  },
+  "res://assets/models/growth_wall_rising.glb": {
+   "url": "assets/models/growth_wall_rising.glb",
+   "type": "glb",
+   "bytes": 52760,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/construction_site.gd:93"
+  },
+  "res://assets/models/hoarding.glb": {
+   "url": "assets/models/hoarding.glb",
+   "type": "glb",
+   "bytes": 57436,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/hoarding_node.gd:46"
+  },
+  "res://assets/models/kadai_station.glb": {
+   "url": "assets/models/kadai_station.glb",
+   "type": "glb",
+   "bytes": 74784,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_model() (economy station kadai)"
+  },
+  "res://assets/models/kallu.glb": {
+   "url": "assets/models/kallu.glb",
+   "type": "glb",
+   "bytes": 51708,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_staff_models()"
+  },
+  "res://assets/models/lakhan.glb": {
+   "url": "assets/models/lakhan.glb",
+   "type": "glb",
+   "bytes": 42332,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Lakhan (waiters.names)"
+  },
+  "res://assets/models/lassi_station.glb": {
+   "url": "assets/models/lassi_station.glb",
+   "type": "glb",
+   "bytes": 78652,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_model() (economy station lassi)"
+  },
+  "res://assets/models/lassi_wala.glb": {
+   "url": "assets/models/lassi_wala.glb",
+   "type": "glb",
+   "bytes": 51752,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_staff_models()"
+  },
+  "res://assets/models/munna.glb": {
+   "url": "assets/models/munna.glb",
+   "type": "glb",
+   "bytes": 40472,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Munna (galla.staff)"
+  },
+  "res://assets/models/neetu.glb": {
+   "url": "assets/models/neetu.glb",
+   "type": "glb",
+   "bytes": 52824,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Neetu (stations.*.staff)"
+  },
+  "res://assets/models/pappu.glb": {
+   "url": "assets/models/pappu.glb",
+   "type": "glb",
+   "bytes": 48160,
+   "boot": true,
+   "palette": true,
+   "from": "waiter.gd MODELS"
+  },
+  "res://assets/models/pass_baati.glb": {
+   "url": "assets/models/pass_baati.glb",
+   "type": "glb",
+   "bytes": 13776,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.tandoor.menu.2.item"
+  },
+  "res://assets/models/pass_bhurji.glb": {
+   "url": "assets/models/pass_bhurji.glb",
+   "type": "glb",
+   "bytes": 18116,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd PASS_ITEM_MODELS"
+  },
+  "res://assets/models/pass_chaas.glb": {
+   "url": "assets/models/pass_chaas.glb",
+   "type": "glb",
+   "bytes": 6280,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.1.item"
+  },
+  "res://assets/models/pass_chole.glb": {
+   "url": "assets/models/pass_chole.glb",
+   "type": "glb",
+   "bytes": 11640,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.3.item"
+  },
+  "res://assets/models/pass_coffee.glb": {
+   "url": "assets/models/pass_coffee.glb",
+   "type": "glb",
+   "bytes": 4992,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.1.item"
+  },
+  "res://assets/models/pass_dal.glb": {
+   "url": "assets/models/pass_dal.glb",
+   "type": "glb",
+   "bytes": 6888,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.1.item"
+  },
+  "res://assets/models/pass_dal_baati.glb": {
+   "url": "assets/models/pass_dal_baati.glb",
+   "type": "glb",
+   "bytes": 15668,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.kadai.menu.0.item"
+  },
+  "res://assets/models/pass_gatte.glb": {
+   "url": "assets/models/pass_gatte.glb",
+   "type": "glb",
+   "bytes": 11684,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.kadai.menu.1.item"
+  },
+  "res://assets/models/pass_green_tea.glb": {
+   "url": "assets/models/pass_green_tea.glb",
+   "type": "glb",
+   "bytes": 7560,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.2.item"
+  },
+  "res://assets/models/pass_keema_paratha.glb": {
+   "url": "assets/models/pass_keema_paratha.glb",
+   "type": "glb",
+   "bytes": 14156,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.2.item"
+  },
+  "res://assets/models/pass_ker_sangri.glb": {
+   "url": "assets/models/pass_ker_sangri.glb",
+   "type": "glb",
+   "bytes": 10884,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.kadai.menu.2.item"
+  },
+  "res://assets/models/pass_kesar_doodh.glb": {
+   "url": "assets/models/pass_kesar_doodh.glb",
+   "type": "glb",
+   "bytes": 8668,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.3.item"
+  },
+  "res://assets/models/pass_kulcha.glb": {
+   "url": "assets/models/pass_kulcha.glb",
+   "type": "glb",
+   "bytes": 9920,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.3.item"
+  },
+  "res://assets/models/pass_kulhad.glb": {
+   "url": "assets/models/pass_kulhad.glb",
+   "type": "glb",
+   "bytes": 5720,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.chai.menu.0.item"
+  },
+  "res://assets/models/pass_laal_maas.glb": {
+   "url": "assets/models/pass_laal_maas.glb",
+   "type": "glb",
+   "bytes": 11896,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.kadai.menu.3.item"
+  },
+  "res://assets/models/pass_lahsun_roti.glb": {
+   "url": "assets/models/pass_lahsun_roti.glb",
+   "type": "glb",
+   "bytes": 11724,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.tandoor.menu.1.item"
+  },
+  "res://assets/models/pass_lassi.glb": {
+   "url": "assets/models/pass_lassi.glb",
+   "type": "glb",
+   "bytes": 7284,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd PASS_ITEM_MODELS"
+  },
+  "res://assets/models/pass_mango_lassi.glb": {
+   "url": "assets/models/pass_mango_lassi.glb",
+   "type": "glb",
+   "bytes": 9092,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.2.item"
+  },
+  "res://assets/models/pass_missi_roti.glb": {
+   "url": "assets/models/pass_missi_roti.glb",
+   "type": "glb",
+   "bytes": 13296,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.tandoor.menu.0.item"
+  },
+  "res://assets/models/pass_naan.glb": {
+   "url": "assets/models/pass_naan.glb",
+   "type": "glb",
+   "bytes": 8204,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.1.item"
+  },
+  "res://assets/models/pass_paneer.glb": {
+   "url": "assets/models/pass_paneer.glb",
+   "type": "glb",
+   "bytes": 13312,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.2.item"
+  },
+  "res://assets/models/pass_patiala.glb": {
+   "url": "assets/models/pass_patiala.glb",
+   "type": "glb",
+   "bytes": 7416,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.3.item"
+  },
+  "res://assets/models/pass_plate.glb": {
+   "url": "assets/models/pass_plate.glb",
+   "type": "glb",
+   "bytes": 5648,
+   "boot": true,
+   "palette": true,
+   "from": "v3/story/father_visits.gd:255"
+  },
+  "res://assets/models/pass_rabri.glb": {
+   "url": "assets/models/pass_rabri.glb",
+   "type": "glb",
+   "bytes": 10520,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.lassi.menu.3.item"
+  },
+  "res://assets/models/pass_roti.glb": {
+   "url": "assets/models/pass_roti.glb",
+   "type": "glb",
+   "bytes": 8428,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd PASS_ITEM_MODELS"
+  },
+  "res://assets/models/pass_shikanji.glb": {
+   "url": "assets/models/pass_shikanji.glb",
+   "type": "glb",
+   "bytes": 9896,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json locations.nh48.stations.chai.menu.2.item"
+  },
+  "res://assets/models/pinky.glb": {
+   "url": "assets/models/pinky.glb",
+   "type": "glb",
+   "bytes": 51956,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Pinky (stations.*.staff)"
+  },
+  "res://assets/models/plate_stool.glb": {
+   "url": "assets/models/plate_stool.glb",
+   "type": "glb",
+   "bytes": 8320,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/station_node.gd:879"
+  },
+  "res://assets/models/prop_chaas_jug.glb": {
+   "url": "assets/models/prop_chaas_jug.glb",
+   "type": "glb",
+   "bytes": 7020,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.1.prop"
+  },
+  "res://assets/models/prop_chole_sack.glb": {
+   "url": "assets/models/prop_chole_sack.glb",
+   "type": "glb",
+   "bytes": 7268,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.3.prop"
+  },
+  "res://assets/models/prop_coffee_kettle.glb": {
+   "url": "assets/models/prop_coffee_kettle.glb",
+   "type": "glb",
+   "bytes": 7464,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.1.prop"
+  },
+  "res://assets/models/prop_dal_handi.glb": {
+   "url": "assets/models/prop_dal_handi.glb",
+   "type": "glb",
+   "bytes": 7540,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.1.prop"
+  },
+  "res://assets/models/prop_green_tea_jar.glb": {
+   "url": "assets/models/prop_green_tea_jar.glb",
+   "type": "glb",
+   "bytes": 8376,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.2.prop"
+  },
+  "res://assets/models/prop_keema_pot.glb": {
+   "url": "assets/models/prop_keema_pot.glb",
+   "type": "glb",
+   "bytes": 7980,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.2.prop"
+  },
+  "res://assets/models/prop_kulcha_board.glb": {
+   "url": "assets/models/prop_kulcha_board.glb",
+   "type": "glb",
+   "bytes": 7592,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.3.prop"
+  },
+  "res://assets/models/prop_mango_crate.glb": {
+   "url": "assets/models/prop_mango_crate.glb",
+   "type": "glb",
+   "bytes": 7224,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.2.prop"
+  },
+  "res://assets/models/prop_milk_can.glb": {
+   "url": "assets/models/prop_milk_can.glb",
+   "type": "glb",
+   "bytes": 7188,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.chai.menu.3.prop"
+  },
+  "res://assets/models/prop_naan_basket.glb": {
+   "url": "assets/models/prop_naan_basket.glb",
+   "type": "glb",
+   "bytes": 7780,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.tandoor.menu.1.prop"
+  },
+  "res://assets/models/prop_paneer_block.glb": {
+   "url": "assets/models/prop_paneer_block.glb",
+   "type": "glb",
+   "bytes": 5572,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.kadai.menu.2.prop"
+  },
+  "res://assets/models/prop_patiala_glass.glb": {
+   "url": "assets/models/prop_patiala_glass.glb",
+   "type": "glb",
+   "bytes": 5396,
+   "boot": true,
+   "palette": true,
+   "from": "data/economy_v3.json stations.lassi.menu.3.prop"
+  },
+  "res://assets/models/raju.glb": {
+   "url": "assets/models/raju.glb",
+   "type": "glb",
+   "bytes": 48840,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Raju (waiters.names)"
+  },
+  "res://assets/models/rani_cheer.glb": {
+   "url": "assets/models/rani_cheer.glb",
+   "type": "glb",
+   "bytes": 399012,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/rani_idle.glb": {
+   "url": "assets/models/rani_idle.glb",
+   "type": "glb",
+   "bytes": 402724,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/rani_ledger.glb": {
+   "url": "assets/models/rani_ledger.glb",
+   "type": "glb",
+   "bytes": 400848,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/rani_namaste.glb": {
+   "url": "assets/models/rani_namaste.glb",
+   "type": "glb",
+   "bytes": 391188,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/rani_point.glb": {
+   "url": "assets/models/rani_point.glb",
+   "type": "glb",
+   "bytes": 402836,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/rani_worried.glb": {
+   "url": "assets/models/rani_worried.glb",
+   "type": "glb",
+   "bytes": 398552,
+   "boot": true,
+   "palette": false,
+   "from": "munshi_bust.gd POSES"
+  },
+  "res://assets/models/seats_board.glb": {
+   "url": "assets/models/seats_board.glb",
+   "type": "glb",
+   "bytes": 12260,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/gate_board.gd:74"
+  },
+  "res://assets/models/sonu.glb": {
+   "url": "assets/models/sonu.glb",
+   "type": "glb",
+   "bytes": 47804,
+   "boot": true,
+   "palette": true,
+   "from": "economy name Sonu (stations.*.staff)"
+  },
+  "res://assets/models/story_father.glb": {
+   "url": "assets/models/story_father.glb",
+   "type": "glb",
+   "bytes": 65100,
+   "boot": true,
+   "palette": true,
+   "from": "v3/story/father_visits.gd:238"
+  },
+  "res://assets/models/story_simran.glb": {
+   "url": "assets/models/story_simran.glb",
+   "type": "glb",
+   "bytes": 54784,
+   "boot": true,
+   "palette": true,
+   "from": "v3/story/father_visits.gd:277"
+  },
+  "res://assets/models/street_v3.glb": {
+   "url": "assets/models/street_v3.glb",
+   "type": "glb",
+   "bytes": 1625004,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/sim.gd:3827"
+  },
+  "res://assets/models/tandoor_lock.glb": {
+   "url": "assets/models/tandoor_lock.glb",
+   "type": "glb",
+   "bytes": 55728,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/sim.gd:3909"
+  },
+  "res://assets/models/tandoor_station.glb": {
+   "url": "assets/models/tandoor_station.glb",
+   "type": "glb",
+   "bytes": 37996,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd station_model()"
+  },
+  "res://assets/models/trav_baraati_f.glb": {
+   "url": "assets/models/trav_baraati_f.glb",
+   "type": "glb",
+   "bytes": 50936,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd BARAAT_MODELS"
+  },
+  "res://assets/models/trav_baraati_m.glb": {
+   "url": "assets/models/trav_baraati_m.glb",
+   "type": "glb",
+   "bytes": 44472,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd BARAAT_MODELS"
+  },
+  "res://assets/models/trav_biker.glb": {
+   "url": "assets/models/trav_biker.glb",
+   "type": "glb",
+   "bytes": 41116,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd TRAVELLER_MODELS"
+  },
+  "res://assets/models/trav_elder.glb": {
+   "url": "assets/models/trav_elder.glb",
+   "type": "glb",
+   "bytes": 53804,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd MORE_TRAVELLERS"
+  },
+  "res://assets/models/trav_family_f.glb": {
+   "url": "assets/models/trav_family_f.glb",
+   "type": "glb",
+   "bytes": 47632,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd TRAVELLER_MODELS"
+  },
+  "res://assets/models/trav_family_m.glb": {
+   "url": "assets/models/trav_family_m.glb",
+   "type": "glb",
+   "bytes": 40044,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd TRAVELLER_MODELS"
+  },
+  "res://assets/models/trav_farmer.glb": {
+   "url": "assets/models/trav_farmer.glb",
+   "type": "glb",
+   "bytes": 48096,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd MORE_TRAVELLERS"
+  },
+  "res://assets/models/trav_sardar.glb": {
+   "url": "assets/models/trav_sardar.glb",
+   "type": "glb",
+   "bytes": 45576,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd MORE_TRAVELLERS"
+  },
+  "res://assets/models/trav_student.glb": {
+   "url": "assets/models/trav_student.glb",
+   "type": "glb",
+   "bytes": 41080,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd TRAVELLER_MODELS"
+  },
+  "res://assets/models/trav_techie.glb": {
+   "url": "assets/models/trav_techie.glb",
+   "type": "glb",
+   "bytes": 50780,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd MORE_TRAVELLERS"
+  },
+  "res://assets/models/trav_trucker.glb": {
+   "url": "assets/models/trav_trucker.glb",
+   "type": "glb",
+   "bytes": 45876,
+   "boot": true,
+   "palette": true,
+   "from": "sim.gd TRAVELLER_MODELS"
+  },
+  "res://assets/models/tray.glb": {
+   "url": "assets/models/tray.glb",
+   "type": "glb",
+   "bytes": 5976,
+   "boot": true,
+   "palette": true,
+   "from": "waiter.gd _wanted_tray()"
+  },
+  "res://assets/models/tray_rack.glb": {
+   "url": "assets/models/tray_rack.glb",
+   "type": "glb",
+   "bytes": 44492,
+   "boot": true,
+   "palette": true,
+   "from": "layout3.gd tray_rack_model()"
+  },
+  "res://assets/models/tray_wide.glb": {
+   "url": "assets/models/tray_wide.glb",
+   "type": "glb",
+   "bytes": 7052,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/waiter.gd:381"
+  },
+  "res://assets/models/truck.glb": {
+   "url": "assets/models/truck.glb",
+   "type": "glb",
+   "bytes": 59604,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/truck_green.glb": {
+   "url": "assets/models/truck_green.glb",
+   "type": "glb",
+   "bytes": 59624,
+   "boot": true,
+   "palette": true,
+   "from": "traffic.gd K_MODELS"
+  },
+  "res://assets/models/tv_set.glb": {
+   "url": "assets/models/tv_set.glb",
+   "type": "glb",
+   "bytes": 15432,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/tv_node.gd:60"
+  },
+  "res://assets/models/worker_majdoorin.glb": {
+   "url": "assets/models/worker_majdoorin.glb",
+   "type": "glb",
+   "bytes": 46084,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/construction_site.gd:103"
+  },
+  "res://assets/models/worker_mistri.glb": {
+   "url": "assets/models/worker_mistri.glb",
+   "type": "glb",
+   "bytes": 40600,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/construction_site.gd:97"
+  },
+  "res://assets/models/palette.png": {
+   "url": "assets/textures/palette.png",
+   "type": "texture",
+   "bytes": 1732,
+   "boot": true,
+   "sampler": {
+    "mag": "nearest",
+    "min": "nearest_mipmap_nearest",
+    "flipY": false,
+    "colorSpace": "srgb"
+   }
+  },
+  "res://assets/models/palette_nh48.png": {
+   "url": "assets/textures/palette_nh48.png",
+   "type": "texture",
+   "bytes": 857,
+   "boot": true,
+   "sampler": {
+    "mag": "nearest",
+    "min": "nearest_mipmap_nearest",
+    "flipY": false,
+    "colorSpace": "srgb"
+   }
+  },
+  "res://assets/splash/boot_splash.png": {
+   "url": "assets/textures/boot_splash.png",
+   "type": "texture",
+   "bytes": 94215,
+   "boot": true
+  },
+  "res://assets/textures/narrator/rani_face.png": {
+   "url": "assets/textures/narrator/rani_face.png",
+   "type": "texture",
+   "bytes": 62471,
+   "boot": true
+  },
+  "res://assets/textures/nh48_preview.png": {
+   "url": "assets/textures/nh48_preview.png",
+   "type": "texture",
+   "bytes": 147310,
+   "boot": false
+  },
+  "res://assets/textures/reno_after.png": {
+   "url": "assets/textures/reno_after.png",
+   "type": "texture",
+   "bytes": 138409,
+   "boot": false
+  },
+  "res://assets/textures/reno_before.png": {
+   "url": "assets/textures/reno_before.png",
+   "type": "texture",
+   "bytes": 102582,
+   "boot": false
+  },
+  "res://icon.svg": {
+   "url": "assets/textures/icon.svg",
+   "type": "icon",
+   "bytes": 557,
+   "boot": false
+  },
+  "res://assets/fonts/Baloo2.ttf": {
+   "url": "assets/fonts/Baloo2.ttf",
+   "bytes": 683200,
+   "family": "Baloo 2",
+   "axes": {
+    "wght": [
+     400.0,
+     400.0,
+     800.0
+    ]
+   },
+   "license": "assets/fonts/Baloo2-OFL.txt",
+   "type": "font",
+   "boot": true
+  },
+  "res://assets/models/fairy_bulb.gdshader": {
+   "url": "assets/data/assets/models/fairy_bulb.gdshader",
+   "bytes": 1982,
+   "type": "text",
+   "boot": true
+  },
+  "res://assets/models/fairy_bulb_material.tres": {
+   "url": "assets/data/assets/models/fairy_bulb_material.tres",
+   "bytes": 426,
+   "type": "text",
+   "boot": true
+  },
+  "res://config/monetization.cfg": {
+   "url": "assets/data/config/monetization.cfg",
+   "bytes": 5243,
+   "type": "text",
+   "boot": true
+  },
+  "res://data/economy_v3.json": {
+   "url": "assets/data/data/economy_v3.json",
+   "bytes": 67061,
+   "type": "json",
+   "boot": true
+  },
+  "res://i18n/hi.po": {
+   "url": "assets/data/i18n/hi.po",
+   "bytes": 86507,
+   "type": "text",
+   "boot": true
+  },
+  "res://project.godot": {
+   "url": "assets/data/project.godot",
+   "bytes": 2040,
+   "type": "text",
+   "boot": true
+  },
+  "res://ui/main_font.tres": {
+   "url": "assets/data/ui/main_font.tres",
+   "bytes": 646,
+   "type": "text",
+   "boot": true
+  },
+  "res://assets/audio/amb_day.ogg": {
+   "url": "assets/audio/amb_day.ogg",
+   "bytes": 50855,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 352800,
+   "duration": 16.0,
+   "loop": true,
+   "loop_offset": 0.0,
+   "alt": "assets/audio/amb_day.mp3",
+   "alt_bytes": 193142,
+   "mp3": {
+    "kbps": 96,
+    "channels": 1,
+    "rate": 22050,
+    "enc_delay": 576,
+    "enc_padding": 864,
+    "frames": 615,
+    "frame_samples": 576,
+    "skip_samples": 1105,
+    "samples": 352800
+   },
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/amb_night.ogg": {
+   "url": "assets/audio/amb_night.ogg",
+   "bytes": 48840,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 352800,
+   "duration": 16.0,
+   "loop": true,
+   "loop_offset": 0.0,
+   "alt": "assets/audio/amb_night.mp3",
+   "alt_bytes": 160959,
+   "mp3": {
+    "kbps": 80,
+    "channels": 1,
+    "rate": 22050,
+    "enc_delay": 576,
+    "enc_padding": 864,
+    "frames": 615,
+    "frame_samples": 576,
+    "skip_samples": 1105,
+    "samples": 352800
+   },
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/angry.wav": {
+   "url": "assets/audio/angry.wav",
+   "bytes": 17624,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 8790,
+   "duration": 0.3986,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/baraat_band.wav": {
+   "url": "assets/audio/baraat_band.wav",
+   "bytes": 131860,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 65908,
+   "duration": 2.989,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/bike.wav": {
+   "url": "assets/audio/bike.wav",
+   "bytes": 28932,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14444,
+   "duration": 0.6551,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/bill_whoosh.wav": {
+   "url": "assets/audio/bill_whoosh.wav",
+   "bytes": 15038,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 7497,
+   "duration": 0.34,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/bill_whoosh_2.wav": {
+   "url": "assets/audio/bill_whoosh_2.wav",
+   "bytes": 13274,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 6615,
+   "duration": 0.3,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/build_done.wav": {
+   "url": "assets/audio/build_done.wav",
+   "bytes": 90292,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 45124,
+   "duration": 2.0464,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/button_thunk.wav": {
+   "url": "assets/audio/button_thunk.wav",
+   "bytes": 7100,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 3528,
+   "duration": 0.16,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/chai_pour.wav": {
+   "url": "assets/audio/chai_pour.wav",
+   "bytes": 40744,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 20350,
+   "duration": 0.9229,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/churn.wav": {
+   "url": "assets/audio/churn.wav",
+   "bytes": 21046,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 10501,
+   "duration": 0.4762,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/claim.wav": {
+   "url": "assets/audio/claim.wav",
+   "bytes": 42544,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 21250,
+   "duration": 0.9637,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/deny.wav": {
+   "url": "assets/audio/deny.wav",
+   "bytes": 17968,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 8962,
+   "duration": 0.4064,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/dog_bark.wav": {
+   "url": "assets/audio/dog_bark.wav",
+   "bytes": 31300,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 15628,
+   "duration": 0.7088,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/egg_crack.wav": {
+   "url": "assets/audio/egg_crack.wav",
+   "bytes": 22530,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 11243,
+   "duration": 0.5099,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/handi_bubble.wav": {
+   "url": "assets/audio/handi_bubble.wav",
+   "bytes": 24300,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 12128,
+   "duration": 0.55,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/hire.wav": {
+   "url": "assets/audio/hire.wav",
+   "bytes": 26812,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 13384,
+   "duration": 0.607,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/horn.wav": {
+   "url": "assets/audio/horn.wav",
+   "bytes": 37496,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 18726,
+   "duration": 0.8493,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/horn_auto.wav": {
+   "url": "assets/audio/horn_auto.wav",
+   "bytes": 33388,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 16672,
+   "duration": 0.7561,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/horn_truck.wav": {
+   "url": "assets/audio/horn_truck.wav",
+   "bytes": 72414,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 36185,
+   "duration": 1.641,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/kadai_sizzle.wav": {
+   "url": "assets/audio/kadai_sizzle.wav",
+   "bytes": 29146,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14551,
+   "duration": 0.6599,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/marker_pop.wav": {
+   "url": "assets/audio/marker_pop.wav",
+   "bytes": 11270,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 5613,
+   "duration": 0.2546,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/menu_unlock.wav": {
+   "url": "assets/audio/menu_unlock.wav",
+   "bytes": 42404,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 21180,
+   "duration": 0.9605,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/music_loop.ogg": {
+   "url": "assets/audio/music_loop.ogg",
+   "bytes": 298311,
+   "rate": 22050,
+   "channels": 2,
+   "samples": 1512000,
+   "duration": 68.5714,
+   "loop": true,
+   "loop_offset": 0.0,
+   "alt": "assets/audio/music_loop.mp3",
+   "alt_bytes": 823842,
+   "mp3": {
+    "kbps": 96,
+    "channels": 2,
+    "rate": 22050,
+    "enc_delay": 576,
+    "enc_padding": 576,
+    "frames": 2627,
+    "frame_samples": 576,
+    "skip_samples": 1105,
+    "samples": 1512000
+   },
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/phone_buzz.wav": {
+   "url": "assets/audio/phone_buzz.wav",
+   "bytes": 40310,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 20133,
+   "duration": 0.9131,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/pop.wav": {
+   "url": "assets/audio/pop.wav",
+   "bytes": 4376,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 2166,
+   "duration": 0.0982,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/ready.wav": {
+   "url": "assets/audio/ready.wav",
+   "bytes": 29322,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14639,
+   "duration": 0.6639,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/reward_count.wav": {
+   "url": "assets/audio/reward_count.wav",
+   "bytes": 7356,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 3656,
+   "duration": 0.1658,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/sale_chime.wav": {
+   "url": "assets/audio/sale_chime.wav",
+   "bytes": 29380,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14668,
+   "duration": 0.6652,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/sale_chime_2.wav": {
+   "url": "assets/audio/sale_chime_2.wav",
+   "bytes": 29384,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14670,
+   "duration": 0.6653,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/sale_chime_3.wav": {
+   "url": "assets/audio/sale_chime_3.wav",
+   "bytes": 29164,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 14560,
+   "duration": 0.6603,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/serve.wav": {
+   "url": "assets/audio/serve.wav",
+   "bytes": 17736,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 8846,
+   "duration": 0.4012,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/serve_2.wav": {
+   "url": "assets/audio/serve_2.wav",
+   "bytes": 17754,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 8855,
+   "duration": 0.4016,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/serve_3.wav": {
+   "url": "assets/audio/serve_3.wav",
+   "bytes": 17686,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 8821,
+   "duration": 0.4,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/table_knock.wav": {
+   "url": "assets/audio/table_knock.wav",
+   "bytes": 27932,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 13944,
+   "duration": 0.6324,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/tandoor_slap.wav": {
+   "url": "assets/audio/tandoor_slap.wav",
+   "bytes": 23898,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 11927,
+   "duration": 0.5409,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/tap.wav": {
+   "url": "assets/audio/tap.wav",
+   "bytes": 2668,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 1312,
+   "duration": 0.0595,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/tv_cheer.wav": {
+   "url": "assets/audio/tv_cheer.wav",
+   "bytes": 74698,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 37327,
+   "duration": 1.6928,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/typewriter.wav": {
+   "url": "assets/audio/typewriter.wav",
+   "bytes": 1686,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 821,
+   "duration": 0.0372,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  },
+  "res://assets/audio/upgrade.wav": {
+   "url": "assets/audio/upgrade.wav",
+   "bytes": 14608,
+   "rate": 22050,
+   "channels": 1,
+   "samples": 7282,
+   "duration": 0.3302,
+   "loop": false,
+   "type": "audio",
+   "boot": false
+  }
+ },
+ "omitted": {
+  "res://assets/fonts/NotoSans.ttf": "empty stub font (no cmap entries): adds no glyphs",
+  "res://assets/fonts/NotoSansDevanagari.ttf": "adds no glyph the game uses: Baloo2.ttf already maps all 159 game codepoints it has",
+  "res://assets/fonts/NotoSansSymbols.ttf": "empty stub font (no cmap entries): adds no glyphs",
+  "res://assets/fonts/NotoSansSymbols2.ttf": "empty stub font (no cmap entries): adds no glyphs",
+  "res://assets/textures/narrator/narrator_cheer.png": "2D narrator fallback; Rani's 3D busts exist (v3/tutorial/munshi_bust.gd:37)",
+  "res://assets/textures/narrator/narrator_idle.png": "narrator_face.gd uses rani_face.png (FACE_3D) when it exists",
+  "res://assets/textures/narrator/narrator_ledger.png": "2D narrator fallback; Rani's 3D busts exist (v3/tutorial/munshi_bust.gd:37)",
+  "res://assets/textures/narrator/narrator_namaste.png": "2D narrator fallback; Rani's 3D busts exist (v3/tutorial/munshi_bust.gd:37)",
+  "res://assets/textures/narrator/narrator_point.png": "2D narrator fallback; Rani's 3D busts exist (v3/tutorial/munshi_bust.gd:37)",
+  "res://assets/textures/narrator/narrator_worried.png": "2D narrator fallback; Rani's 3D busts exist (v3/tutorial/munshi_bust.gd:37)",
+  "res://config/monetization.local.cfg": "git-ignored owner file (may hold real keys); never shipped"
+ },
+ "missing": {
+  "res://assets/models/gopi.glb": "falls through to the code's list [economy name Gopi (stations.*.staff)]",
+  "res://assets/models/gurmeet.glb": "falls through to the code's list [economy name Gurmeet (stations.*.staff)]",
+  "res://assets/models/jassi.glb": "falls through to the code's list [economy name Jassi (stations.*.staff)]",
+  "res://assets/models/kamla.glb": "falls through to the code's list [economy name Kamla (stations.*.staff)]",
+  "res://assets/models/kishan.glb": "falls through to the code's list [economy name Kishan (stations.*.staff)]",
+  "res://assets/models/prop_kadai_4.glb": "placeholder box [data/economy_v3.json locations.nh48.stations.kadai.menu[3] has no prop (station_node.gd prop_%s_%d)]",
+  "res://assets/models/rinku.glb": "falls through to the code's list [economy name Rinku (stations.*.staff)]",
+  "res://assets/models/shambhu.glb": "falls through to the code's list [economy name Shambhu (waiters.names)]",
+  "res://assets/models/shera.glb": "falls through to the code's list [economy name Shera (stations.*.staff)]",
+  "res://assets/models/tandoor_wala.glb": "falls through to the next id [layout3.gd station_staff_models()]",
+  "res://assets/models/tractor.glb": "placeholder box [traffic.gd K_MODELS]",
+  "res://assets/models/villager_a.glb": "falls through to the next id [traffic.gd WALKER_MODELS]",
+  "res://assets/models/villager_b.glb": "falls through to the next id [traffic.gd WALKER_MODELS]",
+  "res://assets/models/villager_c.glb": "falls through to the next id [traffic.gd WALKER_MODELS]",
+  "res://assets/textures/story/simran_avatar.png": "v3/ui/phone_popup.gd:27"
+ }
+}

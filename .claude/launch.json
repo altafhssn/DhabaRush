@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dhaba-web",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "cd /Users/almeer/Documents/HighwayDhaba/web && exec python3 -m http.server 8700 --bind 127.0.0.1"],
+      "port": 8700
+    }
+  ]
+}
