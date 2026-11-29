@@ -5,6 +5,11 @@ file name (and `default`). Autoload scripts export `<Name>Autoload`; game code u
 instance (`Game`, `Refs` ...) from `web/src/game/autoload.js`, which also mirrors the class's
 static constants and functions onto the instance (so `Game.SOME_CONST` works as in GDScript).
 
+Added by hand 29 Nov 2026 (friend visits, step 1; the Godot files were not committed yet, base
+df58165): `visits.gd`, `visits_http.gd`, `visits_platform.gd`, `visit_card.gd`.
+Step 2, same day: `visit_hud.gd`.
+Step 3, same day: `neighbours_popup.gd`.
+
 | GDScript | JS module | Export | Extends | Note |
 | --- | --- | --- | --- | --- |
 | scripts/autoload/ads.gd | web/src/game/autoload/ads.js | AdsAutoload | Node | autoload instance `Ads` (import from game/autoload.js) |
@@ -25,6 +30,9 @@ static constants and functions onto the instance (so `Game.SOME_CONST` works as 
 | scripts/v3/core/offers.gd | web/src/game/v3/core/offers.js | Offers | RefCounted | no class_name |
 | scripts/v3/core/readout.gd | web/src/game/v3/core/readout.js | Readout | RefCounted | no class_name |
 | scripts/v3/core/story.gd | web/src/game/v3/core/story.js | Story | RefCounted | no class_name |
+| scripts/v3/core/visits.gd | web/src/game/v3/core/visits.js | Visits | RefCounted | no class_name |
+| scripts/v3/core/visits_http.gd | web/src/game/v3/core/visits_http.js | VisitsHttp | Node | no class_name |
+| scripts/v3/core/visits_platform.gd | web/src/game/v3/core/visits_platform.js | VisitsPlatform | RefCounted | no class_name |
 | scripts/v3/fx/cash_burst.gd | web/src/game/v3/fx/cash_burst.js | CashBurst | Node3D |  |
 | scripts/v3/fx/fx_math.gd | web/src/game/v3/fx/fx_math.js | FxMath | RefCounted |  |
 | scripts/v3/fx/fx_model.gd | web/src/game/v3/fx/fx_model.js | FxModel | RefCounted |  |
@@ -69,6 +77,7 @@ static constants and functions onto the instance (so `Game.SOME_CONST` works as 
 | scripts/v3/ui/menu_panel.gd | web/src/game/v3/ui/menu_panel.js | MenuPanel | UiFullPanel | no class_name |
 | scripts/v3/ui/menu_pop.gd | web/src/game/v3/ui/menu_pop.js | MenuPop | UiWorldTag |  |
 | scripts/v3/ui/narrator_face.gd | web/src/game/v3/ui/narrator_face.js | NarratorFace | RefCounted |  |
+| scripts/v3/ui/neighbours_popup.gd | web/src/game/v3/ui/neighbours_popup.js | NeighboursPopup | Control | no class_name |
 | scripts/v3/ui/next_chip.gd | web/src/game/v3/ui/next_chip.js | NextChip | Control |  |
 | scripts/v3/ui/offline_popup.gd | web/src/game/v3/ui/offline_popup.js | OfflinePopup | Control |  |
 | scripts/v3/ui/phone_popup.gd | web/src/game/v3/ui/phone_popup.js | PhonePopup | Control |  |
@@ -96,6 +105,8 @@ static constants and functions onto the instance (so `Game.SOME_CONST` works as 
 | scripts/v3/ui/ui_scroll.gd | web/src/game/v3/ui/ui_scroll.js | UiScroll | Control |  |
 | scripts/v3/ui/ui_world_tag.gd | web/src/game/v3/ui/ui_world_tag.js | UiWorldTag | Control |  |
 | scripts/v3/ui/vip_popup.gd | web/src/game/v3/ui/vip_popup.js | VipPopup | Control |  |
+| scripts/v3/ui/visit_card.gd | web/src/game/v3/ui/visit_card.js | VisitCard | Control | no class_name |
+| scripts/v3/ui/visit_hud.gd | web/src/game/v3/ui/visit_hud.js | VisitHud | Control | no class_name |
 | scripts/v3/ui/waiter_panel.gd | web/src/game/v3/ui/waiter_panel.js | WaiterPanel | StaffPanel |  |
 | scripts/v3/ui/world_note_tag.gd | web/src/game/v3/ui/world_note_tag.js | WorldNoteTag | UiWorldTag | no class_name |
 | scripts/v3/world/camera_rig.gd | web/src/game/v3/world/camera_rig.js | CameraRig | Node3D |  |

@@ -834,6 +834,15 @@ func _chip_lines() -> bool:
 	# Story ending (26 Nov): Rani's answer once Simran's dinner invitation was read.
 	if not Game.note_seen("invite_read") and Game.phone_has("invite") and Game.phone_unread() == 0:
 		return _chip_note("invite_read", "invite_read")
+	# Friend visits: once a local day, when a friend guest is owed.
+	if Game.friend_guests_waiting() > 0 and Game.take_friend_announce():
+		# Step 3: "friend_helped" when the friends made helping taps.
+		var fid: String = Game.take_friend_announce_id()
+		_calm = 0.0
+		_show_chip(fid, chip_secs(fid))
+		print("[munshi] chip %s at %.1f" % [fid, Refs.clock])
+		Analytics.event("munshi_react", {"id": fid})
+		return true
 	if not Game.note_seen("reno_tease"):
 		if Game.renovations() > 0 or bool(Game.renovation_state().get("unlocked", false)):
 			Game.mark_note("reno_tease")   # the real thing is here: no tease

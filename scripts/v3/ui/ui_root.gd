@@ -167,6 +167,7 @@ const LAYER_PANELS := 20
 const LAYER_POPUP := 25
 ## The quit question (Android back): over everything, the dialogue box too.
 const LAYER_QUIT := 40
+const VISIT_POLL_S := 0.5
 const DOOR_WAIT_METHODS := ["seats_waiting", "door_waiting_count", "seat_wait_count",
 		"waiting_for_seat", "door_queue_length", "door_waiting"]
 const DOOR_WAIT_PROPS := ["door_queue", "seat_queue", "door_line", "seat_waiters"]
@@ -192,6 +193,9 @@ const CONSENT_MIN_CHAI := 10
 const Funnel := preload("res://scripts/v3/core/funnel.gd")
 ## Android back's "LEAVE THE DHABA?" (FLOW track).
 const QuitPopupScript := preload("res://scripts/v3/ui/quit_popup.gd")
+const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
+const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
+const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")
 ## Core and feel (W2-ROOT): no class_name, loaded by path.
 const PromoPopupScript := preload("res://scripts/v3/ui/promo_popup.gd")
 const EventPanelScript := preload("res://scripts/v3/ui/event_panel.gd")
@@ -248,6 +252,17 @@ var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
 ## scripts/v3/ui/quit_popup.gd).
 var quit_popup: QuitPopupScript
+## Friend visits (docs/visits): the card a friend's link opens, on its own
+## layer just under the quit question; like it, neither a panel nor a popup.
+var visit_card: VisitCardScript
+## Step 2: this scene shows a FRIEND's dhaba (Game.visiting() when it was
+## built). Everything of the player's own UI is hidden and inert; visit_hud
+## (banner, helping hands, BACK TO MY DHABA) is the only thing on screen.
+var visit_mode: bool = false
+var visit_hud: VisitHudScript
+## Step 3: NEIGHBOURS, the dhabas visited before (opened from Settings).
+var neighbours_popup: NeighboursScript
+var _visit_poll_t: float = 0.0
 ## Core and feel: the promotion carry-over popup ("promo") and the weekend
 ## baraat panel ("event").
 var promo_popup: PromoPopupScript
@@ -489,6 +504,7 @@ func _ready() -> void:
 	settings_popup.name = "SettingsPopup"
 	_popup_root.add_child(settings_popup)
 	settings_popup.close_pressed.connect(_on_popup_x)
+	settings_popup.neighbours_pressed.connect(open_neighbours)
 
 	phone_popup = PhonePopup.new()
 	phone_popup.name = "PhonePopup"
@@ -522,6 +538,24 @@ func _ready() -> void:
 	quit_layer.add_child(quit_popup)
 	quit_popup.answered.connect(_on_quit_answered)
 	quit_layer.add_child(UiJuice.new())
+
+	# Friend visits: the dhaba card, just under the quit question.
+	var visit_layer := CanvasLayer.new()
+	visit_layer.name = "VisitLayer"
+	visit_layer.layer = LAYER_QUIT - 1
+	add_child(visit_layer)
+	visit_card = VisitCardScript.new()
+	visit_card.name = "VisitCard"
+	visit_layer.add_child(visit_card)
+	neighbours_popup = NeighboursScript.new()
+	neighbours_popup.name = "NeighboursPopup"
+	visit_layer.add_child(neighbours_popup)
+	if Game.visiting():
+		visit_mode = true
+		visit_hud = VisitHudScript.new()
+		visit_hud.name = "VisitHud"
+		visit_layer.add_child(visit_hud)
+	visit_layer.add_child(UiJuice.new())
 
 	# C3.5 / C6.2 / C2.7: the world note tags (below the panels, with the
 	# other world tags).
@@ -575,11 +609,14 @@ func _ready() -> void:
 	# C6.2: after WELCOME BACK has decided (the band rides in it), else the card.
 	_queue_special_check()
 	set_process(true)
+	if visit_mode:
+		_enter_visit_mode()
 
 
 # ================================================================ gating
 func can_press(id: String) -> bool:
 	return allowed_buttons.has("*") or allowed_buttons.has(id)
+
 
 
 func _tap_allowed(tap_id: String) -> bool:
@@ -1036,6 +1073,8 @@ func can_interrupt(kind: String) -> bool:
 ## launch, or, for "offline" / "eco_note", the consent card still wants this
 ## launch's pop-up: lead decision 6(c)), "open" (something is on screen).
 func interrupt_block_reason(kind: String) -> String:
+	if visit_mode:
+		return "visit"   # nothing interrupts a visit (the consent card, launch pop-ups)
 	if kind == "consent":
 		if Game.station_level("chai") < CONSENT_MIN_CHAI:
 			return "level"
@@ -1085,6 +1124,10 @@ func _popup_budget_used() -> int:
 func _screen_busy(count_card: bool = true) -> bool:
 	if current_panel != "" or current_popup != "":
 		return true
+	if visit_card != null and visit_card.is_open():
+		return true
+	if neighbours_popup != null and neighbours_popup.is_open():
+		return true
 	if quit_popup != null and quit_popup.is_open():
 		return true
 	if count_card and Analytics.is_card_open():
@@ -1128,6 +1171,63 @@ func _on_menu_unlocked(station_id: String, dish_id: String) -> void:
 		menu_pop.show_unlock(station_id, dish_id)
 
 
+## Step 3: NEIGHBOURS (Settings). Settings closes first; the list is on the
+## visit layer, above everything but the quit question.
+func open_neighbours() -> void:
+	if visit_mode or neighbours_popup == null or not Game.visits_enabled():
+		return
+	if current_popup != "":
+		_on_popup_x()
+	neighbours_popup.open()
+
+
+## Back from a visit: one toast with what it brought (the Namaste tip and
+## the takings for the time away). Static so tests read the same text.
+static func visit_return_text(r: Dictionary) -> String:
+	var total: float = float(r.get("tip", 0.0)) + float(r.get("away", 0.0))
+	if total <= 0.0:
+		return ""
+	return "Back home! +₹%s from your visit" % Fmt.money(total)
+
+
+func _say_visit_return() -> void:
+	var text: String = visit_return_text(Game.take_visit_return())
+	if text != "" and hud != null:
+		hud.toast(text)
+
+
+## Step 2 (docs/visits): the scene shows a friend's dhaba. The player's own
+## HUD, pills, world tags, ad bubble, quick cards, panels and popups are
+## hidden (each CanvasLayer on its own: a hidden parent does not hide a
+## child layer) and no button or world tap is allowed. The toast layer stays.
+func _enter_visit_mode() -> void:
+	hud.visible = false
+	hud._pill_layer.visible = false
+	for l: CanvasLayer in [_bubble_layer, _ad_layer, _quick_layer, _popup_layer]:
+		if l != null:
+			l.visible = false
+	_panel_root.visible = false
+	allowed_buttons = []
+	allowed_taps = []
+	lock_close = true
+	print("[ui] visit mode: own UI hidden")
+
+
+## Friend visits: a link that opened the game becomes a card once free play
+## is on and nothing else covers the screen; a waiting card opens.
+func _poll_visit_card() -> void:
+	if visit_mode or visit_card == null or visit_card.is_open() or not Game.visits_enabled():
+		return
+	_say_visit_return()
+	if not Game.is_tutorial_done() or _screen_busy():
+		return
+	var link: String = Game.visit_take_pending_link()
+	if link != "":
+		Game.visit_open_link(link)
+	if str(Game.visit_card().get("state", "")) != "":
+		visit_card.open()
+
+
 ## Android back (soft launch FLOW track): closes the top thing, else asks to
 ## quit; nothing else. Order: the quit question itself (= STAY), a popup
 ## (WELCOME BACK collects without the ad), a panel / sheet / 2-tap card;
@@ -1138,6 +1238,17 @@ func _on_menu_unlocked(station_id: String, dish_id: String) -> void:
 func handle_back() -> bool:
 	if quit_popup != null and quit_popup.is_open():
 		quit_popup.answer(false)
+		return true
+	if visit_card != null and visit_card.is_open():
+		visit_card.close()
+		return true
+	if neighbours_popup != null and neighbours_popup.is_open():
+		neighbours_popup.close()
+		return true
+	if visit_mode:
+		# Back in a friend's dhaba = go home (never the quit question: leaving
+		# the game from here is still safe, the save on disk is the player's own).
+		visit_hud.leave()
 		return true
 	if current_popup != "" and not lock_close:
 		if current_popup == "vip" and vip_popup.is_busy():
@@ -1477,6 +1588,10 @@ func _on_any_button_for_coach(_id: String) -> void:
 
 func _process(delta: float) -> void:
 	_sync_world_cover()
+	_visit_poll_t += delta
+	if _visit_poll_t >= VISIT_POLL_S:
+		_visit_poll_t = 0.0
+		_poll_visit_card()
 	_ghost_t += delta
 	if _ghost_t >= GHOST_POLL:
 		_ghost_t = 0.0
@@ -1561,7 +1676,7 @@ func _try_connect_world() -> void:
 
 
 func _on_world_tapped(tap_id: String, _world_pos: Vector3 = Vector3.ZERO) -> void:
-	if current_popup != "" or current_panel != "":
+	if visit_mode or current_popup != "" or current_panel != "":
 		return
 	var canon: String = _canonical_tap(tap_id)
 	if not _tap_allowed(tap_id) and not _tap_allowed(canon):
@@ -2205,6 +2320,8 @@ func _on_offline_ready(_amount: float, _seconds: float) -> void:
 ## the budget alone, the pay is collected at once with a toast; held back by
 ## something on screen, it is retried (OFFLINE_POLL_S).
 func _check_pending_offline() -> void:
+	if visit_mode:
+		return
 	if Game.pending_offline <= 0.0:
 		_offline_waiting = false
 		return
@@ -2565,6 +2682,9 @@ func _special_dish_text(dish_id: String) -> String:
 ## the band when it opens) and nothing covers the screen, MenuPop's AAJ KA
 ## SPECIAL card over the counter for 4 s. Not a launch pop-up (no budget).
 func _check_special() -> void:
+	if visit_mode:
+		_special_wait = false
+		return
 	var sp: String = _special_due()
 	if sp == "":
 		_special_wait = false
@@ -2596,7 +2716,7 @@ func _announce_special(dish_id: String, where: String) -> void:
 # ================================================================ core and feel: world note tags
 ## The note tags show in free play while nothing is open.
 func _note_tags_allowed() -> bool:
-	return Game.is_tutorial_done() and current_panel == "" and current_popup == ""
+	return not visit_mode and Game.is_tutorial_done() and current_panel == "" and current_popup == ""
 
 
 ## The special announced this session ("" = none).

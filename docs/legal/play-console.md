@@ -101,6 +101,12 @@ Note on India's DPDP Act: it treats everyone under **18** as a child. Its child-
 | Google Play Billing: GodotGooglePlayBilling 3.3.0 (Play Billing Library 9.1.0) | Payment details go from the user straight to Google Play; the app never sees them | **Not declared** (Google: data a payment service collects directly is not the app's to declare) | Play Console Data safety help; `scripts/v3/monetization/store_backend_play.gd` |
 | The game's own code (Godot) | Nothing. No HTTP calls of its own (searched for HTTPRequest, HTTPClient, sockets). Saves stay on the phone (`user://save3.json`, `settings.json`, `iap_ledger.json`); `android:allowBackup="false"` | Not collected | `scripts/autoload/game.gd`, `iap.gd`, `android/build/src/main/AndroidManifest.xml` |
 
+**Friend visits (29 Nov 2026, [../visits/design.md](../visits/design.md)): not in any shipped build yet.** From the build that has "Show my dhaba", the last row above is no longer true and this row replaces it. Re-check every answer in 10.2 to 10.4 before that build is submitted.
+
+| Service | Data that leaves the phone | Collected or shared | Source |
+|---|---|---|---|
+| The game's own visits server (only after the player taps **Show my dhaba**, or opens a friend's link) | A random dhaba code and a random visitor code made on the phone; a summary of the dhaba (stage, highway, counter and staff levels, dishes, tables, signboard, takings per minute). No name, account, advertising ID or device ID. The IP address is used for rate limiting and not stored | **Collected, not shared.** Most likely "App activity > Other user-generated content or actions: No; App info and performance: No; **App activity > Other actions**: Yes, optional, not linked to identity, purpose App functionality". To be confirmed against the form's wording on the day | `scripts/v3/core/visits.gd`, `scripts/v3/core/visits_http.gd`, `server/visits/worker.js` |
+
 ### 10.2 Overview questions
 
 | Question | Answer | Reason |

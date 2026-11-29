@@ -1,4 +1,4 @@
-// Port of scripts/v3/world/station_node.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/station_node.gd @ 4d42830 + friend visits step 3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Node3D, RefCounted, Vector2, Vector3, Color, Transform3D, Tween, Area3D, CollisionShape3D, BoxShape3D,
   Label3D, MeshInstance3D, GeometryInstance3D, BaseMaterial3D, StandardMaterial3D, BoxMesh, CylinderMesh, QuadMesh,
@@ -115,6 +115,8 @@ export class Slot extends RefCounted {
 }
 
 // ---- prop animator (menu-expansion glbs; null when the part is missing)
+// Friend visits step 3 (see help_ready; declared there in the .gd).
+const HELP_MIN_LEFT = 0.4;
 const STEAM_POOL = 4;
 const STEAM_EVERY = 0.45;
 const STEAM_LIFE = 1.1;
@@ -770,6 +772,38 @@ export class StationNode extends Node3D {
         }
       }
     }
+  }
+
+  /** Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+   *  help_ready(): a cook is on a dish with more than HELP_MIN_LEFT s to go.
+   *  help_now(): the dish with the longest wait left is done on the next frame
+   *  (the normal _complete()). */
+  static HELP_MIN_LEFT = HELP_MIN_LEFT;
+
+  _help_slot() {
+    let best = null;
+    for (const v of this.slots) {
+      const s = v;
+      if (s.phase === P.RUN && s.ticket != null && s.duration - s.elapsed > HELP_MIN_LEFT) {
+        if (best === null || s.duration - s.elapsed > best.duration - best.elapsed) {
+          best = s;
+        }
+      }
+    }
+    return best;
+  }
+
+  help_ready() {
+    return this._help_slot() !== null;
+  }
+
+  help_now() {
+    const s = this._help_slot();
+    if (s === null) {
+      return false;
+    }
+    s.elapsed = s.duration;
+    return true;
   }
 
   _complete(s) {

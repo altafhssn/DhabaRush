@@ -209,6 +209,9 @@ extends Node
 ##    a fallback when a module file is missing, saves their state under "sys".
 
 signal cash_changed(cash: float)
+## Visit mode: the dhaba in Game was swapped (true = a friend's is in, false =
+## the player's own is back). Main3 reloads the scene, as for `promoted`.
+signal visit_changed(on: bool)
 signal sikke_changed(n: int)
 signal rate_changed(per_min: float)
 signal station_changed(id: String)
@@ -431,6 +434,7 @@ const SYSTEM_PATHS := {
 	"delegation": "res://scripts/v3/core/delegation.gd",
 	"offers": "res://scripts/v3/core/offers.gd",
 	"story": "res://scripts/v3/core/story.gd",
+	"visits": "res://scripts/v3/core/visits.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -567,6 +571,19 @@ var _vip_offer_shown: bool = false   # Round 2: the VIP variant at most once per
 var eco_migrated: Dictionary = {}
 
 var _loaded: bool = false
+## Visit mode (docs/visits step 2): true while Game holds a friend's dhaba.
+## _visit_home = the player's own save dictionary, kept in memory for the way
+## back (the disk copy is the same, written just before the swap).
+var _visiting: bool = false
+var _visit_home: Dictionary = {}
+var _visit_info: Dictionary = {}     # {code, summary} of the dhaba being visited
+var _visit_since: float = 0.0        # unix time the visit began
+var _visit_tip: float = 0.0          # the visitor's tip, paid on the way home
+var _visit_home_rate: float = 0.0    # the player's own reward rate (sizes that tip)
+var _visit_swapping: bool = false    # inside the swap: the visits module is left alone
+## What the last visit brought home, for the "back home" toast: {tip, away};
+## {} once UiRoot has taken it (take_visit_return).
+var _visit_return: Dictionary = {}
 var _autosave_t: float = 0.0
 var _save_soon: float = -1.0
 var _paused_at: float = 0.0
@@ -796,6 +813,19 @@ func _process(delta: float) -> void:
 		_save_soon -= delta
 		if _save_soon <= 0.0:
 			save_game()
+	if _visiting:
+		# A friend's dhaba: only the stats the world reads and the modules that
+		# must run (readout for the Sim, visits for its own timers). No ads,
+		# builds, funnel, story, special, baraat, offers or owed payments.
+		_stat_t += delta
+		if _stat_t >= STATS_SAMPLE_SECONDS:
+			_sample_stats(_stat_t)
+			_stat_t = 0.0
+		for vk: String in ["readout", "visits"]:
+			var vo: Object = system(vk)
+			if vo != null and vo.has_method("tick"):
+				vo.call("tick", delta)
+		return
 	_update_ad_bubble(delta)
 	if not _build_job.is_empty():
 		_build_job["done"] = float(_build_job["done"]) + delta
@@ -838,6 +868,10 @@ func _notification(what: int) -> void:
 			_foreground = true
 			if _paused_at > 0.0:
 				var away: float = Time.get_unix_time_from_system() - _paused_at
+				if _visiting:
+					# The time away is settled in visit_end() for the player's own dhaba.
+					_paused_at = 0.0
+					return
 				# C4.4: a real return (offline.min_away_s or more) gets a fresh
 				# launch pop-up budget, so WELCOME BACK can show again.
 				if away >= float(_odef().get("min_away_s", 600.0)):
@@ -942,9 +976,14 @@ func _reset_state() -> void:
 	if not _systems.has("offers") and _sys_saved.get("offers", null) is Dictionary:
 		keep_sys["offers"] = _sys_saved["offers"]
 	_sys_saved = keep_sys
-	for o in _systems.values():
-		if (o as Object).has_method("reset"):
-			(o as Object).call("reset")
+	for rk in _systems.keys():
+		# Visit mode: the visits module lives through the swap (it holds the
+		# visitor's own code, today's visits and the open card).
+		if _visit_swapping and str(rk) == "visits":
+			continue
+		var o: Object = _systems[rk]
+		if o.has_method("reset"):
+			o.call("reset")
 
 
 func _reset_seat_stats() -> void:
@@ -2519,6 +2558,8 @@ func can_afford(amount: float) -> bool:
 ## cash_spent(amount, what) after the deduction (`what` per build plan 2.4;
 ## nothing is emitted for a free purchase).
 func spend(amount: float, what: String = "") -> bool:
+	if _visiting:
+		return false   # nothing is bought in a friend's dhaba
 	if amount <= 0.0:
 		return true
 	if not can_afford(amount):
@@ -2570,6 +2611,8 @@ func add_sikke(n: int) -> void:
 
 
 func spend_sikke(n: int) -> bool:
+	if _visiting:
+		return false
 	if n <= 0:
 		return true
 	if sikke < n:
@@ -5962,6 +6005,341 @@ func station_help(id: String, kind: String) -> Dictionary:
 	return _sys_dict("readout", "station_help", [id, kind], {"helps": true, "ribbon": ""})
 
 
+# ---------------------------------------------------------------- friend visits (docs/visits) -> module "visits"
+## {enabled, can_share, shared, guests, tips_today, tips_max, visited_today,
+## visits_max}; {} (so "enabled" false) when the module is missing.
+func visits_state() -> Dictionary:
+	return _sys_dict("visits", "state", [], {})
+
+
+## The feature exists in this build (a server is configured).
+func visits_enabled() -> bool:
+	return _sys_bool("visits", "enabled", [], false)
+
+
+## "Show my dhaba": the link to share ("" when off or not unlocked yet).
+func visit_share_link() -> String:
+	return _sys_str("visits", "share_link", [], "")
+
+
+## A link was opened on this phone: the card shows while
+## visit_card()["state"] != "".
+func visit_open_link(link: String) -> void:
+	_sys_call("visits", "open_link", [link])
+
+
+func visit_card() -> Dictionary:
+	return _sys_dict("visits", "card", [], {"state": ""})
+
+
+func visit_close_card() -> void:
+	_sys_call("visits", "close_card", [])
+
+
+func visit_namaste() -> void:
+	_sys_call("visits", "namaste", [])
+
+
+## A link that arrived before the UI was up (returned once; "" = none).
+func visit_take_pending_link() -> String:
+	return _sys_str("visits", "take_pending_link", [], "")
+
+
+func visit_set_pending_link(link: String) -> void:
+	_sys_call("visits", "set_pending_link", [link])
+
+
+## The Sim: may a friend guest walk in now?
+func take_friend_guest() -> bool:
+	return _sys_bool("visits", "take_guest", [], false)
+
+
+## Rani's "a friend sent someone" line is due (once a local day).
+func take_friend_announce() -> bool:
+	return _sys_bool("visits", "take_announce", [], false)
+
+
+## Which line that is: "friend_helped" (the friends made helping taps) or
+## "friend_guest".
+func take_friend_announce_id() -> String:
+	return _sys_str("visits", "take_announce_id", [], "friend_guest")
+
+
+## Step 3: the helping taps of the visit in progress: {left, max, taps, why, tip}.
+func visit_help_state() -> Dictionary:
+	return _sys_dict("visits", "help_state", [], {"left": 0, "max": 0, "taps": 0, "why": "", "tip": 0.0})
+
+
+## Step 3: one helping tap was made. Returns the visitor's tip for it.
+func visit_help_tap() -> float:
+	return _sys_float("visits", "help_tap", [], 0.0)
+
+
+## Step 3: dhabas visited before, newest first: [{code, summary, today}].
+func visit_neighbours() -> Array:
+	return _sys_arr("visits", "neighbour_list", [], [])
+
+
+## The Sim: a friend guest paid. Returns the tip (0 = bill only).
+func friend_guest_paid() -> float:
+	return _sys_float("visits", "guest_paid", [], 0.0)
+
+
+func friend_guest_lost() -> void:
+	_sys_call("visits", "guest_lost", [])
+
+
+func friend_scene_reset() -> void:
+	_sys_call("visits", "scene_reset", [])
+
+
+func friend_guests_waiting() -> int:
+	return int(visits_state().get("guests", 0))
+
+
+# ---------------------------------------------------------------- visit mode (docs/visits step 2)
+## Walking into a friend's dhaba. Game can hold one dhaba, so the player's
+## own is put away (saved to disk, and kept in memory as _visit_home), the
+## friend's is loaded from their summary through _apply_save(), and
+## visit_changed makes Main3 reload the scene, which builds the world from
+## Game as it does after a promotion. visit_end() puts the player's dhaba
+## back from memory and reloads again.
+## While visiting: save_game() does nothing (the save on disk stays the
+## player's own from the moment the visit began, so a crash or a kill mid-
+## visit loses nothing), spend() refuses, _process runs no ads, builds,
+## funnel, story or offers, Analytics is muted, Iap holds deliveries back,
+## and the visits module neither syncs nor sends friend guests.
+## On the way home the player's dhaba is credited for the time away: the
+## normal offline rule from offline.min_away_s, else the reward rate for up
+## to VISIT_AWAY_CAP_S (it kept trading while its owner dropped in next
+## door); a running build advances by the same time. The visitor's Namaste
+## tip is banked into the player's save the moment it is earned
+## (visit_add_tip), so it is already there.
+const VISIT_AWAY_CAP_S := 180.0
+
+
+func visiting() -> bool:
+	return _visiting
+
+
+## {code, summary} of the dhaba being visited ({} at home).
+func visit_info() -> Dictionary:
+	return _visit_info
+
+
+## The player's own reward rate while visiting (sizes the visitor's tip).
+func visit_home_rate() -> float:
+	return _visit_home_rate
+
+
+## The visits module: the visitor's Namaste tip. Game holds the friend's
+## dhaba, so the tip goes straight into the player's own save dictionary
+## (cash and lifetime earnings, with the visits module's state: today's
+## visited dhabas), and that dictionary is written to disk at once. The
+## server has already counted the visit, so a kill after this point must not
+## lose the tip; the disk copy stays the player's own dhaba throughout.
+func visit_add_tip(amount: float) -> void:
+	if not _visiting or amount <= 0.0 or _visit_home.is_empty():
+		return
+	_visit_tip += amount
+	_visit_home["cash"] = float(_visit_home.get("cash", 0.0)) + amount
+	_visit_home["lifetime"] = float(_visit_home.get("lifetime", 0.0)) + amount
+	_visit_bank_module()
+	_write_save(_visit_home)
+
+
+## The visits module's current state into the player's save dictionary (the
+## module lives through the swap, so its block in _visit_home is from the
+## moment the visit began).
+func _visit_bank_module() -> void:
+	var vo: Object = system("visits")
+	if vo == null or not vo.has_method("save_dict"):
+		return
+	var sysd: Variant = _visit_home.get("sys", null)
+	if not (sysd is Dictionary):
+		sysd = {}
+		_visit_home["sys"] = sysd
+	var block: Variant = vo.call("save_dict")
+	if block is Dictionary and not (block as Dictionary).is_empty():
+		(sysd as Dictionary)["visits"] = (block as Dictionary).duplicate(true)
+
+
+func visit_tip() -> float:
+	return _visit_tip
+
+
+## What the visit that just ended brought home ({tip, away}; {} = nothing to
+## say). Returned once: the home scene's UiRoot shows it as a toast, because
+## the HUD that was up when the money arrived belonged to the visit scene.
+func take_visit_return() -> Dictionary:
+	var r: Dictionary = _visit_return
+	_visit_return = {}
+	return r
+
+
+## Why a visit cannot start now ("" = it can).
+func visit_block_reason() -> String:
+	if _visiting:
+		return "visiting"
+	if not _loaded or not is_tutorial_done():
+		return "tutorial"
+	return ""
+
+
+## Walks into the dhaba of the open card (Game.visit_card()). False when
+## there is no card with a dhaba that can be built.
+func visit_enter_card() -> bool:
+	var card: Dictionary = visit_card()
+	var sv: Variant = card.get("summary", null)
+	if not (sv is Dictionary):
+		return false
+	return visit_begin(str(card.get("code", "")), sv)
+
+
+func visit_begin(code: String, summary: Dictionary) -> bool:
+	if visit_block_reason() != "":
+		return false
+	var friend: Dictionary = _visit_save(summary)
+	if friend.is_empty():
+		return false
+	# Step 3: the visits module marks the visit (today's list, the queue for
+	# the server, the neighbours) before the save, so the copy written at the
+	# door already holds it.
+	_sys_call("visits", "visit_started", [code, summary])
+	save_game()
+	var home: Dictionary = _save_dict().duplicate(true)
+	_visit_home_rate = reward_rate_per_min()
+	Analytics.event("visit_enter", {"stage": int(summary.get("stage", 0)), "reno": int(summary.get("reno", 0))})
+	Analytics.set_muted(true)
+	_visit_home = home
+	_visit_info = {"code": code, "summary": summary.duplicate(true)}
+	_visit_since = Time.get_unix_time_from_system()
+	_visit_tip = 0.0
+	_visiting = true
+	_visit_swapping = true
+	_reset_state()
+	var ok: bool = _apply_save(friend)
+	_visit_swapping = false
+	if not ok:
+		_visit_restore()
+		return false
+	print("[visit] in: %s %s, renovations %d" % [stage_id(), _location, _renovations])
+	visit_changed.emit(true)
+	return true
+
+
+func visit_end() -> void:
+	if not _visiting:
+		return
+	var elapsed: float = maxf(0.0, Time.get_unix_time_from_system() - _visit_since)
+	var tip: float = _visit_tip
+	_visit_restore()
+	if _visiting:
+		return   # could not restore (see _visit_restore): stay put, save nothing
+	_sys_call("visits", "end_card", [])
+	_sys_call("visits", "visit_left", [])
+	if not _build_job.is_empty():
+		_build_job["done"] = float(_build_job["done"]) + elapsed
+	var away_pay: float = 0.0
+	if elapsed >= float(_odef().get("min_away_s", 600.0)):
+		_grant_offline(elapsed)
+	else:
+		away_pay = snappedf(reward_rate_per_min() * minf(elapsed, VISIT_AWAY_CAP_S) / 60.0, 0.01)
+		if away_pay > 0.0:
+			add_reward(away_pay, "visit_away")
+	# The Namaste tip is in the player's cash already (visit_add_tip banked it
+	# into the save dictionary that was just put back).
+	if tip > 0.0:
+		reward_added.emit(tip, "visit_tip")
+	_visit_return = {"tip": tip, "away": away_pay}
+	Analytics.event("visit_leave", {"seconds": int(elapsed), "tip": tip, "away_pay": away_pay})
+	print("[visit] home after %d s: tip %.2f, away pay %.2f" % [int(elapsed), tip, away_pay])
+	save_game()
+	_sys_call("visits", "sync", [])
+	visit_changed.emit(false)
+
+
+## Puts the player's own dhaba back from memory. If that cannot be applied
+## (it always can: it is this build's own save dictionary), the disk copy,
+## written just before the visit, is loaded instead.
+func _visit_restore() -> void:
+	_visit_swapping = true
+	_reset_state()
+	var ok: bool = _apply_save(_visit_home)
+	if not ok:
+		push_error("Game: the visit could not restore the dhaba from memory; reading the save")
+		ok = load_game()
+	_visit_swapping = false
+	# Still "visiting" (no saves) if neither worked: the disk copy stays intact.
+	_visiting = not ok
+	if ok:
+		_visit_home = {}
+		_visit_info = {}
+		_visit_tip = 0.0
+		_visit_home_rate = 0.0
+		Analytics.set_muted(false)
+	Fmt.set_indian(indian_numbers())
+	_retext_tasks()
+
+
+## A friend's summary (already checked by the visits module's
+## clean_summary()) as a save dictionary for _apply_save(); {} when it has
+## no counters or a highway this game does not know. Everything personal to
+## the player (sessions, settings, the finished tutorial, HUD notes) comes
+## from the player's own state so that nothing fires as "new".
+func _visit_save(s: Dictionary) -> Dictionary:
+	var loc: String = str(s.get("loc", ""))
+	var stv: Variant = s.get("st", null)
+	if not _location_known(loc) or not (stv is Dictionary) or (stv as Dictionary).is_empty():
+		return {}
+	var stations: Dictionary = {}
+	var floors: Dictionary = {}
+	for k in (stv as Dictionary).keys():
+		var a: Variant = (stv as Dictionary)[k]
+		if not (a is Array) or (a as Array).size() < 4:
+			continue
+		stations[str(k)] = {"built": true, "level": int(a[0]), "employees": int(a[1]), "proc": int(a[2])}
+		floors[str(k)] = int(a[3])
+	if stations.is_empty():
+		return {}
+	var done_locs: Array = []
+	for id in location_ids():
+		if str(id) == loc:
+			break
+		done_locs.append(str(id))
+	var gal: Variant = s.get("gal", [])
+	var wai: Variant = s.get("wai", [])
+	return {
+		"v": SAVE_VERSION,
+		"eco": maxi(int(eco.get("version", 3)), ECO_NORMALISED),
+		"cash": 0.0,
+		"sikke": sikke,
+		"vip": false,
+		"remove_ads": remove_ads,
+		"sessions": sessions,
+		"hud_reveal": HUD_FULL,
+		"tutorial": tutorial.duplicate(true),
+		"notes": notes.duplicate(),
+		"free_play_s": free_play_s,
+		"free_play_legacy": free_play_legacy,
+		"day_phase": day_phase,
+		"num_format": num_format,
+		"stations": stations,
+		"gallas": gal if gal is Array else [],
+		"waiters": wai if wai is Array else [],
+		"tables": int(s.get("tab", 0)),
+		"renovations": int(s.get("reno", 0)),
+		"stage": int(s.get("stage", 0)),
+		"location": loc,
+		"locations_done": done_locs,
+		"dish_floor": floors,
+		"signboard": int(s.get("board", 0)),
+		"ad_auto": false,
+		"last_seen": Time.get_unix_time_from_system(),
+		"sys": {},
+	}
+
+
 # ---------------------------------------------------------------- daily special (C6.2) -> module "special"
 func special_dish() -> String:
 	return _sys_str("special", "dish", [], "")
@@ -6311,10 +6689,39 @@ static func save_locked() -> bool:
 
 
 func save_game() -> void:
-	if not _loaded or save_locked():
+	# Visit mode (docs/visits step 2): Game holds a FRIEND's dhaba. Nothing
+	# may reach the player's save until visit_end() has put theirs back.
+	if not _loaded or save_locked() or _visiting:
+		_save_soon = -1.0
+		_autosave_t = 0.0
 		return
 	_save_soon = -1.0
 	_autosave_t = 0.0
+	_write_save(_save_dict())
+
+
+## Writes a save dictionary to SAVE_PATH (a temp file, then a rename).
+func _write_save(data: Dictionary) -> void:
+	if not _loaded or save_locked():
+		return
+	var text: String = JSON.stringify(data)
+	var tmp: String = SAVE_PATH + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("Game: save failed (%s)" % FileAccess.get_open_error())
+		return
+	f.store_string(text)
+	f.close()
+	if DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
+		var f2: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if f2 != null:
+			f2.store_string(text)
+			f2.close()
+
+
+## The whole state as a save dictionary (what save_game() writes). Split out
+## on 29 Nov 2026: visit mode keeps the player's own dhaba in memory as this.
+func _save_dict() -> Dictionary:
 	var st_out: Dictionary = {}
 	for k in _st.keys():
 		st_out[k] = (_st[k] as Dictionary).duplicate()
@@ -6367,19 +6774,7 @@ func save_game() -> void:
 		"passed_total": passed_total,
 		"sys": _sys_save_dict(),
 	}
-	var text: String = JSON.stringify(data)
-	var tmp: String = SAVE_PATH + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_warning("Game: save failed (%s)" % FileAccess.get_open_error())
-		return
-	f.store_string(text)
-	f.close()
-	if DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
-		var f2: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-		if f2 != null:
-			f2.store_string(text)
-			f2.close()
+	return data
 
 
 ## Test builds: deletes the save once per TEST_RESET_SETTING tag (see the
@@ -6414,7 +6809,15 @@ func load_game() -> bool:
 	if not (parsed is Dictionary) or (parsed as Dictionary).is_empty():
 		push_warning("Game: save unreadable, starting fresh")
 		return false
-	var d: Dictionary = parsed
+	return _apply_save(parsed)
+
+
+## Applies a save dictionary over the fresh state (after _reset_state()).
+## Split from load_game() on 29 Nov 2026 so that a friend's dhaba can be
+## loaded through the very same clamps (visit mode, docs/visits step 2):
+## nothing in here reads or writes a file. Returns false (state untouched)
+## for an unknown save version.
+func _apply_save(d: Dictionary) -> bool:
 	if int(d.get("v", 0)) != SAVE_VERSION:
 		push_warning("Game: unknown save version %s, starting fresh" % str(d.get("v", 0)))
 		return false
@@ -6610,6 +7013,8 @@ func load_game() -> bool:
 	if syv is Dictionary:
 		_sys_saved = (syv as Dictionary).duplicate(true)
 	for key in _systems.keys():
+		if _visit_swapping and str(key) == "visits":
+			continue
 		var o: Object = _systems[key]
 		if o.has_method("load_dict"):
 			var md: Variant = _sys_saved.get(key, {})

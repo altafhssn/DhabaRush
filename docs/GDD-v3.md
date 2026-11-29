@@ -477,6 +477,22 @@ A decorated bus comes 15 s after the window opens, then every 2 minutes, bringin
 
 Steps done but not claimed are paid when the weekend ends, and the next weekend starts from 0. Moving the phone's clock back cannot replay a weekend.
 
+### Friend visits
+
+<!-- added 29 Nov 2026: step 1 of docs/visits, built but switched off until the studio has a visits server -->
+
+Step 1 of three ([visits/design.md](visits/design.md), [visits/build-plan-step1.md](visits/build-plan-step1.md)). **Off in every build until `config/monetization.cfg` `[visits] server_url` is filled in**: with no server address there is no button and no network call.
+
+- **Show my dhaba.** From the shack onwards, Settings has a SHOW MY DHABA button. It makes a random code for the dhaba, uploads a summary (stage, highway, counter and staff levels, dishes, tables, signboard, takings; no text about the player) and copies an invitation with the link.
+- **The card.** A friend with the game who opens the link sees "A FRIEND'S DHABA": the kind of dhaba and its highway, dishes, lowest counter level, signboard and takings, and a VISIT button (step 2).
+- **A visit** counts once per dhaba per day, three dhabas a day. The visitor earns up to 1 minute of their own takings through helping taps (step 3).
+- **The friend guest.** At the host's next launch or return, each new visit is one guest with a gold FRIEND tag who walks in from the walkway, at least a minute after the last one, sits, eats and pays. On paying he leaves a tip of 2 minutes of takings (at least ₹1,000), five times a day; later guests that day pay their bill only. Rani's chip, once a day: "A friend sent someone over, Bhaiya. Look after them!" A guest who has not paid when the game closes comes again. At most 20 guests wait.
+- **No internet, or the server down:** the game plays as before; nothing is paid twice and nothing is lost.
+
+**Step 2, walking in (built 29 Nov, same switch).** The card's button is VISIT. The game puts the player's dhaba away, builds the friend's from the summary (counters, levels, staff, tables, signboard, highway) and reloads the scene. Inside there is only a banner ("VISITING" and the dhaba's name), NAMASTE and BACK TO MY DHABA; the camera moves, taps on the world do nothing, and nothing can be bought or saved. NAMASTE is said here, not on the card. The tip is written into the player's own save at once. Going home puts the player's dhaba back exactly and pays it its takings for the time away, up to 3 minutes (the usual away rule after 10 minutes).
+
+**Step 3, helping taps and neighbours (built 29 Nov, same switch).** NAMASTE is replaced by five helping taps. Round hand buttons float over the friend's dhaba where help is possible: BILL (the payment at the cash counter finishes now), COOK (the dish being cooked is done now), CARRY (a waiter on a trip walks three times as fast until it ends). Each tap pays the visitor 0.2 minutes of their own takings (at least ₹100), saved at once. The server is told of the visit, with its taps, on the way home, and again later if that fails. When friends helped, Rani's line is "A friend came by and lent a hand, Bhaiya! They sent someone over too." A second visit to the same dhaba that day, or a fourth dhaba, is a look around only. Every dhaba visited is kept in NEIGHBOURS (Settings, up to 20), one tap from its card. Opening the game from a link and the Android share sheet are not built yet either; today a link reaches the game only through the debug flag `--visit=`.
+
 ### The story
 
 The player is the hero, never named or shown. Simran's father refused him because he "runs a tea stall", so growing the dhaba is how the hero wins him over. The story pays no cash.

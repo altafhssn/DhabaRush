@@ -1702,6 +1702,24 @@
       }
     }
   },
+  "visits": {
+    "_comment": "Friend visits (docs/visits/design.md, 29 Nov). host_minutes of the reward rate (at least host_min) when a friend guest pays, host_per_day times a local day; later guests that day pay the bill only. visitor_minutes (at least visitor_min) for a Namaste, once per dhaba per day, visitor_per_day dhabas a day. guest_gap_s between two friend guests; guests_max waiting at most. push_s = least seconds between two summary uploads. unlock_stage = the stage that shows the button.",
+    "host_minutes": 2.0,
+    "host_min": 100.0,
+    "host_per_day": 5,
+    "visitor_minutes": 1.0,
+    "visitor_min": 50.0,
+    "visitor_per_day": 3,
+    "guest_gap_s": 60.0,
+    "guests_max": 20,
+    "push_s": 3600.0,
+    "unlock_stage": 1,
+    "_help_comment": "Step 3 (29 Nov): inside a friend's dhaba the visitor has help_taps helping taps; each pays help_minutes of the VISITOR's own reward rate (at least help_min). 5 x 0.2 = the 1 minute a plain Namaste paid in step 2. neighbours_max = dhabas kept in the neighbours list.",
+    "help_taps": 5,
+    "help_minutes": 0.2,
+    "help_min": 10.0,
+    "neighbours_max": 20
+  },
   "special": {
     "_comment": "C6.2 Aaj ka special: one dish x mult for hours from the pick. Picked at a launch or resume, never on the day the tutorial was finished; among unlocked dishes of built counters whose share of the expected bill is within [share_min, share_max] (else the smallest share). The first showcase_tickets tickets of its counter after the announcement are that dish.",
     "mult": 2.0,

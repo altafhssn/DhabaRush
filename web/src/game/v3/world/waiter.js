@@ -1,4 +1,4 @@
-// Port of scripts/v3/world/waiter.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/waiter.gd @ 4d42830 + friend visits step 3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Node3D, Vector2, Vector2i, Vector3, Color, Rect2, Tween, Engine, GeometryInstance3D, INF, PI, sin, exp, sqrt, ceilf,
   clampi, clampf, maxf, minf, maxi, mini, absf, absi, signf, lerpf, float, int, bool, fmt,
@@ -227,6 +227,9 @@ const SEP_CORNER = 0.6;
 const TAP_SIZE = new Vector3(0.6, 1.12, 0.6);
 // The tap box is off this close (m) to the pass spot he walks to.
 const TAP_OFF_NEAR_PASS = 1.0;
+
+// Friend visits step 3 (see help_ready; declared there in the .gd).
+const HELP_BOOST = 3.0;
 
 // Soft launch audio pass (see _pickup_sound; declared there in the .gd).
 const PICKUP_PITCH = [1.0, 1.06, 0.95, 1.03, 0.98];
@@ -485,6 +488,25 @@ export class Waiter extends Node3D {
     return this.state === W.IDLE || this.state === W.RETURNING || this.state === W.LINGER;
   }
 
+  /** Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+   *  help_ready(): he is walking to the pass or to a table and has not been
+   *  helped on this trip. help_now(): he walks HELP_BOOST times as fast until
+   *  the trip ends (go_home() and the end of _after_serve() reset it). */
+  static HELP_BOOST = HELP_BOOST;
+  help_boost = 1.0;
+
+  help_ready() {
+    return this.help_boost === 1.0 && (this.state === W.TO_PASS || this.state === W.TO_TABLE);
+  }
+
+  help_now() {
+    if (!this.help_ready()) {
+      return false;
+    }
+    this.help_boost = HELP_BOOST;
+    return true;
+  }
+
   /** Items on his tray right now. */
   carried_count() {
     return this.tray_top !== null ? this.tray_top.get_child_count() : 0;
@@ -536,6 +558,7 @@ export class Waiter extends Node3D {
 
   /** Back to his spot by the tray rack. */
   go_home() {
+    this.help_boost = 1.0;
     this.ticket = null;
     this.order.clear();
     this._stops.clear();
@@ -944,7 +967,7 @@ export class Waiter extends Node3D {
       default:
         break;
     }
-    if (this._moving) this._advance(this.speed * delta);
+    if (this._moving) this._advance(this.speed * this.help_boost * delta);
     this._sidestep_pass(delta);
     if (this.tap_area !== null) {
       const on = !this._at_counter() && this.state !== W.IDLE;
@@ -1755,6 +1778,7 @@ export class Waiter extends Node3D {
       this._stop_i = 0;
       this.trips += 1;
       this.state = W.RETURNING;
+      this.help_boost = 1.0;
     }
     for (const v of tks) {
       const tk = v;

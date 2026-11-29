@@ -141,6 +141,10 @@ var kerb_wait_t: float = 0.0
 var pref_dish: String = ""
 var event_guest: bool = false
 var fan_of: String = ""
+## Friend visits (docs/visits): a guest a friend's visit sent. He sits, eats
+## and pays like anyone; the Sim reports his payment (the host's tip).
+var friend_guest: bool = false
+var _friend_tag: Label3D = null
 
 var _sim: Sim = null
 var _path: PackedVector3Array = PackedVector3Array()
@@ -198,6 +202,32 @@ static func now_s() -> float:
 
 
 # ================================================================ queries
+## Friend visits: marks this traveller as a friend guest, with a small gold
+## "FRIEND" tag over the head (a first look; the final marker is an open
+## art choice in docs/visits/design.md).
+func mark_friend(font: Font = null) -> void:
+	friend_guest = true
+	if _friend_tag != null:
+		return
+	var l := Label3D.new()
+	l.name = "FriendTag"
+	l.text = "FRIEND"
+	if font != null:
+		l.font = font
+	l.font_size = 40
+	l.pixel_size = 0.0045
+	l.modulate = Color(1.0, 0.82, 0.25)
+	l.outline_modulate = Color(0.32, 0.12, 0.05)
+	l.outline_size = 10
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 5
+	var top: float = rig.visual_height if rig != null and rig.visual_height > 0.0 else height
+	l.position = Vector3(0.0, top + 0.14, 0.0)
+	add_child(l)
+	_friend_tag = l
+
+
 ## Inside the dhaba (store or courtyard), on the way to or at a seat or galla.
 func is_inside() -> bool:
 	return state >= S.DOOR_WAIT and state <= S.PAYING

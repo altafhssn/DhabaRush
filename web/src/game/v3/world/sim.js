@@ -1,4 +1,4 @@
-// Port of scripts/v3/world/sim.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/sim.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Node3D, Vector2, Vector2i, Vector3, Color, RandomNumberGenerator, StandardMaterial3D, BaseMaterial3D,
   MeshInstance3D, GeometryInstance3D, BoxMesh, TorusMesh, Label3D, Tween, ResourceLoader, Script, OS,
@@ -678,6 +678,10 @@ export class Sim extends Node3D {
   fans_arrived = 0;
   _fan_wait = {};    // the due fan not yet walked in ({} = none)
   _fan_poll = 0.0;
+  /** Friend visits (docs/visits): friend guests walked in this scene, and the
+   *  poll timer of _tick_friends. */
+  friends_arrived = 0;
+  _friend_poll = 0.0;
   /** ... and C6.4 baraat buses (s to the next one, -1 = no window seen). */
   _baraat_t = -1.0;
   _baraat_k = 0;
@@ -717,6 +721,7 @@ export class Sim extends Node3D {
 
   _ready() {
     this._variant_s = Sim._variant();
+    Game.friend_scene_reset();
     Waiter.layout_variant = this._variant_s;
     if (OS.is_debug_build()) {
       for (const a of OS.get_cmdline_user_args()) {
@@ -1603,6 +1608,7 @@ export class Sim extends Node3D {
     this._tick_baraat(delta);
     this._tick_buses(delta);
     this._tick_fans(delta);
+    this._tick_friends(delta);
     if (this.hold_spawns) {
       // The failsafe only covers a missing / finished Director: a player who
       // idles on an early tutorial line keeps the dhaba to the first traveller.
@@ -2578,6 +2584,84 @@ export class Sim extends Node3D {
     this.fans_arrived += 1;
     if (OS.is_debug_build()) {
       print(fmt('[sim] fan %s arrives for %s', m, dish));
+    }
+  }
+
+  /** Friend visits step 3 (docs/visits): what a visiting friend can help with
+   *  right now: [{kind, id, pos}], at most one of each kind (the one that
+   *  gains the most). kind "pay" = a payment being taken (id = the cash
+   *  counter's index), "cook" = a dish being cooked (id = the counter's id),
+   *  "carry" = a waiter on a trip (id = his index). pos = where the hand
+   *  marker floats (world). */
+  help_targets() {
+    const out = [];
+    for (const g of this.gallas) {
+      if (g != null && is_instance_valid(g) && g.help_ready()) {
+        out.append({ kind: 'pay', id: g.index, pos: g.focus_point().add(new Vector3(0.0, 0.5, 0.0)) });
+        break;
+      }
+    }
+    for (const sid of this._station_order()) {
+      const st = this.get_station(sid);
+      if (st != null && st.help_ready()) {
+        out.append({ kind: 'cook', id: sid, pos: st.focus_point().add(new Vector3(0.0, 0.5, 0.0)) });
+        break;
+      }
+    }
+    for (const w of this.waiters) {
+      if (w != null && is_instance_valid(w) && w.help_ready()) {
+        out.append({ kind: 'carry', id: w.index, pos: w.head_position().add(new Vector3(0.0, 0.25, 0.0)) });
+        break;
+      }
+    }
+    return out;
+  }
+
+  /** The helping tap itself. True when it did something. */
+  help(kind, id) {
+    switch (kind) {
+      case 'pay': {
+        const g = this.get_galla(int(id));
+        return g != null && g.help_now();
+      }
+      case 'cook': {
+        const st = this.get_station(str(id));
+        return st != null && st.help_now();
+      }
+      case 'carry': {
+        const w = this.get_waiter(int(id));
+        return w != null && w.help_now();
+      }
+    }
+    return false;
+  }
+
+  /** Friend visits (docs/visits): a friend guest is owed for every visit a
+   *  friend made (Game.take_friend_guest(): one at a time, a minute apart).
+   *  He walks in from the walkway like a due fan (no vehicle, no rng draw,
+   *  the arrival account untouched) as soon as there is room for one, wears
+   *  the FRIEND tag, and his payment pays the host's tip (_on_galla_sold). */
+  _tick_friends(delta) {
+    if (this.hold_spawns || !Game.is_tutorial_done()) {
+      return;
+    }
+    this._friend_poll -= delta;
+    if (this._friend_poll > 0.0) {
+      return;
+    }
+    this._friend_poll = FAN_POLL;
+    if (Game.friend_guests_waiting() <= 0 || this.arrival_room() < 1) {
+      return;
+    }
+    if (!Game.take_friend_guest()) {
+      return;
+    }
+    const t = this._make_traveller(Layout3.SPAWN, '');
+    t.mark_friend(this._font);
+    t.walk_in(Layout3.entry_path(Layout3.SPAWN), 0.0);
+    this.friends_arrived += 1;
+    if (OS.is_debug_build()) {
+      print(fmt('[sim] friend guest arrives (%d waiting)', Game.friend_guests_waiting()));
     }
   }
 
@@ -4381,6 +4465,10 @@ export class Sim extends Node3D {
 
   _on_t_left(t) {
     this.travellers.erase(t);
+    // Friend visits: a friend guest who left without paying is still owed.
+    if (t != null && is_instance_valid(t) && t.friend_guest && int(t.get_meta('_cons', 0)) !== 1) {
+      Game.friend_guest_lost();
+    }
     const di = this.door_queue.gfind(t);
     if (di >= 0) {
       this.door_queue.remove_at(di);
@@ -4419,6 +4507,18 @@ export class Sim extends Node3D {
       // C6.4: a wedding guest paid (once each)
       if (t.event_guest) {
         Game.event_guest_served();
+      }
+      // Friend visits: the guest paid, the host gets the tip (once each)
+      if (t.friend_guest) {
+        const tip = Game.friend_guest_paid();
+        if (tip > 0.0) {
+          const at = t.chest_position().add(new Vector3(0.0, 0.35, 0.0));
+          Fx.cash_burst(at, tip);
+          Fx.sale_number(at, tip);
+        }
+        if (OS.is_debug_build()) {
+          print(fmt('[sim] friend guest paid, tip %.2f', tip));
+        }
       }
     }
     this.sales_count += 1;

@@ -1,4 +1,4 @@
-// Port of scripts/autoload/game.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/autoload/game.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 // Dhaba Rush v0.3 core state (autoload "Game").
 // Economy (stations, galla, buildings), tasks (KAAM) + chest (peti), wall-ad
 // bubble and VIP state, Sikke, HISAAB stats, tutorial/HUD-reveal storage,
@@ -381,9 +381,12 @@ const SYSTEM_PATHS = {
   "delegation": "res://scripts/v3/core/delegation.gd",
   "offers": "res://scripts/v3/core/offers.gd",
   "story": "res://scripts/v3/core/story.gd",
+  "visits": "res://scripts/v3/core/visits.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
+// Visit mode (docs/visits step 2): see the "visit mode" block.
+const VISIT_AWAY_CAP_S = 180.0;
 // C2.1: analytics "vehicle_drove_past" at most once per this many seconds.
 const PASS_EVENT_S = 60.0;
 // C3.1: after a staff, table or signboard purchase, the live arrivals are
@@ -453,6 +456,9 @@ export class GameAutoload extends Node {
   constructor() {
     super();
     this.add_signals('cash_changed'); // (cash: float)
+    // Visit mode: the dhaba in Game was swapped (true = a friend's is in, false =
+    // the player's own is back). Main3 reloads the scene, as for `promoted`.
+    this.add_signals('visit_changed'); // (on: bool)
     this.add_signals('sikke_changed'); // (n: int)
     this.add_signals('rate_changed'); // (per_min: float)
     this.add_signals('station_changed'); // (id: String)
@@ -594,6 +600,7 @@ export class GameAutoload extends Node {
 
   static SYSTEM_PATHS = SYSTEM_PATHS;
   static PASS_RING = PASS_RING;
+  static VISIT_AWAY_CAP_S = VISIT_AWAY_CAP_S;
   static PASS_EVENT_S = PASS_EVENT_S;
   static FAST_RATE_S = FAST_RATE_S;
   static FAST_RATE_STEP_S = FAST_RATE_STEP_S;
@@ -733,6 +740,16 @@ export class GameAutoload extends Node {
   eco_migrated = {};
 
   _loaded = false;
+  // Visit mode (docs/visits step 2): true while Game holds a friend's dhaba.
+  // _visit_home = the player's own save dictionary, kept in memory for the way
+  // back (the disk copy is the same, written just before the swap).
+  _visiting = false;
+  _visit_home = {};
+  _visit_info = {}; // {code, summary} of the dhaba being visited
+  _visit_since = 0.0; // unix time the visit began
+  _visit_tip = 0.0; // the visitor's tip, paid on the way home
+  _visit_home_rate = 0.0; // the player's own reward rate (sizes that tip)
+  _visit_swapping = false; // inside the swap: the visits module is left alone
   _autosave_t = 0.0;
   _save_soon = -1.0;
   _paused_at = 0.0;
@@ -966,6 +983,23 @@ export class GameAutoload extends Node {
         this.save_game();
       }
     }
+    if (this._visiting) {
+      // A friend's dhaba: only the stats the world reads and the modules that
+      // must run (readout for the Sim, visits for its own timers). No ads,
+      // builds, funnel, story, special, baraat, offers or owed payments.
+      this._stat_t += delta;
+      if (this._stat_t >= STATS_SAMPLE_SECONDS) {
+        this._sample_stats(this._stat_t);
+        this._stat_t = 0.0;
+      }
+      for (const vk of ["readout", "visits"]) {
+        let vo = this.system(vk);
+        if (vo != null && vo.has_method("tick")) {
+          vo.call("tick", delta);
+        }
+      }
+      return;
+    }
     this._update_ad_bubble(delta);
     if (!dempty(this._build_job)) {
       this._build_job["done"] = float(this._build_job["done"]) + delta;
@@ -1019,6 +1053,11 @@ export class GameAutoload extends Node {
         this._foreground = true;
         if (this._paused_at > 0.0) {
           let away = Time.get_unix_time_from_system() - this._paused_at;
+          if (this._visiting) {
+            // The time away is settled in visit_end() for the player's own dhaba.
+            this._paused_at = 0.0;
+            return;
+          }
           // C4.4: a real return (offline.min_away_s or more) gets a fresh
           // launch pop-up budget, so WELCOME BACK can show again.
           if (away >= float(dget(this._odef(), "min_away_s", 600.0))) {
@@ -1136,7 +1175,13 @@ export class GameAutoload extends Node {
       keep_sys["offers"] = this._sys_saved["offers"];
     }
     this._sys_saved = keep_sys;
-    for (const o of dvalues(this._systems)) {
+    for (const rk of dkeys(this._systems)) {
+      // Visit mode: the visits module lives through the swap (it holds the
+      // visitor's own code, today's visits and the open card).
+      if (this._visit_swapping && str(rk) === "visits") {
+        continue;
+      }
+      let o = this._systems[rk];
       if (o.has_method("reset")) {
         o.call("reset");
       }
@@ -2894,6 +2939,9 @@ export class GameAutoload extends Node {
   // cash_spent(amount, what) after the deduction (`what` per build plan 2.4;
   // nothing is emitted for a free purchase).
   spend(amount, what = "") {
+    if (this._visiting) {
+      return false; // nothing is bought in a friend's dhaba
+    }
     if (amount <= 0.0) {
       return true;
     }
@@ -2954,6 +3002,9 @@ export class GameAutoload extends Node {
   }
 
   spend_sikke(n) {
+    if (this._visiting) {
+      return false;
+    }
     if (n <= 0) {
       return true;
     }
@@ -6802,6 +6853,367 @@ export class GameAutoload extends Node {
     return this._sys_dict("readout", "station_help", [id, kind], {"helps": true, "ribbon": ""});
   }
 
+  // ---------------------------------------------------------------- friend visits (docs/visits) -> module "visits"
+  // {enabled, can_share, shared, guests, tips_today, tips_max, visited_today,
+  // visits_max}; {} (so "enabled" false) when the module is missing.
+  visits_state() {
+    return this._sys_dict("visits", "state", [], {});
+  }
+
+  // The feature exists in this build (a server is configured).
+  visits_enabled() {
+    return this._sys_bool("visits", "enabled", [], false);
+  }
+
+  // "Show my dhaba": the link to share ("" when off or not unlocked yet).
+  visit_share_link() {
+    return this._sys_str("visits", "share_link", [], "");
+  }
+
+  // A link was opened on this phone: the card shows while
+  // visit_card()["state"] != "".
+  visit_open_link(link) {
+    this._sys_call("visits", "open_link", [link]);
+  }
+
+  visit_card() {
+    return this._sys_dict("visits", "card", [], {"state": ""});
+  }
+
+  visit_close_card() {
+    this._sys_call("visits", "close_card", []);
+  }
+
+  visit_namaste() {
+    this._sys_call("visits", "namaste", []);
+  }
+
+  // A link that arrived before the UI was up (returned once; "" = none).
+  visit_take_pending_link() {
+    return this._sys_str("visits", "take_pending_link", [], "");
+  }
+
+  visit_set_pending_link(link) {
+    this._sys_call("visits", "set_pending_link", [link]);
+  }
+
+  // The Sim: may a friend guest walk in now?
+  take_friend_guest() {
+    return this._sys_bool("visits", "take_guest", [], false);
+  }
+
+  // Rani's "a friend sent someone" line is due (once a local day).
+  take_friend_announce() {
+    return this._sys_bool("visits", "take_announce", [], false);
+  }
+
+  // Which line that is: "friend_helped" (the friends made helping taps) or
+  // "friend_guest".
+  take_friend_announce_id() {
+    return this._sys_str("visits", "take_announce_id", [], "friend_guest");
+  }
+
+  // Step 3: the helping taps of the visit in progress: {left, max, taps, why, tip}.
+  visit_help_state() {
+    return this._sys_dict("visits", "help_state", [], {"left": 0, "max": 0, "taps": 0, "why": "", "tip": 0.0});
+  }
+
+  // Step 3: one helping tap was made. Returns the visitor's tip for it.
+  visit_help_tap() {
+    return this._sys_float("visits", "help_tap", [], 0.0);
+  }
+
+  // Step 3: dhabas visited before, newest first: [{code, summary, today}].
+  visit_neighbours() {
+    return this._sys_arr("visits", "neighbour_list", [], []);
+  }
+
+  // The Sim: a friend guest paid. Returns the tip (0 = bill only).
+  friend_guest_paid() {
+    return this._sys_float("visits", "guest_paid", [], 0.0);
+  }
+
+  friend_guest_lost() {
+    this._sys_call("visits", "guest_lost", []);
+  }
+
+  friend_scene_reset() {
+    this._sys_call("visits", "scene_reset", []);
+  }
+
+  friend_guests_waiting() {
+    return int(dget(this.visits_state(), "guests", 0));
+  }
+
+  // ---------------------------------------------------------------- visit mode (docs/visits step 2)
+  // Walking into a friend's dhaba. Game can hold one dhaba, so the player's
+  // own is put away (saved to disk, and kept in memory as _visit_home), the
+  // friend's is loaded from their summary through _apply_save(), and
+  // visit_changed makes Main3 reload the scene, which builds the world from
+  // Game as it does after a promotion. visit_end() puts the player's dhaba
+  // back from memory and reloads again.
+  // While visiting: save_game() does nothing (the save on disk stays the
+  // player's own from the moment the visit began, so a crash or a kill mid-
+  // visit loses nothing), spend() refuses, _process runs no ads, builds,
+  // funnel, story or offers, Analytics is muted, Iap holds deliveries back,
+  // and the visits module neither syncs nor sends friend guests.
+  // On the way home the player's dhaba is credited for the time away: the
+  // normal offline rule from offline.min_away_s, else the reward rate for up
+  // to VISIT_AWAY_CAP_S (it kept trading while its owner dropped in next
+  // door); a running build advances by the same time. The visitor's Namaste
+  // tip is banked into the player's save the moment it is earned
+  // (visit_add_tip), so it is already there.
+  // (const VISIT_AWAY_CAP_S: module const + static, see the top of the class.)
+
+  visiting() {
+    return this._visiting;
+  }
+
+  // {code, summary} of the dhaba being visited ({} at home).
+  visit_info() {
+    return this._visit_info;
+  }
+
+  // The player's own reward rate while visiting (sizes the visitor's tip).
+  visit_home_rate() {
+    return this._visit_home_rate;
+  }
+
+  // The visits module: the visitor's Namaste tip. Game holds the friend's
+  // dhaba, so the tip goes straight into the player's own save dictionary
+  // (cash and lifetime earnings, with the visits module's state: today's
+  // visited dhabas), and that dictionary is written to disk at once. The
+  // server has already counted the visit, so a kill after this point must not
+  // lose the tip; the disk copy stays the player's own dhaba throughout.
+  visit_add_tip(amount) {
+    if (!this._visiting || amount <= 0.0 || dempty(this._visit_home)) {
+      return;
+    }
+    this._visit_tip += amount;
+    this._visit_home["cash"] = float(dget(this._visit_home, "cash", 0.0)) + amount;
+    this._visit_home["lifetime"] = float(dget(this._visit_home, "lifetime", 0.0)) + amount;
+    this._visit_bank_module();
+    this._write_save(this._visit_home);
+  }
+
+  // The visits module's current state into the player's save dictionary (the
+  // module lives through the swap, so its block in _visit_home is from the
+  // moment the visit began).
+  _visit_bank_module() {
+    let vo = this.system("visits");
+    if (vo == null || !vo.has_method("save_dict")) {
+      return;
+    }
+    let sysd = dget(this._visit_home, "sys", null);
+    if (!is_dict(sysd)) {
+      sysd = {};
+      this._visit_home["sys"] = sysd;
+    }
+    let block = vo.call("save_dict");
+    if (is_dict(block) && !dempty(block)) {
+      sysd["visits"] = ddup(block, true);
+    }
+  }
+
+  visit_tip() {
+    return this._visit_tip;
+  }
+
+  // What the last visit brought home, for the "back home" toast: {tip, away};
+  // {} once UiRoot has taken it. Returned once: the home scene's UiRoot shows
+  // it as a toast, because the HUD that was up when the money arrived
+  // belonged to the visit scene.
+  _visit_return = {};
+
+  take_visit_return() {
+    const r = this._visit_return;
+    this._visit_return = {};
+    return r;
+  }
+
+  // Why a visit cannot start now ("" = it can).
+  visit_block_reason() {
+    if (this._visiting) {
+      return "visiting";
+    }
+    if (!this._loaded || !this.is_tutorial_done()) {
+      return "tutorial";
+    }
+    return "";
+  }
+
+  // Walks into the dhaba of the open card (Game.visit_card()). False when
+  // there is no card with a dhaba that can be built.
+  visit_enter_card() {
+    let card = this.visit_card();
+    let sv = dget(card, "summary", null);
+    if (!is_dict(sv)) {
+      return false;
+    }
+    return this.visit_begin(str(dget(card, "code", "")), sv);
+  }
+
+  visit_begin(code, summary) {
+    if (this.visit_block_reason() !== "") {
+      return false;
+    }
+    let friend = this._visit_save(summary);
+    if (dempty(friend)) {
+      return false;
+    }
+    // Step 3: the visits module marks the visit (today's list, the queue for
+    // the server, the neighbours) before the save, so the copy written at the
+    // door already holds it.
+    this._sys_call("visits", "visit_started", [code, summary]);
+    this.save_game();
+    let home = ddup(this._save_dict(), true);
+    this._visit_home_rate = this.reward_rate_per_min();
+    Analytics.event("visit_enter", {"stage": int(dget(summary, "stage", 0)), "reno": int(dget(summary, "reno", 0))});
+    Analytics.set_muted(true);
+    this._visit_home = home;
+    this._visit_info = {"code": code, "summary": ddup(summary, true)};
+    this._visit_since = Time.get_unix_time_from_system();
+    this._visit_tip = 0.0;
+    this._visiting = true;
+    this._visit_swapping = true;
+    this._reset_state();
+    let ok = this._apply_save(friend);
+    this._visit_swapping = false;
+    if (!ok) {
+      this._visit_restore();
+      return false;
+    }
+    print(fmt("[visit] in: %s %s, renovations %d", this.stage_id(), this._location, this._renovations));
+    this.visit_changed.emit(true);
+    return true;
+  }
+
+  visit_end() {
+    if (!this._visiting) {
+      return;
+    }
+    let elapsed = maxf(0.0, Time.get_unix_time_from_system() - this._visit_since);
+    let tip = this._visit_tip;
+    this._visit_restore();
+    if (this._visiting) {
+      return; // could not restore (see _visit_restore): stay put, save nothing
+    }
+    this._sys_call("visits", "end_card", []);
+    this._sys_call("visits", "visit_left", []);
+    if (!dempty(this._build_job)) {
+      this._build_job["done"] = float(this._build_job["done"]) + elapsed;
+    }
+    let away_pay = 0.0;
+    if (elapsed >= float(dget(this._odef(), "min_away_s", 600.0))) {
+      this._grant_offline(elapsed);
+    } else {
+      away_pay = snappedf(this.reward_rate_per_min() * minf(elapsed, VISIT_AWAY_CAP_S) / 60.0, 0.01);
+      if (away_pay > 0.0) {
+        this.add_reward(away_pay, "visit_away");
+      }
+    }
+    // The Namaste tip is in the player's cash already (visit_add_tip banked it
+    // into the save dictionary that was just put back).
+    if (tip > 0.0) {
+      this.reward_added.emit(tip, "visit_tip");
+    }
+    this._visit_return = {"tip": tip, "away": away_pay};
+    Analytics.event("visit_leave", {"seconds": int(elapsed), "tip": tip, "away_pay": away_pay});
+    print(fmt("[visit] home after %d s: tip %.2f, away pay %.2f", int(elapsed), tip, away_pay));
+    this.save_game();
+    this._sys_call("visits", "sync", []);
+    this.visit_changed.emit(false);
+  }
+
+  // Puts the player's own dhaba back from memory. If that cannot be applied
+  // (it always can: it is this build's own save dictionary), the disk copy,
+  // written just before the visit, is loaded instead.
+  _visit_restore() {
+    this._visit_swapping = true;
+    this._reset_state();
+    let ok = this._apply_save(this._visit_home);
+    if (!ok) {
+      push_error("Game: the visit could not restore the dhaba from memory; reading the save");
+      ok = this.load_game();
+    }
+    this._visit_swapping = false;
+    // Still "visiting" (no saves) if neither worked: the disk copy stays intact.
+    this._visiting = !ok;
+    if (ok) {
+      this._visit_home = {};
+      this._visit_info = {};
+      this._visit_tip = 0.0;
+      this._visit_home_rate = 0.0;
+      Analytics.set_muted(false);
+    }
+    Fmt.set_indian(this.indian_numbers());
+    this._retext_tasks();
+  }
+
+  // A friend's summary (already checked by the visits module's
+  // clean_summary()) as a save dictionary for _apply_save(); {} when it has
+  // no counters or a highway this game does not know. Everything personal to
+  // the player (sessions, settings, the finished tutorial, HUD notes) comes
+  // from the player's own state so that nothing fires as "new".
+  _visit_save(s) {
+    let loc = str(dget(s, "loc", ""));
+    let stv = dget(s, "st", null);
+    if (!this._location_known(loc) || !is_dict(stv) || dempty(stv)) {
+      return {};
+    }
+    let stations = {};
+    let floors = {};
+    for (const k of dkeys(stv)) {
+      let a = stv[k];
+      if (!Array.isArray(a) || a.size() < 4) {
+        continue;
+      }
+      stations[str(k)] = {"built": true, "level": int(a[0]), "employees": int(a[1]), "proc": int(a[2])};
+      floors[str(k)] = int(a[3]);
+    }
+    if (dempty(stations)) {
+      return {};
+    }
+    let done_locs = [];
+    for (const id of this.location_ids()) {
+      if (str(id) === loc) {
+        break;
+      }
+      done_locs.append(str(id));
+    }
+    let gal = dget(s, "gal", []);
+    let wai = dget(s, "wai", []);
+    return {
+      "v": SAVE_VERSION,
+      "eco": maxi(int(dget(this.eco, "version", 3)), ECO_NORMALISED),
+      "cash": 0.0,
+      "sikke": this.sikke,
+      "vip": false,
+      "remove_ads": this.remove_ads,
+      "sessions": this.sessions,
+      "hud_reveal": HUD_FULL,
+      "tutorial": ddup(this.tutorial, true),
+      "notes": this.notes.duplicate(),
+      "free_play_s": this.free_play_s,
+      "free_play_legacy": this.free_play_legacy,
+      "day_phase": this.day_phase,
+      "num_format": this.num_format,
+      "stations": stations,
+      "gallas": Array.isArray(gal) ? gal : [],
+      "waiters": Array.isArray(wai) ? wai : [],
+      "tables": int(dget(s, "tab", 0)),
+      "renovations": int(dget(s, "reno", 0)),
+      "stage": int(dget(s, "stage", 0)),
+      "location": loc,
+      "locations_done": done_locs,
+      "dish_floor": floors,
+      "signboard": int(dget(s, "board", 0)),
+      "ad_auto": false,
+      "last_seen": Time.get_unix_time_from_system(),
+      "sys": {},
+    };
+  }
+
   // ---------------------------------------------------------------- daily special (C6.2) -> module "special"
   special_dish() {
     return this._sys_str("special", "dish", [], "");
@@ -7189,11 +7601,44 @@ export class GameAutoload extends Node {
   }
 
   save_game() {
-    if (!this._loaded || GameAutoload.save_locked()) {
+    // Visit mode (docs/visits step 2): Game holds a FRIEND's dhaba. Nothing
+    // may reach the player's save until visit_end() has put theirs back.
+    if (!this._loaded || GameAutoload.save_locked() || this._visiting) {
+      this._save_soon = -1.0;
+      this._autosave_t = 0.0;
       return;
     }
     this._save_soon = -1.0;
     this._autosave_t = 0.0;
+    this._write_save(this._save_dict());
+  }
+
+  // Writes a save dictionary to SAVE_PATH (a temp file, then a rename).
+  _write_save(data) {
+    if (!this._loaded || GameAutoload.save_locked()) {
+      return;
+    }
+    let text = JSON_.stringify(data);
+    let tmp = SAVE_PATH + ".tmp";
+    let f = FileAccess.open(tmp, FileAccess.WRITE);
+    if (f == null) {
+      push_warning(fmt("Game: save failed (%s)", FileAccess.get_open_error()));
+      return;
+    }
+    f.store_string(text);
+    f.close();
+    if (DirAccess.rename_absolute(tmp, SAVE_PATH) !== OK) {
+      let f2 = FileAccess.open(SAVE_PATH, FileAccess.WRITE);
+      if (f2 != null) {
+        f2.store_string(text);
+        f2.close();
+      }
+    }
+  }
+
+  // The whole state as a save dictionary (what save_game() writes). Split out
+  // on 29 Nov 2026: visit mode keeps the player's own dhaba in memory as this.
+  _save_dict() {
     let st_out = {};
     for (const k of dkeys(this._st)) {
       st_out[k] = ddup(this._st[k]);
@@ -7247,22 +7692,7 @@ export class GameAutoload extends Node {
       "passed_total": this.passed_total,
       "sys": this._sys_save_dict(),
     };
-    let text = JSON_.stringify(data);
-    let tmp = SAVE_PATH + ".tmp";
-    let f = FileAccess.open(tmp, FileAccess.WRITE);
-    if (f == null) {
-      push_warning(fmt("Game: save failed (%s)", FileAccess.get_open_error()));
-      return;
-    }
-    f.store_string(text);
-    f.close();
-    if (DirAccess.rename_absolute(tmp, SAVE_PATH) !== OK) {
-      let f2 = FileAccess.open(SAVE_PATH, FileAccess.WRITE);
-      if (f2 != null) {
-        f2.store_string(text);
-        f2.close();
-      }
-    }
+    return data;
   }
 
   // Test builds: deletes the save once per TEST_RESET_SETTING tag (see the
@@ -7305,7 +7735,15 @@ export class GameAutoload extends Node {
       push_warning("Game: save unreadable, starting fresh");
       return false;
     }
-    let d = parsed;
+    return this._apply_save(parsed);
+  }
+
+  // Applies a save dictionary over the fresh state (after _reset_state()).
+  // Split from load_game() on 29 Nov 2026 so that a friend's dhaba can be
+  // loaded through the very same clamps (visit mode, docs/visits step 2):
+  // nothing in here reads or writes a file. Returns false (state untouched)
+  // for an unknown save version.
+  _apply_save(d) {
     if (int(dget(d, "v", 0)) !== SAVE_VERSION) {
       push_warning(fmt("Game: unknown save version %s, starting fresh", str(dget(d, "v", 0))));
       return false;
@@ -7550,6 +7988,9 @@ export class GameAutoload extends Node {
       this._sys_saved = ddup(syv, true);
     }
     for (const key of dkeys(this._systems)) {
+      if (this._visit_swapping && str(key) === "visits") {
+        continue;
+      }
       let o = this._systems[key];
       if (o.has_method("load_dict")) {
         let md = dget(this._sys_saved, key, {});

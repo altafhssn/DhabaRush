@@ -419,6 +419,25 @@ func is_free() -> bool:
 	return state == W.IDLE or state == W.RETURNING or state == W.LINGER
 
 
+## Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+## help_ready(): he is walking to the pass or to a table and has not been
+## helped on this trip. help_now(): he walks HELP_BOOST times as fast until
+## the trip ends (go_home() and the end of _after_serve() reset it).
+const HELP_BOOST := 3.0
+var help_boost: float = 1.0
+
+
+func help_ready() -> bool:
+	return help_boost == 1.0 and (state == W.TO_PASS or state == W.TO_TABLE)
+
+
+func help_now() -> bool:
+	if not help_ready():
+		return false
+	help_boost = HELP_BOOST
+	return true
+
+
 ## Items on his tray right now.
 func carried_count() -> int:
 	return tray_top.get_child_count() if tray_top != null else 0
@@ -468,6 +487,7 @@ func assign_order(tks: Array) -> void:
 
 ## Back to his spot by the tray rack.
 func go_home() -> void:
+	help_boost = 1.0
 	ticket = null
 	order.clear()
 	_stops.clear()
@@ -854,7 +874,7 @@ func _process(delta: float) -> void:
 		_:
 			pass
 	if _moving:
-		_advance(speed * delta)
+		_advance(speed * help_boost * delta)
 	_sidestep_pass(delta)
 	if tap_area != null:
 		var on: bool = not _at_counter() and state != W.IDLE
@@ -1638,6 +1658,7 @@ func _after_serve() -> void:
 		_stop_i = 0
 		trips += 1
 		state = W.RETURNING
+		help_boost = 1.0
 	for v in tks:
 		var tk: StationNode.Ticket = v
 		tk.state = StationNode.TK.SERVED

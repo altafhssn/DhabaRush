@@ -421,6 +421,11 @@ func _ready() -> void:
 	# Game, which saves and emits promoted; this scene then reloads.
 	if Game.has_signal("promoted") and not Game.is_connected("promoted", _on_promoted):
 		Game.connect("promoted", _on_promoted)
+	# Friend visits step 2: Game swapped the dhaba (a friend's in, or the
+	# player's own back); the scene reloads exactly as for a promotion.
+	if Game.has_signal("visit_changed") and not Game.is_connected("visit_changed", _on_visit_changed):
+		Game.connect("visit_changed", _on_visit_changed)
+	var visiting: bool = Game.has_method("visiting") and bool(Game.call("visiting"))
 	_build_environment()
 
 	# Modules: Refs first, then into the tree (Sim builds the world in _ready).
@@ -439,9 +444,14 @@ func _ready() -> void:
 	dialogue = DialogueBox.new()
 	dialogue.name = "DialogueBox"
 	Refs.dialogue = dialogue
-	director = Director.new()
-	director.name = "Director"
-	Refs.director = director
+	# A friend's dhaba has no tutorial, no notes from Rani and no father's
+	# visits: those nodes are not made (Refs.director is cleared, it still
+	# pointed at the old scene's).
+	Refs.director = null
+	if not visiting:
+		director = Director.new()
+		director.name = "Director"
+		Refs.director = director
 
 	add_child(sim)
 	add_child(camera_rig)
@@ -453,14 +463,17 @@ func _ready() -> void:
 	add_child(ui)
 	Refs.hud = ui.hud
 	add_child(dialogue)
-	add_child(director)
-	munshi_notes = MunshiNotes.new()
-	munshi_notes.name = "MunshiNotes"
-	add_child(munshi_notes)
-	# Story (4 Nov): Simran's father's visits.
-	var visits := FatherVisits.new()
-	visits.name = "FatherVisits"
-	add_child(visits)
+	if visiting:
+		world_input.taps_enabled = false   # pan and zoom stay; nothing opens
+	else:
+		add_child(director)
+		munshi_notes = MunshiNotes.new()
+		munshi_notes.name = "MunshiNotes"
+		add_child(munshi_notes)
+		# Story (4 Nov): Simran's father's visits.
+		var visits := FatherVisits.new()
+		visits.name = "FatherVisits"
+		add_child(visits)
 	var signs: Array = _sign_lines()
 	_sign_hi = str(signs[0])
 	_sign_en = str(signs[1])
@@ -573,7 +586,7 @@ func _process(delta: float) -> void:
 		_quitting = true
 		if _stats_every > 0.0:
 			_print_summary()
-		print("[main3] quit at game time %.2f (tutorial step: %s)" % [_game_t, director.current_step()])
+		print("[main3] quit at game time %.2f (tutorial step: %s)" % [_game_t, _dir_step()])
 		Game.save_game()
 		get_tree().quit()
 
@@ -824,6 +837,16 @@ func _layout_variant() -> String:
 
 
 # ================================================================ promotions (core and feel C6.1 / C6.3)
+## The tutorial step for debug prints ("-" in a friend's dhaba: no Director).
+func _dir_step() -> String:
+	return director.current_step() if director != null and is_instance_valid(director) else "-"
+
+
+## Friend visits step 2: same reload as a promotion.
+func _on_visit_changed(on: bool) -> void:
+	_on_promoted("visit_in" if on else "visit_out", 0)
+
+
 ## Production, every build: Game reset itself for a renovation or a move and
 ## saved (W1-CORE's _promote_reset). The old scene must not run another frame
 ## on the reset state, so it stops here and the whole scene reloads: the Sim,
@@ -1692,7 +1715,7 @@ func _print_stats() -> void:
 		sim.seats_in_use(), sim.seats_total(), sim.seats_waiting(), Game.lost_session, sim.parking_usage(),
 		chai.queue_length() if chai != null else -1, chai.pass_used() if chai != null else -1,
 		gl, ws, Game.served_total, float(Game.stats().get("avg_food_wait", -1.0)),
-		get_tree().get_node_count(), timers, director.current_step(), _stats_core_feel(cap)])
+		get_tree().get_node_count(), timers, _dir_step(), _stats_core_feel(cap)])
 	var vp: Viewport = get_viewport()
 	print("[stats]    draw calls: canvas %d, 3d %d | fps %.0f" % [
 		vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
@@ -1900,7 +1923,7 @@ func _take_shot(t: float) -> void:
 		return
 	var path: String = _globalize(_shot_dir).path_join("t%05.1f.png" % t)
 	var err: Error = img.save_png(path)
-	print("[main3] shot t=%.1f (game %.2f, step %s) -> %s %s" % [t, _game_t, director.current_step(), path, "" if err == OK else "FAILED %d" % err])
+	print("[main3] shot t=%.1f (game %.2f, step %s) -> %s %s" % [t, _game_t, _dir_step(), path, "" if err == OK else "FAILED %d" % err])
 
 
 # ================================================================ autopilot (--auto)
@@ -1949,7 +1972,9 @@ func _auto_consent_tick() -> bool:
 
 
 func _auto_tick(delta: float) -> void:
-	var step: String = director.current_step()
+	if director == null or not is_instance_valid(director):
+		return   # a friend's dhaba has no Director: nothing for the autopilot to do
+	var step: String = _dir_step()
 	if step != _auto_log_step:
 		_auto_log_step = step
 		print("[auto] %.2f step -> %s (cash %.2f)" % [_game_t, step, Game.cash])
@@ -2157,7 +2182,7 @@ func _auto_tap_hand(hand: HandPointer) -> void:
 	if not (p is Vector2):
 		return
 	if _auto_fallback():
-		_auto_warn("step %s: real taps at the hand did not advance; calling handlers" % director.current_step())
+		_auto_warn("step %s: real taps at the hand did not advance; calling handlers" % _dir_step())
 		if target is Control:
 			_handler_for_control(target as Control, p as Vector2)
 		elif ui.ad_bubble != null and ui.ad_bubble.is_showing():

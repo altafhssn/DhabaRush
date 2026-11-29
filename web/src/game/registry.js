@@ -19,6 +19,9 @@ import { Haptics as C_v3_core_haptics } from './v3/core/haptics.js';
 import { Offers as C_v3_core_offers } from './v3/core/offers.js';
 import { Readout as C_v3_core_readout } from './v3/core/readout.js';
 import { Story as C_v3_core_story } from './v3/core/story.js';
+import { Visits as C_v3_core_visits } from './v3/core/visits.js';
+import { VisitsHttp as C_v3_core_visits_http } from './v3/core/visits_http.js';
+import { VisitsPlatform as C_v3_core_visits_platform } from './v3/core/visits_platform.js';
 import { CashBurst as C_v3_fx_cash_burst } from './v3/fx/cash_burst.js';
 import { FxMath as C_v3_fx_fx_math } from './v3/fx/fx_math.js';
 import { FxModel as C_v3_fx_fx_model } from './v3/fx/fx_model.js';
@@ -63,6 +66,7 @@ import { Hud as C_v3_ui_hud } from './v3/ui/hud.js';
 import { MenuPanel as C_v3_ui_menu_panel } from './v3/ui/menu_panel.js';
 import { MenuPop as C_v3_ui_menu_pop } from './v3/ui/menu_pop.js';
 import { NarratorFace as C_v3_ui_narrator_face } from './v3/ui/narrator_face.js';
+import { NeighboursPopup as C_v3_ui_neighbours_popup } from './v3/ui/neighbours_popup.js';
 import { NextChip as C_v3_ui_next_chip } from './v3/ui/next_chip.js';
 import { OfflinePopup as C_v3_ui_offline_popup } from './v3/ui/offline_popup.js';
 import { PhonePopup as C_v3_ui_phone_popup } from './v3/ui/phone_popup.js';
@@ -90,6 +94,8 @@ import { UiRoot as C_v3_ui_ui_root } from './v3/ui/ui_root.js';
 import { UiScroll as C_v3_ui_ui_scroll } from './v3/ui/ui_scroll.js';
 import { UiWorldTag as C_v3_ui_ui_world_tag } from './v3/ui/ui_world_tag.js';
 import { VipPopup as C_v3_ui_vip_popup } from './v3/ui/vip_popup.js';
+import { VisitCard as C_v3_ui_visit_card } from './v3/ui/visit_card.js';
+import { VisitHud as C_v3_ui_visit_hud } from './v3/ui/visit_hud.js';
 import { WaiterPanel as C_v3_ui_waiter_panel } from './v3/ui/waiter_panel.js';
 import { WorldNoteTag as C_v3_ui_world_note_tag } from './v3/ui/world_note_tag.js';
 import { CameraRig as C_v3_world_camera_rig } from './v3/world/camera_rig.js';
@@ -134,6 +140,9 @@ const SCRIPTS = {
   'res://scripts/v3/core/offers.gd': [C_v3_core_offers, ''],
   'res://scripts/v3/core/readout.gd': [C_v3_core_readout, ''],
   'res://scripts/v3/core/story.gd': [C_v3_core_story, ''],
+  'res://scripts/v3/core/visits.gd': [C_v3_core_visits, ''],
+  'res://scripts/v3/core/visits_http.gd': [C_v3_core_visits_http, ''],
+  'res://scripts/v3/core/visits_platform.gd': [C_v3_core_visits_platform, ''],
   'res://scripts/v3/fx/cash_burst.gd': [C_v3_fx_cash_burst, 'CashBurst'],
   'res://scripts/v3/fx/fx_math.gd': [C_v3_fx_fx_math, 'FxMath'],
   'res://scripts/v3/fx/fx_model.gd': [C_v3_fx_fx_model, 'FxModel'],
@@ -178,6 +187,7 @@ const SCRIPTS = {
   'res://scripts/v3/ui/menu_panel.gd': [C_v3_ui_menu_panel, ''],
   'res://scripts/v3/ui/menu_pop.gd': [C_v3_ui_menu_pop, 'MenuPop'],
   'res://scripts/v3/ui/narrator_face.gd': [C_v3_ui_narrator_face, 'NarratorFace'],
+  'res://scripts/v3/ui/neighbours_popup.gd': [C_v3_ui_neighbours_popup, ''],
   'res://scripts/v3/ui/next_chip.gd': [C_v3_ui_next_chip, 'NextChip'],
   'res://scripts/v3/ui/offline_popup.gd': [C_v3_ui_offline_popup, 'OfflinePopup'],
   'res://scripts/v3/ui/phone_popup.gd': [C_v3_ui_phone_popup, 'PhonePopup'],
@@ -205,6 +215,8 @@ const SCRIPTS = {
   'res://scripts/v3/ui/ui_scroll.gd': [C_v3_ui_ui_scroll, 'UiScroll'],
   'res://scripts/v3/ui/ui_world_tag.gd': [C_v3_ui_ui_world_tag, 'UiWorldTag'],
   'res://scripts/v3/ui/vip_popup.gd': [C_v3_ui_vip_popup, 'VipPopup'],
+  'res://scripts/v3/ui/visit_card.gd': [C_v3_ui_visit_card, ''],
+  'res://scripts/v3/ui/visit_hud.gd': [C_v3_ui_visit_hud, ''],
   'res://scripts/v3/ui/waiter_panel.gd': [C_v3_ui_waiter_panel, 'WaiterPanel'],
   'res://scripts/v3/ui/world_note_tag.gd': [C_v3_ui_world_note_tag, ''],
   'res://scripts/v3/world/camera_rig.gd': [C_v3_world_camera_rig, 'CameraRig'],

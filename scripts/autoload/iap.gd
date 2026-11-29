@@ -253,7 +253,37 @@ func _install_backend(b: BaseBackend) -> void:
 
 
 # ================================================================ store events
+## Store updates that arrived during a visit (see _on_purchase_update).
+var _held_updates: Array = []
+var _held_hooked: bool = false
+
+
+func _game_visiting() -> bool:
+	var g: Node = get_node_or_null("/root/Game")
+	return g != null and g.has_method("visiting") and bool(g.call("visiting"))
+
+
+func _on_visit_changed(on: bool) -> void:
+	if on or _held_updates.is_empty():
+		return
+	var held: Array = _held_updates
+	_held_updates = []
+	for p in held:
+		_on_purchase_update(p)
+
+
 func _on_purchase_update(p: Dictionary) -> void:
+	# Visit mode (docs/visits step 2): Game holds a friend's dhaba. A delivery
+	# now (a pending payment completing, a restore on resume) would be granted
+	# into that state and lost on the way home, with the store already told it
+	# was delivered. It waits until the player's own dhaba is back.
+	if _game_visiting():
+		_held_updates.append(p.duplicate(true))
+		if not _held_hooked:
+			_held_hooked = true
+			get_node("/root/Game").connect("visit_changed", _on_visit_changed)
+		print("[iap] held back during a visit: %s" % str(p.get("store_id", "")))
+		return
 	var sid: String = str(p.get("store_id", ""))
 	var id: String = str(_game_ids.get(sid, ""))
 	var state: String = str(p.get("state", ""))

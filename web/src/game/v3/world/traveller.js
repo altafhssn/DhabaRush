@@ -1,6 +1,6 @@
-// Port of scripts/v3/world/traveller.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/traveller.gd @ 4d42830 + friend visits step 1 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
-  Node3D, Vector2, Vector3, Color, Sprite3D, SpriteBase3D, BaseMaterial3D, GeometryInstance3D, Tween,
+  Node3D, Vector2, Vector3, Color, Sprite3D, SpriteBase3D, BaseMaterial3D, GeometryInstance3D, Label3D, Tween,
   Image, ImageTexture, Rect2i, randf, randf_range, randi, sin, absf, clampf, maxi, mini, maxf, minf, int, str,
   dhas, TAU,
 } from '../../../gd/index.js';
@@ -178,6 +178,10 @@ export class Traveller extends Node3D {
   pref_dish = '';
   event_guest = false;
   fan_of = '';
+  /** Friend visits (docs/visits): a guest a friend's visit sent. He sits, eats
+   *  and pays like anyone; the Sim reports his payment (the host's tip). */
+  friend_guest = false;
+  _friend_tag = null;
 
   _sim = null;
   _path = [];
@@ -245,6 +249,34 @@ export class Traveller extends Node3D {
   }
 
   // ================================================================ queries
+  /** Friend visits: marks this traveller as a friend guest, with a small gold
+   *  "FRIEND" tag over the head (a first look; the final marker is an open
+   *  art choice in docs/visits/design.md). */
+  mark_friend(font = null) {
+    this.friend_guest = true;
+    if (this._friend_tag != null) {
+      return;
+    }
+    const l = new Label3D();
+    l.name = 'FriendTag';
+    l.text = 'FRIEND';
+    if (font != null) {
+      l.font = font;
+    }
+    l.font_size = 40;
+    l.pixel_size = 0.0045;
+    l.modulate = new Color(1.0, 0.82, 0.25);
+    l.outline_modulate = new Color(0.32, 0.12, 0.05);
+    l.outline_size = 10;
+    l.billboard = BaseMaterial3D.BILLBOARD_ENABLED;
+    l.no_depth_test = true;
+    l.render_priority = 5;
+    const top = this.rig != null && this.rig.visual_height > 0.0 ? this.rig.visual_height : this.height;
+    l.position = new Vector3(0.0, top + 0.14, 0.0);
+    this.add_child(l);
+    this._friend_tag = l;
+  }
+
   /** Inside the dhaba (store or courtyard), on the way to or at a seat or galla. */
   is_inside() {
     return this.state >= S.DOOR_WAIT && this.state <= S.PAYING;

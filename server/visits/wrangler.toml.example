@@ -1,0 +1,25 @@
+# Copy to wrangler.toml and fill in. wrangler.toml itself is git-ignored.
+# Not yet tried against a real account (29 Nov 2026): check each block
+# against the current Cloudflare docs when setting up.
+name = "dhaba-visits"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dhaba-visits"
+database_id = "FILL-IN"
+
+# Per-address rate limit: 60 calls a minute.
+[[unsafe.bindings]]
+name = "RATE"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[triggers]
+crons = ["17 3 * * *"]

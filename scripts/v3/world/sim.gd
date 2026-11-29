@@ -569,6 +569,10 @@ var fan_rng := RandomNumberGenerator.new()
 var fans_arrived: int = 0
 var _fan_wait: Dictionary = {}    # the due fan not yet walked in ({} = none)
 var _fan_poll: float = 0.0
+## Friend visits (docs/visits): friend guests walked in this scene, and the
+## poll timer of _tick_friends.
+var friends_arrived: int = 0
+var _friend_poll: float = 0.0
 ## ... and C6.4 baraat buses (s to the next one, -1 = no window seen).
 var _baraat_t: float = -1.0
 var _baraat_k: int = 0
@@ -579,6 +583,7 @@ var baraat_passed: int = 0
 
 func _ready() -> void:
 	_variant_s = _variant()
+	Game.friend_scene_reset()
 	Waiter.layout_variant = _variant_s
 	if OS.is_debug_build():
 		for a in OS.get_cmdline_user_args():
@@ -1341,6 +1346,7 @@ func _process(delta: float) -> void:
 	_tick_baraat(delta)
 	_tick_buses(delta)
 	_tick_fans(delta)
+	_tick_friends(delta)
 	if hold_spawns:
 		# The failsafe only covers a missing / finished Director: a player who
 		# idles on an early tutorial line keeps the dhaba to the first traveller.
@@ -2169,6 +2175,69 @@ func _tick_fans(delta: float) -> void:
 	fans_arrived += 1
 	if OS.is_debug_build():
 		print("[sim] fan %s arrives for %s" % [m, dish])
+
+
+## Friend visits step 3 (docs/visits): what a visiting friend can help with
+## right now: [{kind, id, pos}], at most one of each kind (the first cash
+## counter, counter and waiter that can be helped). kind "pay" = a payment being taken (id = the cash
+## counter's index), "cook" = a dish being cooked (id = the counter's id),
+## "carry" = a waiter on a trip (id = his index). pos = where the hand
+## marker floats (world).
+func help_targets() -> Array:
+	var out: Array = []
+	for g: GallaNode in gallas:
+		if g != null and is_instance_valid(g) and g.help_ready():
+			out.append({"kind": "pay", "id": g.index, "pos": g.focus_point() + Vector3(0.0, 0.5, 0.0)})
+			break
+	for sid: String in _station_order():
+		var st: StationNode = get_station(sid)
+		if st != null and st.help_ready():
+			out.append({"kind": "cook", "id": sid, "pos": st.focus_point() + Vector3(0.0, 0.5, 0.0)})
+			break
+	for w: Waiter in waiters:
+		if w != null and is_instance_valid(w) and w.help_ready():
+			out.append({"kind": "carry", "id": w.index, "pos": w.head_position() + Vector3(0.0, 0.25, 0.0)})
+			break
+	return out
+
+
+## The helping tap itself. True when it did something.
+func help(kind: String, id: Variant) -> bool:
+	match kind:
+		"pay":
+			var g: GallaNode = get_galla(int(id))
+			return g != null and g.help_now()
+		"cook":
+			var st: StationNode = get_station(str(id))
+			return st != null and st.help_now()
+		"carry":
+			var w: Waiter = get_waiter(int(id))
+			return w != null and w.help_now()
+	return false
+
+
+## Friend visits (docs/visits): a friend guest is owed for every visit a
+## friend made (Game.take_friend_guest(): one at a time, a minute apart).
+## He walks in from the walkway like a due fan (no vehicle, no rng draw,
+## the arrival account untouched) as soon as there is room for one, wears
+## the FRIEND tag, and his payment pays the host's tip (_on_galla_sold).
+func _tick_friends(delta: float) -> void:
+	if hold_spawns or not Game.is_tutorial_done():
+		return
+	_friend_poll -= delta
+	if _friend_poll > 0.0:
+		return
+	_friend_poll = FAN_POLL
+	if Game.friend_guests_waiting() <= 0 or arrival_room() < 1:
+		return
+	if not Game.take_friend_guest():
+		return
+	var t: Traveller = _make_traveller(Layout3.SPAWN, "")
+	t.mark_friend(_font)
+	t.walk_in(Layout3.entry_path(Layout3.SPAWN), 0.0)
+	friends_arrived += 1
+	if OS.is_debug_build():
+		print("[sim] friend guest arrives (%d waiting)" % Game.friend_guests_waiting())
 
 
 ## C3.5: the built counter whose fan is `model` ("" = none).
@@ -3711,6 +3780,10 @@ func _on_t_reached_galla(t: Traveller, g: GallaNode) -> void:
 
 func _on_t_left(t: Traveller) -> void:
 	travellers.erase(t)
+	# Friend visits: a friend guest who left without paying is still owed
+	# (_cons 1 = paid; 2 = marked unpaid by _give_up, which still counts as lost).
+	if t != null and is_instance_valid(t) and t.friend_guest and int(t.get_meta("_cons", 0)) != 1:
+		Game.friend_guest_lost()
 	var di: int = door_queue.find(t)
 	if di >= 0:
 		door_queue.remove_at(di)
@@ -3743,6 +3816,15 @@ func _on_galla_sold(g: GallaNode, t: Traveller, amount: float) -> void:
 		# C6.4: a wedding guest paid (once each)
 		if t.event_guest:
 			Game.event_guest_served()
+		# Friend visits: the guest paid, the host gets the tip (once each)
+		if t.friend_guest:
+			var tip: float = Game.friend_guest_paid()
+			if tip > 0.0:
+				var at: Vector3 = t.chest_position() + Vector3(0.0, 0.35, 0.0)
+				Fx.cash_burst(at, tip)
+				Fx.sale_number(at, tip)
+			if OS.is_debug_build():
+				print("[sim] friend guest paid, tip %.2f" % tip)
 	sales_count += 1
 	sale.emit(g, amount)
 	if not _first_sale_done:

@@ -52,7 +52,8 @@
    "iap_android",
    "iap_ios",
    "analytics",
-   "legal"
+   "legal",
+   "visits"
   ],
   "values": {
    "ads": {
@@ -279,6 +280,16 @@
    },
    "legal": {
     "privacy_policy_url": [
+     4,
+     "\"\""
+    ]
+   },
+   "visits": {
+    "link_base": [
+     4,
+     "\"\""
+    ],
+    "server_url": [
      4,
      "\"\""
     ]
@@ -2635,7 +2646,7 @@
   "EN"
  ],
  "md5": [
-  "89f327c8c58a7d8ed78dbdc0bd017b14",
+  "09fa5aa212cd27baa1ea5b0890fe134f",
   "681e2c416b19990525a94ea21ae4e2da"
  ],
  "obj_tr": [

@@ -235,6 +235,23 @@ func _process(delta: float) -> void:
 			_complete()
 
 
+## Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+## help_ready(): a payment is being taken and has more than HELP_MIN_LEFT s
+## to go. help_now(): it finishes on the next frame (the normal _complete()).
+const HELP_MIN_LEFT := 0.4
+
+
+func help_ready() -> bool:
+	return _phase == P.RUN and client != null and is_instance_valid(client) and _duration - _elapsed > HELP_MIN_LEFT
+
+
+func help_now() -> bool:
+	if not help_ready():
+		return false
+	_elapsed = _duration
+	return true
+
+
 func _complete() -> void:
 	var t: Traveller = client
 	client = null

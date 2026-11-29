@@ -1,4 +1,4 @@
-// Port of scripts/v3/world/galla_node.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/galla_node.gd @ 4d42830 + friend visits step 3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import { Node3D, Vector3, Color, fmt, clampf, maxf, minf, is_instance_valid } from '../../../gd/index.js';
 import { Game, Fx, Sfx } from '../../autoload.js';
 import { Models } from '../../world/models.js';
@@ -29,6 +29,8 @@ const P = Object.freeze({ IDLE: 0, WAIT_ARRIVAL: 1, DELAY: 2, RUN: 3 });
 
 const DEFAULT_NEXT_DELAY = 0.15;
 const NEAR_START = 1.25;
+// Friend visits step 3 (see help_ready; declared there in the .gd).
+const HELP_MIN_LEFT = 0.4;
 
 export class GallaNode extends Node3D {
   // signal service_started(galla: GallaNode, t: Traveller)
@@ -272,6 +274,24 @@ export class GallaNode extends Node3D {
         this._complete();
       }
     }
+  }
+
+  /** Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+   *  help_ready(): a payment is being taken and has more than HELP_MIN_LEFT s
+   *  to go. help_now(): it finishes on the next frame (the normal _complete()). */
+  static HELP_MIN_LEFT = HELP_MIN_LEFT;
+
+  help_ready() {
+    return this._phase === P.RUN && this.client != null && is_instance_valid(this.client)
+      && this._duration - this._elapsed > HELP_MIN_LEFT;
+  }
+
+  help_now() {
+    if (!this.help_ready()) {
+      return false;
+    }
+    this._elapsed = this._duration;
+    return true;
   }
 
   _complete() {

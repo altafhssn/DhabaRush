@@ -647,6 +647,35 @@ func _process(delta: float) -> void:
 				_complete(s)
 
 
+## Friend visits step 3 (docs/visits): a visiting friend's helping tap.
+## help_ready(): a cook is on a dish with more than HELP_MIN_LEFT s to go.
+## help_now(): the dish with the longest wait left is done on the next frame
+## (the normal _complete()).
+const HELP_MIN_LEFT := 0.4
+
+
+func _help_slot() -> Slot:
+	var best: Slot = null
+	for v in slots:
+		var s: Slot = v
+		if s.phase == P.RUN and s.ticket != null and s.duration - s.elapsed > HELP_MIN_LEFT:
+			if best == null or s.duration - s.elapsed > best.duration - best.elapsed:
+				best = s
+	return best
+
+
+func help_ready() -> bool:
+	return _help_slot() != null
+
+
+func help_now() -> bool:
+	var s: Slot = _help_slot()
+	if s == null:
+		return false
+	s.elapsed = s.duration
+	return true
+
+
 func _complete(s: Slot) -> void:
 	var tk: Ticket = s.ticket
 	if s.timer != null and is_instance_valid(s.timer):

@@ -1,4 +1,4 @@
-// Port of scripts/v3/ui/ui_root.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/ui_root.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   CanvasLayer, CanvasItem, Control, ColorRect, Node, GObject, Vector2, Vector3, Rect2, Color,
   InputEventMouseButton, InputEventScreenTouch, MOUSE_BUTTON_LEFT, CONNECT_ONE_SHOT,
@@ -27,6 +27,9 @@ import { SettingsPopup } from './settings_popup.js';
 import { PhonePopup } from './phone_popup.js';
 import { MenuPop } from './menu_pop.js';
 import { QuitPopup } from './quit_popup.js';
+import { VisitCard } from './visit_card.js';
+import { VisitHud } from './visit_hud.js';
+import { NeighboursPopup } from './neighbours_popup.js';
 import { PromoPopup } from './promo_popup.js';
 import { EventPanel } from './event_panel.js';
 import { MenuPanel } from './menu_panel.js';
@@ -35,6 +38,7 @@ import { TableTag } from './table_tag.js';
 import { SdkNotice } from './sdk_notice.js';
 import { BottleneckMeter } from './bottleneck_meter.js';
 import { Funnel } from '../core/funnel.js';
+import { Fmt } from '../core/fmt.js';
 import { Layout3 } from '../world/layout3.js';
 import { CameraRig } from '../world/camera_rig.js';
 import { Main3 } from '../main3.js';
@@ -200,6 +204,7 @@ const LAYER_PANELS = 20;
 const LAYER_POPUP = 25;
 /** The quit question (Android back): over everything, the dialogue box too. */
 const LAYER_QUIT = 40;
+const VISIT_POLL_S = 0.5;
 const DOOR_WAIT_METHODS = ['seats_waiting', 'door_waiting_count', 'seat_wait_count',
   'waiting_for_seat', 'door_queue_length', 'door_waiting'];
 const DOOR_WAIT_PROPS = ['door_queue', 'seat_queue', 'door_line', 'seat_waiters'];
@@ -225,6 +230,9 @@ const CONSENT_MIN_CHAI = 10;
 //   const Funnel := preload("res://scripts/v3/core/funnel.gd")  -> the import (static getter below)
 // Android back's "LEAVE THE DHABA?" (FLOW track).
 //   const QuitPopupScript := preload("res://scripts/v3/ui/quit_popup.gd")  -> QuitPopup
+//   const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")  -> VisitCard
+//   const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")  -> VisitHud
+//   const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")  -> NeighboursPopup
 // Core and feel (W2-ROOT): no class_name, loaded by path.
 //   const PromoPopupScript / EventPanelScript  -> PromoPopup / EventPanel
 // 5 Nov (owner): MENU, every counter's dish upgrades.
@@ -259,6 +267,7 @@ export class UiRoot extends CanvasLayer {
   static LAYER_PANELS = LAYER_PANELS;
   static LAYER_POPUP = LAYER_POPUP;
   static LAYER_QUIT = LAYER_QUIT;
+  static VISIT_POLL_S = VISIT_POLL_S;
   static DOOR_WAIT_METHODS = DOOR_WAIT_METHODS;
   static DOOR_WAIT_PROPS = DOOR_WAIT_PROPS;
   static GHOST_POLL = GHOST_POLL;
@@ -271,6 +280,9 @@ export class UiRoot extends CanvasLayer {
   static CONSENT_MIN_CHAI = CONSENT_MIN_CHAI;
   static get Funnel() { return Funnel; }
   static get QuitPopupScript() { return QuitPopup; }
+  static get VisitCardScript() { return VisitCard; }
+  static get VisitHudScript() { return VisitHud; }
+  static get NeighboursScript() { return NeighboursPopup; }
   static get PromoPopupScript() { return PromoPopup; }
   static get EventPanelScript() { return EventPanel; }
   static get MenuPanelScript() { return MenuPanel; }
@@ -315,6 +327,17 @@ export class UiRoot extends CanvasLayer {
   /** "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
    *  scripts/v3/ui/quit_popup.gd). */
   quit_popup = null;
+  /** Friend visits (docs/visits): the card a friend's link opens, on its own
+   *  layer just under the quit question; like it, neither a panel nor a popup. */
+  visit_card = null;
+  /** Step 2: this scene shows a FRIEND's dhaba (Game.visiting() when it was
+   *  built). Everything of the player's own UI is hidden and inert; visit_hud
+   *  (banner, NAMASTE, BACK TO MY DHABA) is the only thing on screen. */
+  visit_mode = false;
+  visit_hud = null;
+  /** Step 3: NEIGHBOURS, the dhabas visited before (opened from Settings). */
+  neighbours_popup = null;
+  _visit_poll_t = 0.0;
   /** Core and feel: the promotion carry-over popup ("promo") and the weekend
    *  baraat panel ("event"). */
   promo_popup = null;
@@ -562,6 +585,7 @@ export class UiRoot extends CanvasLayer {
     this.settings_popup.name = 'SettingsPopup';
     this._popup_root.add_child(this.settings_popup);
     this.settings_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.settings_popup.neighbours_pressed.connect(this.cb('open_neighbours'));
 
     this.phone_popup = new PhonePopup();
     this.phone_popup.name = 'PhonePopup';
@@ -595,6 +619,25 @@ export class UiRoot extends CanvasLayer {
     quit_layer.add_child(this.quit_popup);
     this.quit_popup.answered.connect(this.cb('_on_quit_answered'));
     quit_layer.add_child(new UiJuice());
+
+    // Friend visits: the dhaba card, just under the quit question.
+    const visit_layer = new CanvasLayer();
+    visit_layer.name = 'VisitLayer';
+    visit_layer.layer = LAYER_QUIT - 1;
+    this.add_child(visit_layer);
+    this.visit_card = new VisitCard();
+    this.visit_card.name = 'VisitCard';
+    visit_layer.add_child(this.visit_card);
+    this.neighbours_popup = new NeighboursPopup();
+    this.neighbours_popup.name = 'NeighboursPopup';
+    visit_layer.add_child(this.neighbours_popup);
+    if (Game.visiting()) {
+      this.visit_mode = true;
+      this.visit_hud = new VisitHud();
+      this.visit_hud.name = 'VisitHud';
+      visit_layer.add_child(this.visit_hud);
+    }
+    visit_layer.add_child(new UiJuice());
 
     // C3.5 / C6.2 / C2.7: the world note tags (below the panels, with the
     // other world tags).
@@ -655,6 +698,9 @@ export class UiRoot extends CanvasLayer {
     // C6.2: after WELCOME BACK has decided (the band rides in it), else the card.
     this._queue_special_check();
     this.set_process(true);
+    if (this.visit_mode) {
+      this._enter_visit_mode();
+    }
   }
 
   // ================================================================ gating
@@ -1187,6 +1233,9 @@ export class UiRoot extends CanvasLayer {
    *  launch, or, for "offline" / "eco_note", the consent card still wants this
    *  launch's pop-up: lead decision 6(c)), "open" (something is on screen). */
   interrupt_block_reason(kind) {
+    if (this.visit_mode) {
+      return 'visit';   // nothing interrupts a visit (the consent card, launch pop-ups)
+    }
     if (kind === 'consent') {
       if (Game.station_level('chai') < CONSENT_MIN_CHAI) {
         return 'level';
@@ -1245,6 +1294,12 @@ export class UiRoot extends CanvasLayer {
     if (this.current_panel !== '' || this.current_popup !== '') {
       return true;
     }
+    if (this.visit_card != null && this.visit_card.is_open()) {
+      return true;
+    }
+    if (this.neighbours_popup != null && this.neighbours_popup.is_open()) {
+      return true;
+    }
     if (this.quit_popup != null && this.quit_popup.is_open()) {
       return true;
     }
@@ -1297,6 +1352,73 @@ export class UiRoot extends CanvasLayer {
     }
   }
 
+  /** Step 3: NEIGHBOURS (Settings). Settings closes first; the list is on the
+   *  visit layer, above everything but the quit question. */
+  open_neighbours() {
+    if (this.visit_mode || this.neighbours_popup == null || !Game.visits_enabled()) {
+      return;
+    }
+    if (this.current_popup !== '') {
+      this._on_popup_x();
+    }
+    this.neighbours_popup.open();
+  }
+
+  /** Step 2 (docs/visits): the scene shows a friend's dhaba. The player's own
+   *  HUD, pills, world tags, ad bubble, quick cards, panels and popups are
+   *  hidden (each CanvasLayer on its own: a hidden parent does not hide a
+   *  child layer) and no button or world tap is allowed. The toast layer stays. */
+  _enter_visit_mode() {
+    this.hud.visible = false;
+    this.hud._pill_layer.visible = false;
+    for (const l of [this._bubble_layer, this._ad_layer, this._quick_layer, this._popup_layer]) {
+      if (l != null) {
+        l.visible = false;
+      }
+    }
+    this._panel_root.visible = false;
+    this.allowed_buttons = [];
+    this.allowed_taps = [];
+    this.lock_close = true;
+    print('[ui] visit mode: own UI hidden');
+  }
+
+  /** Friend visits: a link that opened the game becomes a card once free play
+   *  is on and nothing else covers the screen; a waiting card opens. */
+  // Back from a visit: one toast with what it brought (the Namaste tip and
+  // the takings for the time away). Static so tests read the same text.
+  static visit_return_text(r) {
+    const total = float(dget(r, 'tip', 0.0)) + float(dget(r, 'away', 0.0));
+    if (total <= 0.0) {
+      return '';
+    }
+    return fmt('Back home! +₹%s from your visit', Fmt.money(total));
+  }
+
+  _say_visit_return() {
+    const text = this.constructor.visit_return_text(Game.take_visit_return());
+    if (text !== '' && this.hud != null) {
+      this.hud.toast(text);
+    }
+  }
+
+  _poll_visit_card() {
+    if (this.visit_mode || this.visit_card == null || this.visit_card.is_open() || !Game.visits_enabled()) {
+      return;
+    }
+    this._say_visit_return();
+    if (!Game.is_tutorial_done() || this._screen_busy()) {
+      return;
+    }
+    const link = Game.visit_take_pending_link();
+    if (link !== '') {
+      Game.visit_open_link(link);
+    }
+    if (str(dget(Game.visit_card(), 'state', '')) !== '') {
+      this.visit_card.open();
+    }
+  }
+
   /** Android back (soft launch FLOW track): closes the top thing, else asks to
    *  quit; nothing else. Order: the quit question itself (= STAY), a popup
    *  (WELCOME BACK collects without the ad), a panel / sheet / 2-tap card;
@@ -1307,6 +1429,20 @@ export class UiRoot extends CanvasLayer {
   handle_back() {
     if (this.quit_popup != null && this.quit_popup.is_open()) {
       this.quit_popup.answer(false);
+      return true;
+    }
+    if (this.visit_card != null && this.visit_card.is_open()) {
+      this.visit_card.close();
+      return true;
+    }
+    if (this.neighbours_popup != null && this.neighbours_popup.is_open()) {
+      this.neighbours_popup.close();
+      return true;
+    }
+    if (this.visit_mode) {
+      // Back in a friend's dhaba = go home (never the quit question: leaving
+      // the game from here is still safe, the save on disk is the player's own).
+      this.visit_hud.leave();
       return true;
     }
     if (this.current_popup !== '' && !this.lock_close) {
@@ -1708,6 +1844,11 @@ export class UiRoot extends CanvasLayer {
 
   _process(delta) {
     this._sync_world_cover();
+    this._visit_poll_t += delta;
+    if (this._visit_poll_t >= VISIT_POLL_S) {
+      this._visit_poll_t = 0.0;
+      this._poll_visit_card();
+    }
     this._ghost_t += delta;
     if (this._ghost_t >= GHOST_POLL) {
       this._ghost_t = 0.0;
@@ -1808,7 +1949,7 @@ export class UiRoot extends CanvasLayer {
   }
 
   _on_world_tapped(tap_id, _world_pos = Vector3.ZERO) {
-    if (this.current_popup !== '' || this.current_panel !== '') {
+    if (this.visit_mode || this.current_popup !== '' || this.current_panel !== '') {
       return;
     }
     const canon = this._canonical_tap(tap_id);
@@ -2590,6 +2731,9 @@ export class UiRoot extends CanvasLayer {
    *  the budget alone, the pay is collected at once with a toast; held back by
    *  something on screen, it is retried (OFFLINE_POLL_S). */
   _check_pending_offline() {
+    if (this.visit_mode) {
+      return;
+    }
     if (Game.pending_offline <= 0.0) {
       this._offline_waiting = false;
       return;
@@ -3015,6 +3159,10 @@ export class UiRoot extends CanvasLayer {
    *  the band when it opens) and nothing covers the screen, MenuPop's AAJ KA
    *  SPECIAL card over the counter for 4 s. Not a launch pop-up (no budget). */
   _check_special() {
+    if (this.visit_mode) {
+      this._special_wait = false;
+      return;
+    }
     const sp = this._special_due();
     if (sp === '') {
       this._special_wait = false;
@@ -3052,7 +3200,7 @@ export class UiRoot extends CanvasLayer {
   // ================================================================ core and feel: world note tags
   /** The note tags show in free play while nothing is open. */
   _note_tags_allowed() {
-    return Game.is_tutorial_done() && this.current_panel === '' && this.current_popup === '';
+    return !this.visit_mode && Game.is_tutorial_done() && this.current_panel === '' && this.current_popup === '';
   }
 
   /** The special announced this session ("" = none). */

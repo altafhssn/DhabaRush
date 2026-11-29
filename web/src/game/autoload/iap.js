@@ -1,4 +1,4 @@
-// Port of scripts/autoload/iap.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/autoload/iap.gd @ 4d42830 + friend visits step 2 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 //
 // In-app purchase facade (autoload "Iap"). The game only uses this API:
 //   buy(product_id, cb)            cb(ok: bool) runs exactly once
@@ -304,7 +304,40 @@ export class IapAutoload extends Node {
   }
 
   // ================================================================ store events
+  /** Store updates that arrived during a visit (see _on_purchase_update). */
+  _held_updates = [];
+  _held_hooked = false;
+
+  _game_visiting() {
+    const g = this.get_node_or_null('/root/Game');
+    return g != null && g.has_method('visiting') && bool(g.call('visiting'));
+  }
+
+  _on_visit_changed(on) {
+    if (on || this._held_updates.is_empty()) {
+      return;
+    }
+    const held = this._held_updates;
+    this._held_updates = [];
+    for (const p of held) {
+      this._on_purchase_update(p);
+    }
+  }
+
   _on_purchase_update(p) {
+    // Visit mode (docs/visits step 2): Game holds a friend's dhaba. A delivery
+    // now (a pending payment completing, a restore on resume) would be granted
+    // into that state and lost on the way home, with the store already told it
+    // was delivered. It waits until the player's own dhaba is back.
+    if (this._game_visiting()) {
+      this._held_updates.append(ddup(p, true));
+      if (!this._held_hooked) {
+        this._held_hooked = true;
+        this.get_node('/root/Game').connect('visit_changed', this.cb('_on_visit_changed'));
+      }
+      print(fmt('[iap] held back during a visit: %s', str(dget(p, 'store_id', ''))));
+      return;
+    }
     const sid = str(dget(p, 'store_id', ''));
     const id = str(dget(this._game_ids, sid, ''));
     const state = str(dget(p, 'state', ''));

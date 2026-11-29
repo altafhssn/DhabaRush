@@ -461,6 +461,99 @@ function check_cam(name, got, want) {
   check('gltf.shared_palette_material', GltfModels._materials.size <= 4, true);
 }
 
+// ---------------------------------------------------------------- friend visits step 3: helping taps in the world
+// The real galla_node.js, station_node.js, waiter.js and sim.js (run_3d_test.sh
+// copies web/src/game beside the runtime). No autoload is booted and no scene is
+// built: the objects are made with `new` and their state set by hand, so this
+// covers help_ready() / help_now() and Sim.help() / help_targets() only. What a
+// help does next (_complete() on the next frame, the waiter's faster walk in
+// _process, the reset in go_home() / _after_serve()) needs Game and a scene and
+// is NOT run here. Not compared with Godot numbers: the rules are checked directly.
+{
+  const { GallaNode } = await import('../src/game/v3/world/galla_node.js');
+  const { StationNode, Slot } = await import('../src/game/v3/world/station_node.js');
+  const { Waiter } = await import('../src/game/v3/world/waiter.js');
+  const { Sim } = await import('../src/game/v3/world/sim.js');
+  const T = (name, cond) => check('help.' + name, !!cond, true);
+
+  // -- the cash counter
+  const g = new GallaNode();
+  T('galla.const', GallaNode.HELP_MIN_LEFT === 0.4);
+  T('galla.idle_not_ready', !g.help_ready() && !g.help_now());
+  g._phase = GallaNode.P.RUN;
+  g._duration = 2.0;
+  g._elapsed = 0.5;
+  T('galla.no_client_not_ready', !g.help_ready());
+  g.client = new Node3D();
+  T('galla.ready', g.help_ready());
+  g._elapsed = 1.7;
+  T('galla.under_min_left_not_ready', !g.help_ready() && !g.help_now() && g._elapsed === 1.7);
+  g._elapsed = 0.5;
+  g._phase = GallaNode.P.DELAY;
+  T('galla.delay_not_ready', !g.help_ready());
+  g._phase = GallaNode.P.RUN;
+  T('galla.help_now', g.help_now() === true && g._elapsed === g._duration && g._phase === GallaNode.P.RUN);
+  T('galla.once', !g.help_ready() && g.help_now() === false);
+
+  // -- a food counter: the dish with the longest wait left
+  const st = new StationNode();
+  const slot = (phase, duration, elapsed, ticket = {}) => { const s = new Slot(); s.phase = phase; s.duration = duration; s.elapsed = elapsed; s.ticket = ticket; return s; };
+  T('station.const', StationNode.HELP_MIN_LEFT === 0.4);
+  T('station.no_slots_not_ready', !st.help_ready() && !st.help_now());
+  const a = slot(StationNode.P.RUN, 3.0, 2.0), b = slot(StationNode.P.RUN, 6.0, 1.0), c = slot(StationNode.P.DELAY, 9.0, 0.0),
+    d = slot(StationNode.P.RUN, 9.0, 0.0, null), e = slot(StationNode.P.RUN, 2.0, 1.7);
+  st.slots = [a, b, c, d, e];
+  T('station.ready', st.help_ready() && st._help_slot() === b);
+  T('station.help_now_longest', st.help_now() === true && b.elapsed === 6.0 && a.elapsed === 2.0 && c.elapsed === 0.0 && d.elapsed === 0.0);
+  T('station.next_longest', st._help_slot() === a && st.help_now() === true && a.elapsed === 3.0);
+  T('station.rest_not_ready', !st.help_ready() && st.help_now() === false && e.elapsed === 1.7 && d.elapsed === 0.0);
+
+  // -- a waiter: once per trip, on the way to the pass or to a table
+  const w = new Waiter();
+  T('waiter.const', Waiter.HELP_BOOST === 3.0 && w.help_boost === 1.0);
+  const by_state = {};
+  for (const k of Object.keys(Waiter.W)) { w.state = Waiter.W[k]; by_state[k] = w.help_ready(); }
+  T('waiter.ready_states', Object.keys(by_state).filter(k => by_state[k]).sort().join() === 'TO_PASS,TO_TABLE');
+  w.state = Waiter.W.IDLE;
+  T('waiter.idle_refused', w.help_now() === false && w.help_boost === 1.0);
+  w.state = Waiter.W.TO_PASS;
+  T('waiter.help_now', w.help_now() === true && w.help_boost === 3.0);
+  w.state = Waiter.W.TO_TABLE;
+  T('waiter.once_per_trip', !w.help_ready() && w.help_now() === false && w.help_boost === 3.0);
+  w.help_boost = 1.0;
+  T('waiter.ready_again_after_reset', w.help_ready());
+
+  // -- Sim.help() and Sim.help_targets() over those objects (_station_order() asks
+  // Game, which is not booted here: it is replaced by the list of ids)
+  const sim = new Sim();
+  const g0 = new GallaNode(), g1 = new GallaNode();
+  g0.index = 0; g1.index = 1;
+  g1._phase = GallaNode.P.RUN; g1._duration = 2.0; g1._elapsed = 0.0; g1.client = new Node3D();
+  const s_chai = new StationNode(), s_tan = new StationNode();
+  s_chai.id = 'chai'; s_tan.id = 'tandoor';
+  const ts = slot(StationNode.P.RUN, 4.0, 0.0);
+  s_tan.slots = [ts];
+  const w0 = new Waiter(), w1 = new Waiter();
+  w0.index = 0; w1.index = 1;
+  w1.state = Waiter.W.TO_TABLE;
+  sim.gallas = [g0, g1];
+  sim.stations = { chai: s_chai, tandoor: s_tan };
+  sim.waiters = [w0, w1];
+  sim._station_order = () => ['chai', 'tandoor', 'lassi'];
+  const tg = sim.help_targets();
+  T('sim.targets', tg.length === 3 && tg.map(t => t.kind + ':' + t.id).join() === 'pay:1,cook:tandoor,carry:1');
+  const gf = g1.focus_point(), sf = s_tan.focus_point(), wh = w1.head_position();
+  check('help.sim.target_pos', v3(tg[0].pos).concat(v3(tg[1].pos), v3(tg[2].pos)),
+    [gf.x, gf.y + 0.5, gf.z, sf.x, sf.y + 0.5, sf.z, wh.x, wh.y + 0.25, wh.z], 1e-9);
+  T('sim.help_unknown', sim.help('sweep', 0) === false && sim.help('pay', 99) === false && sim.help('cook', 'kadai') === false
+    && sim.help('carry', -1) === false);
+  T('sim.help_not_ready', sim.help('pay', 0) === false && sim.help('cook', 'chai') === false && sim.help('carry', 0) === false);
+  T('sim.help_pay', sim.help('pay', 1) === true && g1._elapsed === 2.0 && sim.help('pay', 1) === false);
+  T('sim.help_cook', sim.help('cook', 'tandoor') === true && ts.elapsed === 4.0 && sim.help('cook', 'tandoor') === false);
+  T('sim.help_carry', sim.help('carry', 1) === true && w1.help_boost === 3.0 && sim.help('carry', 1) === false);
+  T('sim.no_targets_left', sim.help_targets().length === 0);
+}
+
 const summary = Object.entries(groups).map(([g, [n, f]]) => `${g} ${n - f}/${n}`).join(', ');
 log(`3d_test: ${checks - fails}/${checks} match Godot${fails ? `, ${fails} FAILED` : ''}\n  ${summary}`);
 if (__warn.length) log('warnings: ' + __warn.slice(0, 5).join(' | '));

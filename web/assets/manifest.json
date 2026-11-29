@@ -1,9 +1,9 @@
 {
  "format": 1,
- "version": "4d42830-e5c2522351",
+ "version": "df58165-00887e4e02",
  "base": "urls are relative to web/ (the page's folder)",
- "total_bytes": 12827975,
- "boot_bytes": 9737728,
+ "total_bytes": 12829486,
+ "boot_bytes": 9739239,
  "count": 183,
  "shared": {
   "palette": "assets/textures/palette.png",
@@ -217,7 +217,7 @@
    "bytes": 91252,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3833"
+   "from": "v3/world/sim.gd:3915"
   },
   "res://assets/models/family_table.glb": {
    "url": "assets/models/family_table.glb",
@@ -321,7 +321,7 @@
    "bytes": 43320,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3821"
+   "from": "v3/world/sim.gd:3903"
   },
   "res://assets/models/growth_sand.glb": {
    "url": "assets/models/growth_sand.glb",
@@ -665,7 +665,7 @@
    "bytes": 8320,
    "boot": true,
    "palette": true,
-   "from": "v3/world/station_node.gd:879"
+   "from": "v3/world/station_node.gd:908"
   },
   "res://assets/models/prop_chaas_jug.glb": {
    "url": "assets/models/prop_chaas_jug.glb",
@@ -857,7 +857,7 @@
    "bytes": 1625004,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3827"
+   "from": "v3/world/sim.gd:3909"
   },
   "res://assets/models/tandoor_lock.glb": {
    "url": "assets/models/tandoor_lock.glb",
@@ -865,7 +865,7 @@
    "bytes": 55728,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3909"
+   "from": "v3/world/sim.gd:3991"
   },
   "res://assets/models/tandoor_station.glb": {
    "url": "assets/models/tandoor_station.glb",
@@ -1116,13 +1116,13 @@
   },
   "res://config/monetization.cfg": {
    "url": "assets/data/config/monetization.cfg",
-   "bytes": 5243,
+   "bytes": 5619,
    "type": "text",
    "boot": true
   },
   "res://data/economy_v3.json": {
    "url": "assets/data/data/economy_v3.json",
-   "bytes": 67061,
+   "bytes": 68196,
    "type": "json",
    "boot": true
   },

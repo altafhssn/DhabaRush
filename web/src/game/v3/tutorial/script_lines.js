@@ -1,4 +1,4 @@
-// Port of scripts/v3/tutorial/script_lines.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/tutorial/script_lines.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import { RefCounted, fmt, str, ddup, dget, dhas, dkeys, is_dict } from '../../../gd/index.js';
 import { UiKit } from '../ui/ui_kit.js';
 
@@ -274,6 +274,10 @@ const LINES = {
   "tea_stall": {"text": "A tea stall? Bhaiya, we'll show him.", "pose": "cheer", "chip": true},
   // ---- Story ending (26 Nov): after Simran's dinner invitation was read (chip)
   "invite_read": {"text": "Dinner at their house, Bhaiya! Wear the good shirt.", "pose": "cheer", "chip": true},
+  // Friend visits (docs/visits): before the first friend guest of a day.
+  "friend_guest": {"text": "A friend sent someone over, Bhaiya. Look after them!", "pose": "cheer", "chip": true},
+  // Step 3: the friends who came also helped (helping taps).
+  "friend_helped": {"text": "A friend came by and lent a hand, Bhaiya! They sent someone over too.", "pose": "cheer", "chip": true},
   // ---- Story (4 Nov): the father's three visits (FatherVisits): Rani's arrival
   //      line as his Ambassador drives in (a chip: the box would hide the car),
   //      and her read once he has gone (dialogue)

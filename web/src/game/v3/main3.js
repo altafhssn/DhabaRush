@@ -1,4 +1,4 @@
-// Port of scripts/v3/main3.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/main3.gd @ 4d42830 + friend visits step 2 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Node3D, Node, Vector2, Vector3, Color, Control, BaseButton, Area3D, CollisionShape3D, GObject,
   Label3D, Environment, WorldEnvironment, DirectionalLight3D, GeometryInstance3D, StandardMaterial3D,
@@ -495,6 +495,12 @@ export class Main3 extends Node3D {
     if (Game.has_signal('promoted') && !Game.is_connected('promoted', this.cb('_on_promoted'))) {
       Game.connect('promoted', this.cb('_on_promoted'));
     }
+    // Friend visits step 2: Game swapped the dhaba (a friend's in, or the
+    // player's own back); the scene reloads exactly as for a promotion.
+    if (Game.has_signal('visit_changed') && !Game.is_connected('visit_changed', this.cb('_on_visit_changed'))) {
+      Game.connect('visit_changed', this.cb('_on_visit_changed'));
+    }
+    const visiting = Game.has_method('visiting') && bool(Game.call('visiting'));
     this._build_environment();
 
     // Modules: Refs first, then into the tree (Sim builds the world in _ready).
@@ -513,9 +519,15 @@ export class Main3 extends Node3D {
     this.dialogue = new DialogueBox();
     this.dialogue.name = 'DialogueBox';
     Refs.dialogue = this.dialogue;
-    this.director = new Director();
-    this.director.name = 'Director';
-    Refs.director = this.director;
+    // A friend's dhaba has no tutorial, no notes from Rani and no father's
+    // visits: those nodes are not made (Refs.director is cleared, it still
+    // pointed at the old scene's).
+    Refs.director = null;
+    if (!visiting) {
+      this.director = new Director();
+      this.director.name = 'Director';
+      Refs.director = this.director;
+    }
 
     this.add_child(this.sim);
     this.add_child(this.camera_rig);
@@ -528,14 +540,18 @@ export class Main3 extends Node3D {
     this.add_child(this.ui);
     Refs.hud = this.ui.hud;
     this.add_child(this.dialogue);
-    this.add_child(this.director);
-    this.munshi_notes = new MunshiNotes();
-    this.munshi_notes.name = 'MunshiNotes';
-    this.add_child(this.munshi_notes);
-    // Story (4 Nov): Simran's father's visits.
-    const visits = new FatherVisits();
-    visits.name = 'FatherVisits';
-    this.add_child(visits);
+    if (visiting) {
+      this.world_input.taps_enabled = false;   // pan and zoom stay; nothing opens
+    } else {
+      this.add_child(this.director);
+      this.munshi_notes = new MunshiNotes();
+      this.munshi_notes.name = 'MunshiNotes';
+      this.add_child(this.munshi_notes);
+      // Story (4 Nov): Simran's father's visits.
+      const visits = new FatherVisits();
+      visits.name = 'FatherVisits';
+      this.add_child(visits);
+    }
     const signs = this._sign_lines();
     this._sign_hi = str(signs[0]);
     this._sign_en = str(signs[1]);
@@ -649,7 +665,7 @@ export class Main3 extends Node3D {
       if (this._stats_every > 0.0) {
         this._print_summary();
       }
-      print(fmt('[main3] quit at game time %.2f (tutorial step: %s)', this._game_t, this.director.current_step()));
+      print(fmt('[main3] quit at game time %.2f (tutorial step: %s)', this._game_t, this._dir_step()));
       Game.save_game();
       // web: SceneTree.quit() stops the frame loop (engine.js) instead of ending a process.
       this.get_tree().quit();
@@ -933,6 +949,16 @@ export class Main3 extends Node3D {
    *  saved (W1-CORE's _promote_reset). The old scene must not run another frame
    *  on the reset state, so it stops here and the whole scene reloads: the Sim,
    *  the world and the UI rebuild from Game's state, as for a loaded save. */
+  /** The tutorial step for debug prints ("-" in a friend's dhaba: no Director). */
+  _dir_step() {
+    return this.director != null && is_instance_valid(this.director) ? this.director.current_step() : '-';
+  }
+
+  /** Friend visits step 2: same reload as a promotion. */
+  _on_visit_changed(on) {
+    this._on_promoted(on ? 'visit_in' : 'visit_out', 0);
+  }
+
   _on_promoted(kind, count) {
     if (this._reloading) {
       return;
@@ -1527,7 +1553,7 @@ export class Main3 extends Node3D {
       this.sim.seats_in_use(), this.sim.seats_total(), this.sim.seats_waiting(), Game.lost_session, this.sim.parking_usage(),
       chai != null ? chai.queue_length() : -1, chai != null ? chai.pass_used() : -1,
       gl, ws, Game.served_total, float(dget(Game.stats(), 'avg_food_wait', -1.0)),
-      this.get_tree().get_node_count(), timers, this.director.current_step(), this._stats_core_feel(cap)));
+      this.get_tree().get_node_count(), timers, this._dir_step(), this._stats_core_feel(cap)));
     const vp = this.get_viewport();
     print(fmt('[stats]    draw calls: canvas %d, 3d %d | fps %.0f',
       vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
@@ -1810,7 +1836,10 @@ export class Main3 extends Node3D {
   }
 
   _auto_tick(delta) {
-    const step = this.director.current_step();
+    if (this.director == null || !is_instance_valid(this.director)) {
+      return;   // a friend's dhaba has no Director: nothing for the autopilot to do
+    }
+    const step = this._dir_step();
     if (step !== this._auto_log_step) {
       this._auto_log_step = step;
       print(fmt('[auto] %.2f step -> %s (cash %.2f)', this._game_t, step, Game.cash));
@@ -2072,7 +2101,7 @@ export class Main3 extends Node3D {
       return;
     }
     if (this._auto_fallback()) {
-      this._auto_warn(fmt('step %s: real taps at the hand did not advance; calling handlers', this.director.current_step()));
+      this._auto_warn(fmt('step %s: real taps at the hand did not advance; calling handlers', this._dir_step()));
       if (target instanceof Control) {
         this._handler_for_control(target, p);
       } else if (this.ui.ad_bubble != null && this.ui.ad_bubble.is_showing()) {

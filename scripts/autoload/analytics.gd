@@ -140,7 +140,21 @@ func _ready() -> void:
 		_run_card_flow.call_deferred()
 
 
+## Visit mode (docs/visits step 2): while the game shows a FRIEND's dhaba,
+## design events are dropped, so that dhaba is never reported as the
+## player's. Game.visit_begin() / visit_end() switch it. Ad and business
+## events are not muted (none can start during a visit; a purchase delivered
+## then is held back by Iap).
+var _muted: bool = false
+
+
+func set_muted(on: bool) -> void:
+	_muted = on
+
+
 func event(name: String, params: Dictionary = {}) -> void:
+	if _muted:
+		return
 	if verbose:
 		print("[analytics] ", name, " ", params)
 	_route(["event", name, params.duplicate()])

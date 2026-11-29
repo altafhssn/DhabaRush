@@ -1,6 +1,7 @@
 // Entry point: boot the runtime, preload the assets, start Main3.
 import { EngineHost } from './gd/engine.js';
-import { create_autoloads } from './game/autoload.js';
+import { create_autoloads, Game } from './game/autoload.js';
+import { VisitsPlatform } from './game/v3/core/visits_platform.js';
 import { Main3 } from './game/v3/main3.js';
 import './game/registry.js';
 
@@ -31,6 +32,12 @@ try {
     m.name = 'Main3';
     return m;
   }, () => create_autoloads(host.root));
+  // Friend visits (docs/visits): a friend's link that opened this page carries
+  // the dhaba code in the address (?d=<code> or #d=<code>). The module keeps
+  // it until the UI can show the card (UiRoot._poll_visit_card); a bad or
+  // missing code is nothing, and so is the whole call while the feature is off.
+  const visit_link = VisitsPlatform.page_link();
+  if (visit_link !== '' && Game) Game.visit_set_pending_link(visit_link);
   // Keep the splash up until the game has drawn its first frames (Godot does the same).
   requestAnimationFrame(() => requestAnimationFrame(() => { $('loading').hidden = true; }));
 } catch (err) {

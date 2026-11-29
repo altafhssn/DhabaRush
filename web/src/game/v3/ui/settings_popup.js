@@ -1,4 +1,4 @@
-// Port of scripts/v3/ui/settings_popup.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/settings_popup.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Control, Node, Panel, Button, LinkButton, Vector2, Color, OS, OK, DisplayServer, ProjectSettings, CONNECT_ONE_SHOT,
   HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, str, float, bool, fmt, mini, minf, dget, callable,
@@ -10,6 +10,7 @@ import { UiButton } from './ui_button.js';
 import { SdkNotice } from './sdk_notice.js';
 import { GfxQuality } from '../core/gfx_quality.js';
 import { Funnel } from '../core/funnel.js';
+import { VisitsPlatform } from '../core/visits_platform.js';
 
 // Settings popup (reuses the v0.2 toggles: music, sound, vibration) plus
 // Remove Ads (Iap "remove_ads") and the version line.
@@ -59,6 +60,7 @@ const GAP = 22.0;
 const SKIP_H = 72.0;
 const SDK_BTN = new Vector2(440, 64);
 const SDK_GAP = 16.0;
+const SHARE_NOTE_H = 52.0;
 const LINK_H = 44.0;
 const PID_H = 40.0;
 const VER_H = 40.0;
@@ -71,6 +73,7 @@ export class SettingsPopup extends Control {
   static get GfxQuality() { return GfxQuality; }
   /** Soft launch analytics: once-per-install funnel events. */
   static get Funnel() { return Funnel; }
+  static get VisitsPlatform() { return VisitsPlatform; }
   static DESIGN = DESIGN;
   static ROW_Y = ROW_Y;
   static ROW_STEP = ROW_STEP;
@@ -80,6 +83,7 @@ export class SettingsPopup extends Control {
   static SKIP_H = SKIP_H;
   static SDK_BTN = SDK_BTN;
   static SDK_GAP = SDK_GAP;
+  static SHARE_NOTE_H = SHARE_NOTE_H;
   static LINK_H = LINK_H;
   static PID_H = PID_H;
   static VER_H = VER_H;
@@ -104,6 +108,11 @@ export class SettingsPopup extends Control {
   _skip_seq = 0;
   _privacy_btn = null;
   _restore_btn = null;
+  /** Friend visits (docs/visits): SHOW MY DHABA and the line saying what is sent. */
+  _share_btn = null;
+  _share_note = null;
+  /** Step 3: NEIGHBOURS, the dhabas visited before (shown once there is one). */
+  _neighbours_btn = null;
   _policy_link = null;
   _ver = null;
   /** ANALYTICS row (hidden when the Analytics autoload has no consent API). */
@@ -115,7 +124,8 @@ export class SettingsPopup extends Control {
 
   constructor() {
     super();
-    this.add_signals('close_pressed');
+    // (.gd: signal neighbours_pressed() is declared with the step 3 button below)
+    this.add_signals('close_pressed', 'neighbours_pressed');
     this.mouse_filter = Control.MOUSE_FILTER_IGNORE;
     this.visible = false;
   }
@@ -249,6 +259,25 @@ export class SettingsPopup extends Control {
     this._skip.tapped.connect(this.cb('_on_skip'));
     this._skip.visible = false;
     this._body.add_child(this._skip);
+    // Friend visits: shown once the feature is on and the shack stands.
+    this._share_btn = new UiButton('SHOW MY DHABA', UiKit.SAFFRON, SDK_BTN);
+    this._share_btn.name = 'ShowMyDhabaButton';
+    this._share_btn.set_font_sizes(24);
+    this._share_btn.press_sound = 'tap';
+    this._share_btn.tapped.connect(this.cb('_on_share'));
+    this._share_btn.visible = false;
+    this._body.add_child(this._share_btn);
+    this._share_note = UiKit.para(this._body, "Sends a link with a random code and your dhaba's numbers. Nothing about you.",
+      new Vector2(40, 0), DESIGN.x - 80.0, 18, UiKit.INK_SOFT, 2);
+    this._share_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
+    this._share_note.visible = false;
+    this._neighbours_btn = new UiButton('NEIGHBOURS', UiKit.TEAL, SDK_BTN);
+    this._neighbours_btn.name = 'NeighboursButton';
+    this._neighbours_btn.set_font_sizes(24);
+    this._neighbours_btn.press_sound = 'tap';
+    this._neighbours_btn.tapped.connect(this.cb('_on_neighbours'));
+    this._neighbours_btn.visible = false;
+    this._body.add_child(this._neighbours_btn);
     // Launch integration: consent and store buttons (shown when they apply).
     this._privacy_btn = new UiButton('PRIVACY OPTIONS', UiKit.TEAL, SDK_BTN);
     this._privacy_btn.name = 'PrivacyOptionsButton';
@@ -328,6 +357,16 @@ export class SettingsPopup extends Control {
     if (this._skip.visible) {
       this._skip.position = new Vector2(x, y);
       y += SKIP_H + GAP;
+    }
+    if (this._share_btn.visible) {
+      this._share_btn.position = new Vector2(x, y);
+      y += SDK_BTN.y + 6.0;
+      this._share_note.position = new Vector2(40, y);
+      y += SHARE_NOTE_H + GAP;
+    }
+    if (this._neighbours_btn.visible) {
+      this._neighbours_btn.position = new Vector2(x, y);
+      y += SDK_BTN.y + GAP;
     }
     for (const b of [this._privacy_btn, this._restore_btn]) {
       if (b.visible) {
@@ -427,6 +466,9 @@ export class SettingsPopup extends Control {
       }
       this._remove_ads.set_cost(price, false);
     }
+    this._share_btn.visible = bool(dget(Game.visits_state(), 'can_share', false));
+    this._share_note.visible = this._share_btn.visible;
+    this._neighbours_btn.visible = Game.visits_enabled() && Game.is_tutorial_done() && !Game.visit_neighbours().is_empty();
     this._privacy_btn.visible = bool(this._acall('Ads', 'privacy_options_required', false));
     this._restore_btn.visible = bool(this._acall('Iap', 'restore_button_needed', false));
     this._restore_btn.set_caption(this._restoring ? 'RESTORING…' : 'RESTORE PURCHASES');
@@ -560,6 +602,28 @@ export class SettingsPopup extends Control {
       SdkNotice.toast(SdkNotice.privacy_failed_text());
     }
     this._refresh();
+  }
+
+  /** Step 3: the neighbours list (UiRoot closes Settings and opens it). */
+  _on_neighbours() {
+    this._neighbours_btn.juice();
+    this.neighbours_pressed.emit();
+  }
+
+  /** Friend visits: makes the link (and the dhaba's code on first use) and
+   *  hands it to the player.
+   *  (web: VisitsPlatform.share opens the browser's share sheet where there
+   *  is one and returns "shared": no toast, the sheet is the answer. If the
+   *  browser then refuses the sheet, the invitation is copied and the same
+   *  toast shows.) */
+  _on_share() {
+    this._share_btn.juice();
+    const how = VisitsPlatform.share(Game.visit_share_link(), () => {
+      SdkNotice.toast('Link copied. Send it to a friend!');
+    });
+    if (how === 'copied') {
+      SdkNotice.toast('Link copied. Send it to a friend!');
+    }
   }
 
   /** RESTORE PURCHASES (App Store): re-reads the store's owned purchases; a

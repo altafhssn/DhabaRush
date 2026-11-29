@@ -1,20 +1,20 @@
 # Web asset sizes
 
-Written by `tools/web/pack_assets.py` (manifest version `4d42830-e5c2522351`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
+Written by `tools/web/pack_assets.py` (manifest version `df58165-00887e4e02`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
 
 | folder | files | raw bytes | gzip bytes |
 |---|---:|---:|---:|
-| (root) | 2 | 49,949 | 8,387 |
+| (root) | 2 | 49,949 | 8,386 |
 | audio | 43 | 2,701,389 | 2,527,904 |
-| data | 7 | 163,905 | 46,813 |
+| data | 7 | 165,416 | 47,407 |
 | fonts | 2 | 687,584 | 256,732 |
 | models | 127 | 8,731,348 | 3,202,149 |
 | textures | 8 | 548,133 | 541,233 |
-| **web/assets total** | **189** | **12,882,308** | **6,583,218** |
+| **web/assets total** | **189** | **12,883,819** | **6,583,811** |
 
-Boot set (`"boot": true`, needed before the first frame): 9,737,728 B raw. The MP3 copies (1,177,943 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
+Boot set (`"boot": true`, needed before the first frame): 9,739,239 B raw. The MP3 copies (1,177,943 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
 
-Download (gzip): boot set 3,656,192 B; everything with the Ogg beds 5,411,375 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 6,183,491 B (a browser without Vorbis).
+Download (gzip): boot set 3,656,786 B; everything with the Ogg beds 5,411,969 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 6,184,085 B (a browser without Vorbis).
 
 ## 10 biggest files
 
@@ -35,12 +35,12 @@ Download (gzip): boot set 3,656,192 B; everything with the Ogg beds 5,411,375 B 
 
 | part | raw bytes | gzip bytes |
 |---|---:|---:|
-| web/assets (this packer) | 12,882,308 | 6,583,218 |
+| web/assets (this packer) | 12,883,819 | 6,583,811 |
 | web/lib (three.js 0.187 + addons, measured) | 984,788 | 233,243 |
 | ported game code (estimate) | 1,500,000 | ~375,000 |
-| **web build** | **15,367,096** | |
+| **web build** | **15,368,607** | |
 | budget | 20,000,000 | |
-| **headroom** | **4,632,904** (23.2 %) | |
+| **headroom** | **4,631,393** (23.2 %) | |
 
 ## Notes
 

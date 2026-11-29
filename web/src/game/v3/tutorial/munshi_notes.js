@@ -1,4 +1,4 @@
-// Port of scripts/v3/tutorial/munshi_notes.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/tutorial/munshi_notes.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Control, GObject, Vector2, Vector3, print, fmt, str, bool, float, dget, dhas, dvalues, is_dict,
   is_instance_valid, maxf,
@@ -1010,6 +1010,16 @@ export class MunshiNotes extends Node {
     // Story ending (26 Nov): Rani's answer once Simran's dinner invitation was read.
     if (!Game.note_seen("invite_read") && Game.phone_has("invite") && Game.phone_unread() === 0) {
       return this._chip_note("invite_read", "invite_read");
+    }
+    // Friend visits: once a local day, when a friend guest is owed.
+    if (Game.friend_guests_waiting() > 0 && Game.take_friend_announce()) {
+      // Step 3: "friend_helped" when the friends made helping taps.
+      const fid = Game.take_friend_announce_id();
+      this._calm = 0.0;
+      this._show_chip(fid, MunshiNotes.chip_secs(fid));
+      print(fmt("[munshi] chip %s at %.1f", fid, Refs.clock));
+      Analytics.event("munshi_react", { "id": fid });
+      return true;
     }
     if (!Game.note_seen("reno_tease")) {
       if (Game.renovations() > 0 || bool(dget(Game.renovation_state(), "unlocked", false))) {

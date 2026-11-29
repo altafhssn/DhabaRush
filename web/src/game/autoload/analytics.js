@@ -1,4 +1,4 @@
-// Port of scripts/autoload/analytics.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/autoload/analytics.gd @ 4d42830 + friend visits step 2 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
 //
 // Analytics facade (autoload "Analytics", loaded first). The game only uses
 //   Analytics.event(name, params)
@@ -187,7 +187,21 @@ export class AnalyticsAutoload extends Node {
     }
   }
 
+  /** Visit mode (docs/visits step 2): while the game shows a FRIEND's dhaba,
+   *  design events are dropped, so that dhaba is never reported as the
+   *  player's. Game.visit_begin() / visit_end() switch it. Ad and business
+   *  events are not muted (none can start during a visit; a purchase delivered
+   *  then is held back by Iap). */
+  _muted = false;
+
+  set_muted(on) {
+    this._muted = on;
+  }
+
   event(name, params = {}) {
+    if (this._muted) {
+      return;
+    }
     if (this.verbose) {
       print('[analytics] ', name, ' ', params);
     }

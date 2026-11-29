@@ -41,6 +41,7 @@ signal close_pressed
 const GfxQuality := preload("res://scripts/v3/core/gfx_quality.gd")
 ## Soft launch analytics: once-per-install funnel events.
 const Funnel := preload("res://scripts/v3/core/funnel.gd")
+const VisitsPlatform := preload("res://scripts/v3/core/visits_platform.gd")
 const DESIGN := Vector2(600, 902)
 const ROW_Y := [110.0, 192.0, 274.0, 356.0, 438.0]
 ## GRAPHICS sits one row (82 px) under LANGUAGE.
@@ -53,6 +54,7 @@ const GAP := 22.0
 const SKIP_H := 72.0
 const SDK_BTN := Vector2(440, 64)
 const SDK_GAP := 16.0
+const SHARE_NOTE_H := 52.0
 const LINK_H := 44.0
 const PID_H := 40.0
 const VER_H := 40.0
@@ -78,6 +80,12 @@ var _skip_armed: bool = false
 var _skip_seq: int = 0
 var _privacy_btn: UiButton
 var _restore_btn: UiButton
+## Friend visits (docs/visits): SHOW MY DHABA and the line saying what is sent.
+var _share_btn: UiButton
+var _share_note: Label
+## Step 3: NEIGHBOURS, the dhabas visited before (shown once there is one).
+var _neighbours_btn: UiButton
+signal neighbours_pressed()
 var _policy_link: LinkButton
 var _ver: Label
 ## ANALYTICS row (hidden when the Analytics autoload has no consent API).
@@ -215,6 +223,25 @@ func _build() -> void:
 	_skip.tapped.connect(_on_skip)
 	_skip.visible = false
 	_body.add_child(_skip)
+	# Friend visits: shown once the feature is on and the shack stands.
+	_share_btn = UiButton.new("SHOW MY DHABA", UiKit.SAFFRON, SDK_BTN)
+	_share_btn.name = "ShowMyDhabaButton"
+	_share_btn.set_font_sizes(24)
+	_share_btn.press_sound = "tap"
+	_share_btn.tapped.connect(_on_share)
+	_share_btn.visible = false
+	_body.add_child(_share_btn)
+	_share_note = UiKit.para(_body, "Sends a link with a random code and your dhaba's numbers. Nothing about you.",
+			Vector2(40, 0), DESIGN.x - 80.0, 18, UiKit.INK_SOFT, 2)
+	_share_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_share_note.visible = false
+	_neighbours_btn = UiButton.new("NEIGHBOURS", UiKit.TEAL, SDK_BTN)
+	_neighbours_btn.name = "NeighboursButton"
+	_neighbours_btn.set_font_sizes(24)
+	_neighbours_btn.press_sound = "tap"
+	_neighbours_btn.tapped.connect(_on_neighbours)
+	_neighbours_btn.visible = false
+	_body.add_child(_neighbours_btn)
 	# Launch integration: consent and store buttons (shown when they apply).
 	_privacy_btn = UiButton.new("PRIVACY OPTIONS", UiKit.TEAL, SDK_BTN)
 	_privacy_btn.name = "PrivacyOptionsButton"
@@ -291,6 +318,14 @@ func _stack() -> void:
 	if _skip.visible:
 		_skip.position = Vector2(x, y)
 		y += SKIP_H + GAP
+	if _share_btn.visible:
+		_share_btn.position = Vector2(x, y)
+		y += SDK_BTN.y + 6.0
+		_share_note.position = Vector2(40, y)
+		y += SHARE_NOTE_H + GAP
+	if _neighbours_btn.visible:
+		_neighbours_btn.position = Vector2(x, y)
+		y += SDK_BTN.y + GAP
 	for b: UiButton in [_privacy_btn, _restore_btn]:
 		if b.visible:
 			b.position = Vector2(x, y)
@@ -378,6 +413,9 @@ func _refresh() -> void:
 		if iap != null and iap.has_method("price_label"):
 			price = str(iap.call("price_label", "remove_ads"))
 		_remove_ads.set_cost(price, false)
+	_share_btn.visible = bool(Game.visits_state().get("can_share", false))
+	_share_note.visible = _share_btn.visible
+	_neighbours_btn.visible = Game.visits_enabled() and Game.is_tutorial_done() and not Game.visit_neighbours().is_empty()
 	_privacy_btn.visible = bool(_acall("Ads", "privacy_options_required", false))
 	_restore_btn.visible = bool(_acall("Iap", "restore_button_needed", false))
 	_restore_btn.set_caption("RESTORING…" if _restoring else "RESTORE PURCHASES")
@@ -496,6 +534,21 @@ func _on_privacy_done(ok: bool) -> void:
 	if not ok:
 		SdkNotice.toast(SdkNotice.privacy_failed_text())
 	_refresh()
+
+
+## Step 3: the neighbours list (UiRoot closes Settings and opens it).
+func _on_neighbours() -> void:
+	_neighbours_btn.juice()
+	neighbours_pressed.emit()
+
+
+## Friend visits: makes the link (and the dhaba's code on first use) and
+## hands it to the player.
+func _on_share() -> void:
+	_share_btn.juice()
+	var how: String = VisitsPlatform.share(Game.visit_share_link())
+	if how == "copied":
+		SdkNotice.toast("Link copied. Send it to a friend!")
 
 
 ## RESTORE PURCHASES (App Store): re-reads the store's owned purchases; a
