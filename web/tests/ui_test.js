@@ -60,6 +60,20 @@ export async function run_ui_tests(env) {
   root._set_window_size(720, 1280);
   const frames = (n = 3) => { for (let i = 0; i < n; i++) tree.iteration(1 / 60); };
 
+  // ---------------------------------------------------------------- a window with no size
+  // A tab that loads hidden reports 0 x 0: the viewport must keep its last
+  // size, not turn into NaN (which every anchored Control would then keep).
+  {
+    const v2 = new Viewport();
+    v2._set_window_size(0, 0);
+    check('viewport.zero_window.before_any_size', [v2.get_visible_rect().size.x, v2.get_visible_rect().size.y], [720, 1280], 0);
+    v2._set_window_size(864, 1536);
+    v2._set_window_size(0, 1536);
+    v2._set_window_size(864, 0);
+    v2._set_window_size(NaN, NaN);
+    check('viewport.zero_window.keeps_last', [v2.get_visible_rect().size.x, v2.get_visible_rect().size.y], [720, 1280], 0);
+  }
+
   // ---------------------------------------------------------------- font metrics
   for (const k of Object.keys(ref.font_metrics)) {
     for (const [s, asc, desc, h] of ref.font_metrics[k]) {

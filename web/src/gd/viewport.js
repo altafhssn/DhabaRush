@@ -60,6 +60,12 @@ export class Viewport extends Node {
   }
   /** Engine: window resized (device pixels). */
   _set_window_size(w, h) {
+    // A window with no size yet (a tab or pane that loads hidden reports
+    // 0 x 0) would give scale 0 and a visible size of 0 / 0 = NaN. Every
+    // Control anchored to the viewport then keeps NaN offsets for good and
+    // the whole UI is drawn nowhere (29 Nov 2026: the preview pane). Keep
+    // the last good size until a real one arrives.
+    if (!(w > 0) || !(h > 0)) return;
     const scale = Math.min(w / BASE_W, h / BASE_H);
     const vis = new Vector2(w / scale, h / scale);
     const changed = !this._visible.eq(vis) || !this._win.eq(new Vector2(w, h));

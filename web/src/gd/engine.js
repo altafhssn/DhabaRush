@@ -83,6 +83,8 @@ export class EngineHost {
   // ---------------------------------------------------------------- sizing
   _resize(force = false) {
     const vw = window.innerWidth, vh = window.innerHeight;
+    // Hidden at load (0 x 0): wait for a real size (see Viewport._set_window_size).
+    if (!(vw > 0) || !(vh > 0)) return;
     let w = vw, h = vh;
     if (w / h > MAX_ASPECT) w = Math.round(h * COLUMN_ASPECT);
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
