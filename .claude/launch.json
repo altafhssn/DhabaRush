@@ -6,6 +6,12 @@
       "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
       "runtimeArgs": ["/Users/almeer/Documents/HighwayDhaba/tools/web/serve.py", "8700"],
       "port": 8700
+    },
+    {
+      "name": "visits-test-server",
+      "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "runtimeArgs": ["/Users/almeer/Documents/HighwayDhaba/tools/visits/local_server.py", "8710"],
+      "port": 8710
     }
   ]
 }

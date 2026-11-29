@@ -1501,7 +1501,7 @@ function check_cfg(name, cf, want) {
     const again = () => { card._sig = ''; frames(15); };     // the card redraws on a change of state, code or tip
     vm.open_link(OTHER[0]);
     frames(15);
-    ok('card: ready shows VISIT', deq(look(), ['Family Dhaba · NH 44', 'Walk in, look around and say namaste for a tip.', ROWS, true, 'VISIT', true, 'CLOSE'], 0), show(look()));
+    ok('card: ready shows VISIT', deq(look(), ['Family Dhaba · NH 44', 'Walk in, look around and lend a hand for tips.', ROWS, true, 'VISIT', true, 'CLOSE'], 0), show(look()));
     ugame.block = 'tutorial';
     again();
     ok('card: no VISIT while Game says a visit cannot start', look()[3] === false && look()[5] === false && look()[4] === 'VISIT', show(look()));
@@ -1526,7 +1526,7 @@ function check_cfg(name, cf, want) {
       && near(ugame.cash, 50), show(look()));
     vm.open_link(OTHER[0]);
     frames(15);
-    ok('card: already visited, still visitable', deq(look(), ['Family Dhaba · NH 44', 'You have said namaste here today. You can still look around.', ROWS, true, 'VISIT', true, 'CLOSE'], 0), show(look()));
+    ok('card: already visited, still visitable', deq(look(), ['Family Dhaba · NH 44', 'You have visited this dhaba today. You can still look around.', ROWS, true, 'VISIT', true, 'CLOSE'], 0), show(look()));
     srv.add_dhaba('hhhhhhhhhhhhhhhh', { v: 1, stage: 1, loc: 'nh48', dishes: 3, low: 5, rate: 20.0 });
     vm.open_link('hhhhhhhhhhhhhhhh');
     frames(15);
@@ -1637,8 +1637,9 @@ function check_cfg(name, cf, want) {
       const face = (i) => hud.hands[i].btn._face_color ?? hud.hands[i].btn.face ?? null;
       sim.targets = [{ kind: 'dance', id: 0, pos: V3(300, 600) }, { kind: 'pay', id: 0, pos: V3(NaN, 600) }];
       frames(1);
-      ok('hud: an unknown kind gets no hand; a target off the camera and a missing one hide their hands', deq(hands(), [null, null, null], 0)
-        && deq(hud.hands.map(h => h.kind), ['', '', ''], 0), show(hands()));
+      ok('hud: an unknown kind gets no hand; a target behind the camera keeps its hand, in the middle', deq(hands(), ['BILL', null, null], 0)
+        && deq(hud.hands.map(h => h.kind), ['pay', '', ''], 0)
+        && deq([hud.hands[0].btn.position.x, hud.hands[0].btn.position.y], [360 - 46, (top + bottom) * 0.5 - 92], 1e-9), show([hands(), hud.hands[0].btn.position, top, bottom]));
       // Each kind keeps its own button: with "pay" gone, "cook" stays on hand 1.
       sim.targets = [{ kind: 'cook', id: 'chai', pos: V3(300, 600) }];
       frames(1);

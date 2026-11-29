@@ -5,10 +5,10 @@ extends Control
 ## UiRoot hides its HUD, tags, panels and popups and shows this on the visit
 ## layer:
 ##  - a banner on top: "VISITING" and the dhaba ("Family Dhaba · NH 44");
-##  - HELPING HANDS (step 3): up to three round hand buttons that float over
-##    the world where help is possible right now (Sim.help_targets(): a
-##    payment at the cash counter, a dish being cooked, a waiter on a trip).
-##    A tap does the help (Sim.help()) and pays the visitor's tip for it
+##  - HELPING HANDS (step 3): three steady hand buttons, BILL, COOK and
+##    CARRY, floating over the cash counter, a counter and a waiter
+##    (Sim.help_targets()). A tap does the help now, or on the very next
+##    payment, dish or trip (Sim.help()), and pays the visitor's tip for it
 ##    (Game.visit_help_tap()); "+₹" floats up from the hand. They show only
 ##    while taps are left;
 ##  - at the bottom: one status line, the taps left ("Helping taps 3 of 5")
@@ -111,7 +111,10 @@ func _refresh() -> void:
 	_count.text = "Helping taps  %d of %d" % [int(hs.get("left", 0)), mx]
 
 
-## The hand buttons follow what can be helped right now.
+## The three hand buttons, one per kind of help, shown while taps are left.
+## Each floats on what it helps (Sim.help_targets(): the thing that is ready
+## now, else that kind's steady home), kept on screen between the banner and
+## the foot, and pushed apart when two would overlap.
 func _place_hands() -> void:
 	var sim: Variant = Refs.sim
 	var left: int = int(Game.visit_help_state().get("left", 0))
@@ -122,31 +125,43 @@ func _place_hands() -> void:
 	var s: float = minf(1.0, vp.x / DESIGN_W)
 	var top: float = _banner.position.y + _banner.size.y * s
 	var bottom: float = _foot.position.y
+	var half: float = HAND * s * 0.5
+	var placed: Array = []          # centres of the hands placed so far
 	for i in hands.size():
 		var h: Dictionary = hands[i]
 		var btn: UiButton = h["btn"]
-		var shown: bool = false
 		var t: Dictionary = {}
 		for tv in targets:
 			if i < KIND_ORDER.size() and str((tv as Dictionary).get("kind", "")) == str(KIND_ORDER[i]):
 				t = tv
 				break
+		var shown: bool = false
 		if not t.is_empty():
 			var sp: Vector2 = Fx.screen_point(t["pos"])
-			if sp.is_finite():
-				var half: float = HAND * s * 0.5
-				# Kept on screen, between the banner and the foot.
-				sp.x = clampf(sp.x, half + 6.0, vp.x - half - 6.0)
-				sp.y = clampf(sp.y - half, top + half + 6.0, bottom - half - 6.0)
-				btn.scale = Vector2(s, s)
-				btn.position = sp - Vector2(half, half)
-				var kind: String = str(t["kind"])
-				if str(h["kind"]) != kind:
-					btn.set_caption(str(KIND_TEXT.get(kind, "HELP")))
-					btn.set_face(KIND_COLOR.get(kind, UiKit.SAFFRON))
-				h["kind"] = kind
-				h["id"] = t["id"]
-				shown = true
+			if not sp.is_finite():
+				sp = Vector2(vp.x * 0.5, (top + bottom) * 0.5)   # behind the camera: the middle
+			var c := Vector2(clampf(sp.x, half + 6.0, vp.x - half - 6.0), clampf(sp.y - half, top + half + 6.0, bottom - half - 6.0))
+			# Two hands never overlap: the later one moves down (or up, at the foot).
+			for guard in 4:
+				var moved := false
+				for pv in placed:
+					var o: Vector2 = pv
+					if absf(c.x - o.x) < half * 2.0 + 6.0 and absf(c.y - o.y) < half * 2.0 + 6.0:
+						var down: float = o.y + half * 2.0 + 8.0
+						c.y = down if down <= bottom - half - 6.0 else o.y - half * 2.0 - 8.0
+						moved = true
+				if not moved:
+					break
+			placed.append(c)
+			btn.scale = Vector2(s, s)
+			btn.position = c - Vector2(half, half)
+			var kind: String = str(t["kind"])
+			if str(h["kind"]) != kind:
+				btn.set_caption(str(KIND_TEXT.get(kind, "HELP")))
+				btn.set_face(KIND_COLOR.get(kind, UiKit.SAFFRON))
+			h["kind"] = kind
+			h["id"] = t["id"]
+			shown = true
 		btn.visible = shown
 		if not shown:
 			h["kind"] = ""
@@ -162,7 +177,7 @@ func _on_hand(i: int) -> void:
 	if int(Game.visit_help_state().get("left", 0)) <= 0:
 		return
 	if not bool((sim as Object).call("help", str(h["kind"]), h["id"])):
-		return   # no longer possible (it finished by itself): the tap is not used up
+		return   # a kind this Sim does not know: the tap is not used up
 	var btn: UiButton = h["btn"]
 	btn.juice()
 	var tip: float = Game.visit_help_tap()

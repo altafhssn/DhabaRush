@@ -12,8 +12,18 @@ Status: **design for the owner to approve. Nothing is built.**
 | 2 | Walking into a friend's dhaba, Namaste inside, the way home | Built and tested in the game (headless). See "Step 2 as built" below |
 | 3 | Helping taps, the neighbours list | Built and tested in the game (headless). See "Step 3 as built" below |
 
-Nothing has been seen on a screen yet: every check is headless. The helps
-and the hand buttons in particular need a look and a feel check on a phone.
+**Seen on a screen, 29 Nov, in the web version** (preview pane, local test
+server): the card, walking in, the three hands and a tap, going home with
+the "Back home!" line, and the server hearing of the visit. That look found
+and fixed three things: the web UI losing its layout when the page loads
+hidden, the card's button covering its last row, and hands vanishing before
+they could be tapped. **The Godot game itself has still not been seen on a
+screen**, and nothing has been tried on a phone.
+
+To try it in the preview: start `visits-test-server` and `dhaba-web` from
+`.claude/launch.json`, add a dhaba to the test server (see
+`tools/visits/local_server.py`), and open
+`http://localhost:8700/?debug=1&args=--skip-tutorial,--visits-server=http://127.0.0.1:8710&d=<code>`.
 
 ## The goal
 
@@ -327,10 +337,13 @@ within three dhabas a day) gives five helping taps.
   | COOK | The dish a cook is on is done now |
   | CARRY | A waiter on a trip walks three times as fast until that trip ends |
 
-- **Hands, not world taps.** Up to three round hand buttons float over the
-  world where help is possible right now, and follow it. A tap does the
-  help, pays the tip and floats "+₹" up from the hand. A tap that arrives
-  too late (the thing finished by itself) is not used up.
+- **Hands, not world taps.** Three steady round hand buttons, BILL, COOK
+  and CARRY, float over the cash counter, a counter and a waiter. A tap
+  helps now if a payment, dish or trip is in progress, and otherwise goes
+  to the very next one. It pays the tip and floats "+₹" up from the hand.
+  (Changed on 29 Nov after the first look on a screen: hands that showed
+  only while something could be helped were gone before a finger reached
+  them.)
 - **Tips:** 0.2 minutes of the visitor's own takings per tap (at least
   ₹100), so 1 minute for all five. Each tip is written into the visitor's
   own save the moment it is earned.
@@ -372,7 +385,7 @@ browser.
 count comes back with the total of taps. Nothing else is stored.
 
 **Tests:** `tools/visits/tests/` — rules 80 checks, the real scene with
-visit mode and helping taps 77, the card, button and neighbours list 21,
+visit mode and helping taps 80, the card, button and neighbours list 21,
 friend guests over HTTP 21; `tools/visits/api_check.py` 21 server rules.
 
 ## Build size

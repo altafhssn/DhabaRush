@@ -545,13 +545,22 @@ function check_cam(name, got, want) {
   const gf = g1.focus_point(), sf = s_tan.focus_point(), wh = w1.head_position();
   check('help.sim.target_pos', v3(tg[0].pos).concat(v3(tg[1].pos), v3(tg[2].pos)),
     [gf.x, gf.y + 0.5, gf.z, sf.x, sf.y + 0.5, sf.z, wh.x, wh.y + 0.25, wh.z], 1e-9);
-  T('sim.help_unknown', sim.help('sweep', 0) === false && sim.help('pay', 99) === false && sim.help('cook', 'kadai') === false
-    && sim.help('carry', -1) === false);
-  T('sim.help_not_ready', sim.help('pay', 0) === false && sim.help('cook', 'chai') === false && sim.help('carry', 0) === false);
-  T('sim.help_pay', sim.help('pay', 1) === true && g1._elapsed === 2.0 && sim.help('pay', 1) === false);
-  T('sim.help_cook', sim.help('cook', 'tandoor') === true && ts.elapsed === 4.0 && sim.help('cook', 'tandoor') === false);
-  T('sim.help_carry', sim.help('carry', 1) === true && w1.help_boost === 3.0 && sim.help('carry', 1) === false);
-  T('sim.no_targets_left', sim.help_targets().length === 0);
+  T('sim.targets_ready', tg.every(t => t.ready === true));
+  T('sim.help_unknown', sim.help('sweep', 0) === false && sim.help_waiting('sweep') === 0);
+  // A help goes to the first thing of its kind that is ready, now.
+  T('sim.help_pay', sim.help('pay') === true && g1._elapsed === 2.0 && sim.help_waiting('pay') === 0);
+  T('sim.help_cook', sim.help('cook') === true && ts.elapsed === 4.0 && sim.help_waiting('cook') === 0);
+  T('sim.help_carry', sim.help('carry') === true && w1.help_boost === 3.0 && sim.help_waiting('carry') === 0);
+  // With nothing ready the hands keep a steady home (the first of each kind)
+  // and a tap waits for the next payment / dish / trip.
+  const tg2 = sim.help_targets();
+  T('sim.targets_home', tg2.length === 3 && tg2.map(t => t.kind + ':' + t.id + ':' + t.ready).join() === 'pay:0:false,cook:chai:false,carry:0:false');
+  T('sim.help_waits', sim.help('pay') === true && sim.help('pay') === true && sim.help_waiting('pay') === 2);
+  sim._tick_help();
+  T('sim.help_still_waits', sim.help_waiting('pay') === 2);
+  g0._phase = g1._phase; g0.client = g1.client; g0._duration = 2.0; g0._elapsed = 0.0;
+  sim._tick_help();
+  T('sim.help_goes_to_the_next', g0._elapsed === 2.0 && sim.help_waiting('pay') === 1);
 }
 
 const summary = Object.entries(groups).map(([g, [n, f]]) => `${g} ${n - f}/${n}`).join(', ');

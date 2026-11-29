@@ -200,7 +200,7 @@ func _run() -> void:
 	while t < 60.0 and did.size() < 3:
 		for tg in sim.call("help_targets"):
 			var kind: String = str(tg["kind"])
-			if did.has(kind):
+			if did.has(kind) or not bool(tg.get("ready", false)):
 				continue
 			if kind == "pay":
 				var g: Node = sim.call("get_galla", int(tg["id"]))
@@ -222,7 +222,29 @@ func _run() -> void:
 		await create_timer(0.25).timeout
 		t += 0.25
 	ok("all three kinds of help came up within a minute", did.size() == 3, str(did.keys()))
-	ok("a help the Sim cannot do is refused", not bool(sim.call("help", "sweep", 0)) and not bool(sim.call("help", "pay", 99)))
+	ok("a kind of help the Sim does not know is refused", not bool(sim.call("help", "sweep", 0)))
+	ok("there is always one hand per kind, each with a place", (sim.call("help_targets") as Array).size() == 3)
+	# A tap with nothing to help this frame waits for the next payment.
+	var gw: Node = sim.call("get_galla", 0)
+	var tw := 0.0
+	while tw < 20.0 and bool(gw.call("help_ready")):
+		await process_frame
+		tw += 0.016
+	var sales_w: int = 0
+	for gi in int(game.galla_count()):
+		sales_w += int(sim.call("get_galla", gi).get("sales"))
+	var was_ready := false
+	for gi in int(game.galla_count()):
+		was_ready = was_ready or bool(sim.call("get_galla", gi).call("help_ready"))
+	if not was_ready:
+		ok("a tap with no payment in progress is taken and waits", bool(sim.call("help", "pay")) and int(sim.call("help_waiting", "pay")) == 1)
+		tw = 0.0
+		while tw < 40.0 and int(sim.call("help_waiting", "pay")) > 0:
+			await create_timer(0.1).timeout
+			tw += 0.1
+		ok("it goes to the next payment", int(sim.call("help_waiting", "pay")) == 0, "waited %.1f s" % tw)
+	else:
+		print("note: a payment was always in progress; the waiting help was not exercised")
 	# The five taps through the HUD's hand buttons.
 	var taps := 0
 	t = 0.0

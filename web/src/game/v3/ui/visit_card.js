@@ -22,7 +22,7 @@ import { Fmt } from '../core/fmt.js';
 // Step 2 replaces this card with the walk-in visit.
 // Captions are English only (Hindi is frozen; they join the Hindi backlog).
 
-const DESIGN = new Vector2(560, 640);
+const DESIGN = new Vector2(560, 720);
 const BTN = new Vector2(300, 88);
 const DIM_ALPHA = 0.5;
 const POLL_S = 0.2;
@@ -33,9 +33,9 @@ const STAGE_NAMES = ['Chai cart', 'Shack', 'Dhaba'];
 const VISITABLE = ['ready', 'already', 'limit', 'done'];
 const STATUS = {
   'loading': 'Finding the dhaba…',
-  'ready': 'Walk in, look around and say namaste for a tip.',
+  'ready': 'Walk in, look around and lend a hand for tips.',
   'done': 'Namaste! Your friend will know you came by.',
-  'already': 'You have said namaste here today. You can still look around.',
+  'already': 'You have visited this dhaba today. You can still look around.',
   'limit': 'You have visited %d dhabas today. You can still look around.',
   'own': 'This is your own dhaba. Send the link to a friend.',
   'offline': 'No internet. Try again in a bit.',

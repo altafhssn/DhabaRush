@@ -355,6 +355,9 @@ const ITEM_FALLBACK_COLORS = {
  *    "baraat") below min_room. Guests are on top of the arrival account and
  *    every one who pays counts once (Game.event_guest_served()).
  */
+// Friend visits step 3: the kinds of help a visiting friend can give.
+const HELP_KINDS = ['pay', 'cook', 'carry'];
+
 export class Sim extends Node3D {
   // signal traveller_spawned(t: Traveller)
   // (compat; travellers no longer walk to stations)
@@ -1609,6 +1612,7 @@ export class Sim extends Node3D {
     this._tick_buses(delta);
     this._tick_fans(delta);
     this._tick_friends(delta);
+    this._tick_help();
     if (this.hold_spawns) {
       // The failsafe only covers a missing / finished Director: a player who
       // idles on an early tutorial line keeps the dhaba to the first traveller.
@@ -2587,53 +2591,130 @@ export class Sim extends Node3D {
     }
   }
 
-  /** Friend visits step 3 (docs/visits): what a visiting friend can help with
-   *  right now: [{kind, id, pos}], at most one of each kind (the one that
-   *  gains the most). kind "pay" = a payment being taken (id = the cash
-   *  counter's index), "cook" = a dish being cooked (id = the counter's id),
-   *  "carry" = a waiter on a trip (id = his index). pos = where the hand
-   *  marker floats (world). */
+  /** Friend visits step 3 (docs/visits): the three helps a visiting friend can
+   *  give, one entry per kind, always: [{kind, id, pos, ready}].
+   *  kind "pay" = a payment at a cash counter (id = its index), "cook" = a dish
+   *  at a counter (id = the counter's id), "carry" = a waiter's trip (id = his
+   *  index). ready = it can be helped this very frame; pos = where the hand
+   *  marker floats (world): on the thing that is ready, else on the first cash
+   *  counter / built counter / waiter, so the hand has a steady home.
+   *  (29 Nov, first look on a screen: hands that showed only while something
+   *  was ready were gone before a finger could reach them.) */
   help_targets() {
     const out = [];
+    let pay = null;
     for (const g of this.gallas) {
-      if (g != null && is_instance_valid(g) && g.help_ready()) {
-        out.append({ kind: 'pay', id: g.index, pos: g.focus_point().add(new Vector3(0.0, 0.5, 0.0)) });
+      if (g == null || !is_instance_valid(g)) {
+        continue;
+      }
+      if (pay == null || g.help_ready()) {
+        pay = { kind: 'pay', id: g.index, pos: g.focus_point().add(new Vector3(0.0, 0.5, 0.0)), ready: g.help_ready() };
+      }
+      if (g.help_ready()) {
         break;
       }
     }
+    if (pay != null) {
+      out.append(pay);
+    }
+    let cook = null;
     for (const sid of this._station_order()) {
       const st = this.get_station(sid);
-      if (st != null && st.help_ready()) {
-        out.append({ kind: 'cook', id: sid, pos: st.focus_point().add(new Vector3(0.0, 0.5, 0.0)) });
+      if (st == null) {
+        continue;
+      }
+      if (cook == null || st.help_ready()) {
+        cook = { kind: 'cook', id: sid, pos: st.focus_point().add(new Vector3(0.0, 0.5, 0.0)), ready: st.help_ready() };
+      }
+      if (st.help_ready()) {
         break;
       }
     }
+    if (cook != null) {
+      out.append(cook);
+    }
+    let carry = null;
     for (const w of this.waiters) {
-      if (w != null && is_instance_valid(w) && w.help_ready()) {
-        out.append({ kind: 'carry', id: w.index, pos: w.head_position().add(new Vector3(0.0, 0.25, 0.0)) });
+      if (w == null || !is_instance_valid(w)) {
+        continue;
+      }
+      if (carry == null || w.help_ready()) {
+        carry = { kind: 'carry', id: w.index, pos: w.head_position().add(new Vector3(0.0, 0.25, 0.0)), ready: w.help_ready() };
+      }
+      if (w.help_ready()) {
         break;
       }
+    }
+    if (carry != null) {
+      out.append(carry);
     }
     return out;
   }
 
-  /** The helping tap itself. True when it did something. */
-  help(kind, id) {
+  /** The helping tap itself: the first payment / dish / waiter trip of `kind`
+   *  that can be helped is helped now; when there is none this frame, the help
+   *  waits (_help_wait) and goes to the next one (_tick_help). True for a kind
+   *  this Sim knows (the tap is always used), false otherwise. */
+  help(kind, _id = null) {
+    if (!HELP_KINDS.includes(kind)) {
+      return false;
+    }
+    if (!this._help_do(kind)) {
+      this._help_wait[kind] = int(this._help_wait[kind] ?? 0) + 1;
+    }
+    return true;
+  }
+
+  // Helps waiting for something to help (kind -> count).
+  _help_wait = {};
+
+  help_waiting(kind) {
+    return int(this._help_wait[kind] ?? 0);
+  }
+
+  _help_do(kind) {
     switch (kind) {
-      case 'pay': {
-        const g = this.get_galla(int(id));
-        return g != null && g.help_now();
-      }
-      case 'cook': {
-        const st = this.get_station(str(id));
-        return st != null && st.help_now();
-      }
-      case 'carry': {
-        const w = this.get_waiter(int(id));
-        return w != null && w.help_now();
-      }
+      case 'pay':
+        for (const g of this.gallas) {
+          if (g != null && is_instance_valid(g) && g.help_now()) {
+            return true;
+          }
+        }
+        break;
+      case 'cook':
+        for (const sid of this._station_order()) {
+          const st = this.get_station(sid);
+          if (st != null && st.help_now()) {
+            return true;
+          }
+        }
+        break;
+      case 'carry':
+        for (const w of this.waiters) {
+          if (w != null && is_instance_valid(w) && w.help_now()) {
+            return true;
+          }
+        }
+        break;
     }
     return false;
+  }
+
+  _tick_help() {
+    for (const kind of HELP_KINDS) {
+      let n = int(this._help_wait[kind] ?? 0);
+      if (n <= 0) {
+        continue;
+      }
+      while (n > 0 && this._help_do(kind)) {
+        n -= 1;
+      }
+      if (n > 0) {
+        this._help_wait[kind] = n;
+      } else {
+        delete this._help_wait[kind];
+      }
+    }
   }
 
   /** Friend visits (docs/visits): a friend guest is owed for every visit a

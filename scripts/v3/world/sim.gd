@@ -1347,6 +1347,7 @@ func _process(delta: float) -> void:
 	_tick_buses(delta)
 	_tick_fans(delta)
 	_tick_friends(delta)
+	_tick_help()
 	if hold_spawns:
 		# The failsafe only covers a missing / finished Director: a player who
 		# idles on an early tutorial line keeps the dhaba to the first traveller.
@@ -2177,43 +2178,103 @@ func _tick_fans(delta: float) -> void:
 		print("[sim] fan %s arrives for %s" % [m, dish])
 
 
-## Friend visits step 3 (docs/visits): what a visiting friend can help with
-## right now: [{kind, id, pos}], at most one of each kind (the first cash
-## counter, counter and waiter that can be helped). kind "pay" = a payment being taken (id = the cash
-## counter's index), "cook" = a dish being cooked (id = the counter's id),
-## "carry" = a waiter on a trip (id = his index). pos = where the hand
-## marker floats (world).
+## Friend visits step 3 (docs/visits): the three helps a visiting friend can
+## give, one entry per kind, always: [{kind, id, pos, ready}].
+## kind "pay" = a payment at a cash counter (id = its index), "cook" = a dish
+## at a counter (id = the counter's id), "carry" = a waiter's trip (id = his
+## index). ready = it can be helped this very frame; pos = where the hand
+## marker floats (world): on the thing that is ready, else on the first cash
+## counter / built counter / waiter, so the hand has a steady home.
+## (29 Nov, first look on a screen: hands that showed only while something
+## was ready were gone before a finger could reach them.)
+const HELP_KINDS := ["pay", "cook", "carry"]
+
+
 func help_targets() -> Array:
 	var out: Array = []
+	var pay: Dictionary = {}
 	for g: GallaNode in gallas:
-		if g != null and is_instance_valid(g) and g.help_ready():
-			out.append({"kind": "pay", "id": g.index, "pos": g.focus_point() + Vector3(0.0, 0.5, 0.0)})
+		if g == null or not is_instance_valid(g):
+			continue
+		if pay.is_empty() or g.help_ready():
+			pay = {"kind": "pay", "id": g.index, "pos": g.focus_point() + Vector3(0.0, 0.5, 0.0), "ready": g.help_ready()}
+		if g.help_ready():
 			break
+	if not pay.is_empty():
+		out.append(pay)
+	var cook: Dictionary = {}
 	for sid: String in _station_order():
 		var st: StationNode = get_station(sid)
-		if st != null and st.help_ready():
-			out.append({"kind": "cook", "id": sid, "pos": st.focus_point() + Vector3(0.0, 0.5, 0.0)})
+		if st == null:
+			continue
+		if cook.is_empty() or st.help_ready():
+			cook = {"kind": "cook", "id": sid, "pos": st.focus_point() + Vector3(0.0, 0.5, 0.0), "ready": st.help_ready()}
+		if st.help_ready():
 			break
+	if not cook.is_empty():
+		out.append(cook)
+	var carry: Dictionary = {}
 	for w: Waiter in waiters:
-		if w != null and is_instance_valid(w) and w.help_ready():
-			out.append({"kind": "carry", "id": w.index, "pos": w.head_position() + Vector3(0.0, 0.25, 0.0)})
+		if w == null or not is_instance_valid(w):
+			continue
+		if carry.is_empty() or w.help_ready():
+			carry = {"kind": "carry", "id": w.index, "pos": w.head_position() + Vector3(0.0, 0.25, 0.0), "ready": w.help_ready()}
+		if w.help_ready():
 			break
+	if not carry.is_empty():
+		out.append(carry)
 	return out
 
 
-## The helping tap itself. True when it did something.
-func help(kind: String, id: Variant) -> bool:
+## The helping tap itself: the first payment / dish / waiter trip of `kind`
+## that can be helped is helped now; when there is none this frame, the help
+## waits (_help_wait) and goes to the next one (_tick_help). True for a kind
+## this Sim knows (the tap is always used), false otherwise.
+func help(kind: String, _id: Variant = null) -> bool:
+	if not HELP_KINDS.has(kind):
+		return false
+	if not _help_do(kind):
+		_help_wait[kind] = int(_help_wait.get(kind, 0)) + 1
+	return true
+
+
+## Helps waiting for something to help (kind -> count).
+var _help_wait: Dictionary = {}
+
+
+func help_waiting(kind: String) -> int:
+	return int(_help_wait.get(kind, 0))
+
+
+func _help_do(kind: String) -> bool:
 	match kind:
 		"pay":
-			var g: GallaNode = get_galla(int(id))
-			return g != null and g.help_now()
+			for g: GallaNode in gallas:
+				if g != null and is_instance_valid(g) and g.help_now():
+					return true
 		"cook":
-			var st: StationNode = get_station(str(id))
-			return st != null and st.help_now()
+			for sid: String in _station_order():
+				var st: StationNode = get_station(sid)
+				if st != null and st.help_now():
+					return true
 		"carry":
-			var w: Waiter = get_waiter(int(id))
-			return w != null and w.help_now()
+			for w: Waiter in waiters:
+				if w != null and is_instance_valid(w) and w.help_now():
+					return true
 	return false
+
+
+func _tick_help() -> void:
+	if _help_wait.is_empty():
+		return
+	for kind: String in HELP_KINDS:
+		var n: int = int(_help_wait.get(kind, 0))
+		while n > 0 and _help_do(kind):
+			n -= 1
+		if n > 0:
+			_help_wait[kind] = n
+		else:
+			_help_wait.erase(kind)
 
 
 ## Friend visits (docs/visits): a friend guest is owed for every visit a

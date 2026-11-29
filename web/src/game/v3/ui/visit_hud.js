@@ -153,10 +153,11 @@ export class VisitHud extends Control {
     const s = minf(1.0, vp.x / DESIGN_W);
     const top = this._banner.position.y + this._banner.size.y * s;
     const bottom = this._foot.position.y;
+    const half = HAND * s * 0.5;
+    const placed = [];          // centres of the hands placed so far
     for (let i = 0; i < this.hands.size(); i++) {
       const h = this.hands[i];
       const btn = h['btn'];
-      let shown = false;
       // Hand i is always the hand of KIND_ORDER[i], so a button never turns
       // into another kind of help (and jumps) between two frames under a finger.
       let t = null;
@@ -166,24 +167,38 @@ export class VisitHud extends Control {
           break;
         }
       }
+      let shown = false;
       if (t != null) {
-        const sp = Fx.screen_point(t['pos']);
-        if (sp.is_finite()) {
-          const half = HAND * s * 0.5;
-          // Kept on screen, between the banner and the foot.
-          sp.x = clampf(sp.x, half + 6.0, vp.x - half - 6.0);
-          sp.y = clampf(sp.y - half, top + half + 6.0, bottom - half - 6.0);
-          btn.scale = new Vector2(s, s);
-          btn.position = sp.sub(new Vector2(half, half));
-          const kind = str(t['kind']);
-          if (str(h['kind']) !== kind) {
-            btn.set_caption(str(dget(KIND_TEXT, kind, 'HELP')));
-            btn.set_face(dget(KIND_COLOR, kind, UiKit.SAFFRON));
-          }
-          h['kind'] = kind;
-          h['id'] = t['id'];
-          shown = true;
+        let sp = Fx.screen_point(t['pos']);
+        if (!sp.is_finite()) {
+          sp = new Vector2(vp.x * 0.5, (top + bottom) * 0.5);   // behind the camera: the middle
         }
+        const c = new Vector2(clampf(sp.x, half + 6.0, vp.x - half - 6.0), clampf(sp.y - half, top + half + 6.0, bottom - half - 6.0));
+        // Two hands never overlap: the later one moves down (or up, at the foot).
+        for (let guard = 0; guard < 4; guard++) {
+          let moved = false;
+          for (const o of placed) {
+            if (Math.abs(c.x - o.x) < half * 2.0 + 6.0 && Math.abs(c.y - o.y) < half * 2.0 + 6.0) {
+              const down = o.y + half * 2.0 + 8.0;
+              c.y = down <= bottom - half - 6.0 ? down : o.y - half * 2.0 - 8.0;
+              moved = true;
+            }
+          }
+          if (!moved) {
+            break;
+          }
+        }
+        placed.push(c);
+        btn.scale = new Vector2(s, s);
+        btn.position = c.sub(new Vector2(half, half));
+        const kind = str(t['kind']);
+        if (str(h['kind']) !== kind) {
+          btn.set_caption(str(dget(KIND_TEXT, kind, 'HELP')));
+          btn.set_face(dget(KIND_COLOR, kind, UiKit.SAFFRON));
+        }
+        h['kind'] = kind;
+        h['id'] = t['id'];
+        shown = true;
       }
       btn.visible = shown;
       if (!shown) {
