@@ -1155,15 +1155,15 @@
           0.6,
           0.8
         ],
-        "sun_energy": 0.25,
+        "sun_energy": 0.32,
         "sun_pitch": -55.0,
         "sun_yaw": -40.0,
         "amb": [
-          0.3,
-          0.32,
-          0.5
+          0.4,
+          0.43,
+          0.62
         ],
-        "amb_energy": 0.3,
+        "amb_energy": 0.42,
         "bg": [
           0.07,
           0.08,
@@ -1180,15 +1180,15 @@
           0.6,
           0.8
         ],
-        "sun_energy": 0.25,
+        "sun_energy": 0.32,
         "sun_pitch": -55.0,
         "sun_yaw": -40.0,
         "amb": [
-          0.3,
-          0.32,
-          0.5
+          0.4,
+          0.43,
+          0.62
         ],
-        "amb_energy": 0.3,
+        "amb_energy": 0.42,
         "bg": [
           0.07,
           0.08,
@@ -1210,7 +1210,7 @@
       "fairy_boost_night": 4.5,
       "fairy_low_day": 0.9,
       "fairy_low_night": 0.8,
-      "glow_gain": 1.0,
+      "glow_gain": 0.55,
       "headlight_beam_m": 4.5,
       "glows": [
         {

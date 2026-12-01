@@ -1,9 +1,9 @@
 {
  "format": 1,
- "version": "df58165-00887e4e02",
+ "version": "7c04ed5-a604963186",
  "base": "urls are relative to web/ (the page's folder)",
- "total_bytes": 12829486,
- "boot_bytes": 9739239,
+ "total_bytes": 12829491,
+ "boot_bytes": 9739244,
  "count": 183,
  "shared": {
   "palette": "assets/textures/palette.png",
@@ -217,7 +217,7 @@
    "bytes": 91252,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3915"
+   "from": "v3/world/sim.gd:3976"
   },
   "res://assets/models/family_table.glb": {
    "url": "assets/models/family_table.glb",
@@ -321,7 +321,7 @@
    "bytes": 43320,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3903"
+   "from": "v3/world/sim.gd:3964"
   },
   "res://assets/models/growth_sand.glb": {
    "url": "assets/models/growth_sand.glb",
@@ -857,7 +857,7 @@
    "bytes": 1625004,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3909"
+   "from": "v3/world/sim.gd:3970"
   },
   "res://assets/models/tandoor_lock.glb": {
    "url": "assets/models/tandoor_lock.glb",
@@ -865,7 +865,7 @@
    "bytes": 55728,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3991"
+   "from": "v3/world/sim.gd:4052"
   },
   "res://assets/models/tandoor_station.glb": {
    "url": "assets/models/tandoor_station.glb",
@@ -1122,7 +1122,7 @@
   },
   "res://data/economy_v3.json": {
    "url": "assets/data/data/economy_v3.json",
-   "bytes": 68196,
+   "bytes": 68201,
    "type": "json",
    "boot": true
   },
