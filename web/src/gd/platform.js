@@ -55,6 +55,17 @@ function query() {
   return _query;
 }
 const qget = (k) => { const v = query().get(k); return v ? v[v.length - 1] : null; };
+/** Audit 4 Dec 2026 (A3, A4): ?debug= and ?args= are developer switches (free
+ *  purchases, --fresh wipes the save, ...). They work only on a local test
+ *  address (localhost, 127.0.0.1, [::1], *.localhost) or with no page address
+ *  at all (the headless tests). On the public page a player who adds them gets
+ *  the normal game. */
+function dev_host() {
+  const loc = G.location;
+  if (!loc || typeof loc.hostname !== 'string') return true;
+  const h = loc.hostname.toLowerCase();
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1' || h.endsWith('.localhost');
+}
 const qflag = (k) => { const v = qget(k); return v === null ? null : !(v === '0' || v === 'false' || v === 'no' || v === 'off'); };
 
 // ------------------------------------------------------------------ storage (localStorage with a memory fallback)
@@ -286,7 +297,7 @@ class _OS extends GObject {
   is_sandboxed() { return true; }
   is_stdout_verbose() { return false; }
   is_debug_build() {
-    if (this._debug === null) this._debug = qflag('debug') === true;
+    if (this._debug === null) this._debug = qflag('debug') === true && dev_host();
     return this._debug;
   }
   /** Feature tags (Godot's web export set plus the platform / form factor). */
@@ -318,7 +329,7 @@ class _OS extends GObject {
   /** ?args=--fresh,--skip-tutorial (or ?args=--fresh --money=500). A new array each call. */
   get_cmdline_user_args() {
     if (this._args === null) {
-      const raw = query().get('args') || [];
+      const raw = dev_host() ? query().get('args') || [] : [];
       this._args = raw.flatMap(split_cmdline);
     }
     return this._args.slice();

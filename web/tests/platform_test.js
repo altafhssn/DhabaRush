@@ -442,6 +442,19 @@ function check_cfg(name, cf, want) {
     [true, true, false, true, false, true, false, false], 0);
   OS._set_query('?args=--speed=4');
   check('os_release', [OS.is_debug_build(), OS.get_cmdline_user_args(), OS.has_feature('release'), OS.has_feature('pc')], [false, ['--speed=4'], true, true], 0);
+  // audit 4 Dec 2026 (A3, A4): on a public address ?debug= and ?args= do nothing
+  {
+    const had = 'location' in globalThis, old = globalThis.location;
+    const at = (hostname, search) => {
+      globalThis.location = { hostname, search, hash: '' };
+      OS._set_query(search);
+      return [OS.is_debug_build(), OS.get_cmdline_user_args()];
+    };
+    check('os_debug_public', [at('dhabarush.example', '?debug=1&args=--fresh,--money=500'), at('192.168.1.5', '?debug=1&args=--fresh'),
+      at('localhost', '?debug=1&args=--fresh'), at('127.0.0.1', '?debug=1&args=--fresh'), at('game.localhost', '?debug=1')],
+      [[false, []], [false, []], [true, ['--fresh']], [true, ['--fresh']], [true, []]], 0);
+    if (had) globalThis.location = old; else delete globalThis.location;
+  }
   OS._set_query('');
   const id = OS.get_unique_id();
   check('os_misc', [OS.get_name(), /^[0-9a-f]{32}$/.test(id), OS.get_unique_id() === id, OS.get_locale_language(), DisplayServer.get_name(),
@@ -2100,6 +2113,45 @@ function check_cfg(name, cf, want) {
     ok("game: Rani's line id reaches Game", g.take_friend_announce_id() === 'friend_guest');
 
     FileAccess.open = fa_open;
+
+    // -- audit 4 Dec 2026 (A1, A2): the save keeps a backup; a damaged or
+    //    half-written save never wipes the player's progress
+    {
+      const BAK = SAVE + '.bak', BROKEN = SAVE + '.broken';
+      const write = (p, s) => { const f = FileAccess.open(p, FileAccess.WRITE); f.store_string(s); f.close(); };
+      const reload = () => { g._reset_state(); return g.load_game(); };
+      g.save_game();
+      const good1 = disk();
+      g.debug_set_cash(4321.0);
+      g.save_game();
+      ok('save: the save before the last one is kept as .bak', FileAccess.get_file_as_string(BAK) === good1 && JSON.parse(disk()).cash === 4321);
+      const text_now = disk(), bak_now = FileAccess.get_file_as_string(BAK);
+      const store0 = FileAccess.prototype.store_string;
+      FileAccess.prototype.store_string = function (s) { store0.call(this, s.slice(0, s.length >> 1)); return true; };
+      g.debug_set_cash(99.0);
+      g.save_game();
+      FileAccess.prototype.store_string = store0;
+      ok('save: a half-written save is thrown away; the save and the backup stay as they were', disk() === text_now
+        && FileAccess.get_file_as_string(BAK) === bak_now && !FileAccess.file_exists(SAVE + '.tmp'));
+      write(SAVE, '{"v":3,"cash":12');
+      ok('save: a damaged save -> the backup loads, the damaged file is kept aside', reload() === true && near(g.cash, JSON.parse(bak_now).cash)
+        && !FileAccess.file_exists(SAVE) && FileAccess.get_file_as_string(BROKEN) === '{"v":3,"cash":12', show([g.cash]));
+      g.save_game();
+      ok('save: the next save is good and does not copy the damaged file over the backup', JSON.parse(disk()).v === 3
+        && FileAccess.get_file_as_string(BAK) === bak_now);
+      write(SAVE, '{"v":3,"cash":7');
+      g.save_game();
+      ok('save: a save damaged while the game runs never becomes the backup', FileAccess.get_file_as_string(BAK) === bak_now
+        && JSON.parse(disk()).cash === JSON.parse(bak_now).cash);
+      write(SAVE, JSON.stringify({ v: 99, cash: 5 }));
+      write(BAK, 'garbage');
+      ok('save: another save version and a bad backup -> a fresh game, the old file is kept', reload() === false
+        && FileAccess.get_file_as_string(BROKEN) === '{"v":99,"cash":5}' && !FileAccess.file_exists(SAVE));
+      write(BAK, good1);
+      ok('save: no save but a backup -> still a fresh game (tools delete save3.json to start fresh)', reload() === false);
+      g.wipe_save();
+      ok('save: wipe_save deletes the backup too', !FileAccess.file_exists(BAK) && FileAccess.file_exists(SAVE));
+    }
     groot.free();
     AL.__set({ Game: undefined, Analytics: undefined, Iap: undefined, Ads: undefined, Sfx: undefined, Refs: undefined });
   }

@@ -245,6 +245,11 @@ const LIMIT_SLACK = 1.10;
 const NUM_FORMATS = ["auto", "indian", "intl"];
 
 const SAVE_PATH = "user://save3.json";
+// Audit 4 Dec 2026 (A1, A2): the save before the last one. load_game() uses
+// it when SAVE_PATH is there but cannot be read.
+const SAVE_BACKUP_PATH = "user://save3.json.bak";
+// An unreadable SAVE_PATH is moved here, so a fresh game never overwrites it.
+const SAVE_BROKEN_PATH = "user://save3.json.broken";
 // Test builds (4 Nov): a debug build whose project setting TEST_RESET_SETTING
 // holds a tag deletes the save ONCE, on its first launch, so testers who
 // install over an old build start fresh (load_game; a marker file
@@ -7613,7 +7618,10 @@ export class GameAutoload extends Node {
     this._write_save(this._save_dict());
   }
 
-  // Writes a save dictionary to SAVE_PATH (a temp file, then a rename).
+  // Writes a save dictionary to SAVE_PATH: a temp file, read back and checked,
+  // then the current save is copied to SAVE_BACKUP_PATH and the temp file
+  // renamed over it. A write that did not complete (storage full) leaves the
+  // save and the backup as they were (audit 4 Dec 2026, A1).
   _write_save(data) {
     if (!this._loaded || GameAutoload.save_locked()) {
       return;
@@ -7625,8 +7633,20 @@ export class GameAutoload extends Node {
       push_warning(fmt("Game: save failed (%s)", FileAccess.get_open_error()));
       return;
     }
-    f.store_string(text);
+    let wrote = f.store_string(text);
     f.close();
+    if (!wrote || FileAccess.get_file_as_string(tmp) !== text) {
+      push_warning("Game: save failed (the write did not complete), the last save is kept");
+      DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp));
+      return;
+    }
+    // Only a save that reads back becomes the backup (one damaged while the game
+    // ran must not replace a good backup).
+    let cur = FileAccess.file_exists(SAVE_PATH) ? GameAutoload._load_json(SAVE_PATH) : null;
+    if (is_dict(cur) && !dempty(cur)) {
+      DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH),
+        ProjectSettings.globalize_path(SAVE_BACKUP_PATH));
+    }
     if (DirAccess.rename_absolute(tmp, SAVE_PATH) !== OK) {
       let f2 = FileAccess.open(SAVE_PATH, FileAccess.WRITE);
       if (f2 != null) {
@@ -7714,6 +7734,7 @@ export class GameAutoload extends Node {
       mf.store_string(str(Time.get_unix_time_from_system()));
       mf.close();
     }
+    this._remove_user_file(SAVE_BACKUP_PATH);
     if (!FileAccess.file_exists(SAVE_PATH)) {
       return false;
     }
@@ -7723,6 +7744,10 @@ export class GameAutoload extends Node {
   }
 
   // Restores user://save3.json over the fresh state. Returns true if a save loaded.
+  // Audit 4 Dec 2026 (A2): a save that is there but cannot be used (damaged, or
+  // another save version) is moved to SAVE_BROKEN_PATH, never overwritten, and
+  // the backup is tried instead. No save at all is a fresh game, as before (the
+  // backup is not used then: tools delete save3.json to start fresh).
   load_game() {
     if (this._test_reset()) {
       return false;
@@ -7730,12 +7755,38 @@ export class GameAutoload extends Node {
     if (!FileAccess.file_exists(SAVE_PATH)) {
       return false;
     }
-    let parsed = GameAutoload._load_json(SAVE_PATH);
+    if (this._load_save_file(SAVE_PATH)) {
+      return true;
+    }
+    let backup_ok = FileAccess.file_exists(SAVE_BACKUP_PATH) && this._load_save_file(SAVE_BACKUP_PATH);
+    if (!GameAutoload.save_locked()) {
+      this._remove_user_file(SAVE_BROKEN_PATH);
+      DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE_PATH),
+        ProjectSettings.globalize_path(SAVE_BROKEN_PATH));
+    }
+    if (backup_ok) {
+      push_warning(fmt("Game: save unreadable, the backup was loaded (the old file is kept as %s)", SAVE_BROKEN_PATH));
+    } else {
+      push_warning(fmt("Game: save unreadable and no usable backup, starting fresh (the old file is kept as %s)", SAVE_BROKEN_PATH));
+    }
+    Analytics.event("save_unreadable", {"backup": backup_ok});
+    return backup_ok;
+  }
+
+  // One save file through _apply_save(); false (state untouched) when it cannot
+  // be read or is another save version.
+  _load_save_file(path) {
+    let parsed = GameAutoload._load_json(path);
     if (!(is_dict(parsed)) || dempty(parsed)) {
-      push_warning("Game: save unreadable, starting fresh");
       return false;
     }
     return this._apply_save(parsed);
+  }
+
+  _remove_user_file(path) {
+    if (FileAccess.file_exists(path) && !GameAutoload.save_locked()) {
+      DirAccess.remove_absolute(ProjectSettings.globalize_path(path));
+    }
   }
 
   // Applies a save dictionary over the fresh state (after _reset_state()).
@@ -8233,6 +8284,7 @@ export class GameAutoload extends Node {
     if (FileAccess.file_exists(SAVE_PATH) && !GameAutoload.save_locked()) {
       DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH));
     }
+    this._remove_user_file(SAVE_BACKUP_PATH);
     let keep_vip = this.vip;
     let keep_ads = this.remove_ads;
     this.hide_ad_bubble();

@@ -298,6 +298,11 @@ const LIMIT_SLACK := 1.10
 const NUM_FORMATS := ["auto", "indian", "intl"]
 
 const SAVE_PATH := "user://save3.json"
+## Audit 4 Dec 2026 (A1, A2): the save before the last one. load_game() uses
+## it when SAVE_PATH is there but cannot be read.
+const SAVE_BACKUP_PATH := "user://save3.json.bak"
+## An unreadable SAVE_PATH is moved here, so a fresh game never overwrites it.
+const SAVE_BROKEN_PATH := "user://save3.json.broken"
 ## Test builds (4 Nov): a debug build whose project setting TEST_RESET_SETTING
 ## holds a tag deletes the save ONCE, on its first launch, so testers who
 ## install over an old build start fresh (load_game; a marker file
@@ -6700,7 +6705,10 @@ func save_game() -> void:
 	_write_save(_save_dict())
 
 
-## Writes a save dictionary to SAVE_PATH (a temp file, then a rename).
+## Writes a save dictionary to SAVE_PATH: a temp file, read back and checked,
+## then the current save is copied to SAVE_BACKUP_PATH and the temp file
+## renamed over it. A write that did not complete (storage full) leaves the
+## save and the backup as they were (audit 4 Dec 2026, A1).
 func _write_save(data: Dictionary) -> void:
 	if not _loaded or save_locked():
 		return
@@ -6710,8 +6718,18 @@ func _write_save(data: Dictionary) -> void:
 	if f == null:
 		push_warning("Game: save failed (%s)" % FileAccess.get_open_error())
 		return
-	f.store_string(text)
+	var wrote: bool = f.store_string(text)
 	f.close()
+	if not wrote or FileAccess.get_file_as_string(tmp) != text:
+		push_warning("Game: save failed (the write did not complete), the last save is kept")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return
+	# Only a save that reads back becomes the backup (one damaged while the game
+	# ran must not replace a good backup).
+	var cur: Variant = _load_json(SAVE_PATH) if FileAccess.file_exists(SAVE_PATH) else null
+	if cur is Dictionary and not (cur as Dictionary).is_empty():
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH),
+				ProjectSettings.globalize_path(SAVE_BACKUP_PATH))
 	if DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
 		var f2: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		if f2 != null:
@@ -6792,6 +6810,7 @@ func _test_reset() -> bool:
 	if mf != null:
 		mf.store_string(str(Time.get_unix_time_from_system()))
 		mf.close()
+	_remove_user_file(SAVE_BACKUP_PATH)
 	if not FileAccess.file_exists(SAVE_PATH):
 		return false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
@@ -6800,16 +6819,42 @@ func _test_reset() -> bool:
 
 
 ## Restores user://save3.json over the fresh state. Returns true if a save loaded.
+## Audit 4 Dec 2026 (A2): a save that is there but cannot be used (damaged, or
+## another save version) is moved to SAVE_BROKEN_PATH, never overwritten, and
+## the backup is tried instead. No save at all is a fresh game, as before (the
+## backup is not used then: tools delete save3.json to start fresh).
 func load_game() -> bool:
 	if _test_reset():
 		return false
 	if not FileAccess.file_exists(SAVE_PATH):
 		return false
-	var parsed: Variant = _load_json(SAVE_PATH)
+	if _load_save_file(SAVE_PATH):
+		return true
+	var backup_ok: bool = FileAccess.file_exists(SAVE_BACKUP_PATH) and _load_save_file(SAVE_BACKUP_PATH)
+	if not save_locked():
+		_remove_user_file(SAVE_BROKEN_PATH)
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE_PATH),
+				ProjectSettings.globalize_path(SAVE_BROKEN_PATH))
+	if backup_ok:
+		push_warning("Game: save unreadable, the backup was loaded (the old file is kept as %s)" % SAVE_BROKEN_PATH)
+	else:
+		push_warning("Game: save unreadable and no usable backup, starting fresh (the old file is kept as %s)" % SAVE_BROKEN_PATH)
+	Analytics.event("save_unreadable", {"backup": backup_ok})
+	return backup_ok
+
+
+## One save file through _apply_save(); false (state untouched) when it cannot
+## be read or is another save version.
+func _load_save_file(path: String) -> bool:
+	var parsed: Variant = _load_json(path)
 	if not (parsed is Dictionary) or (parsed as Dictionary).is_empty():
-		push_warning("Game: save unreadable, starting fresh")
 		return false
 	return _apply_save(parsed)
+
+
+func _remove_user_file(path: String) -> void:
+	if FileAccess.file_exists(path) and not save_locked():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 ## Applies a save dictionary over the fresh state (after _reset_state()).
@@ -7228,6 +7273,7 @@ func _migrate_legacy_stations(sd: Dictionary) -> void:
 func wipe_save() -> void:
 	if FileAccess.file_exists(SAVE_PATH) and not save_locked():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	_remove_user_file(SAVE_BACKUP_PATH)
 	var keep_vip: bool = vip
 	var keep_ads: bool = remove_ads
 	hide_ad_bubble()

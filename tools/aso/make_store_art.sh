@@ -112,7 +112,7 @@ mkdir -p "$RAW/logs" "$OUT/appstore" "$OUT/play"
 # ---- save backup ---------------------------------------------------------------
 BACKUP="$(mktemp -d)"
 restore_save() {
-  for f in save3.json save.json; do
+  for f in save3.json save3.json.bak save.json; do
     if [[ -f "$BACKUP/$f" ]]; then cp "$BACKUP/$f" "$SAVE_DIR/$f"
     elif [[ -f "$SAVE_DIR/$f" && -f "$BACKUP/.had_none_$f" ]]; then rm -f "$SAVE_DIR/$f"; fi
   done
@@ -120,7 +120,7 @@ restore_save() {
 }
 if (( DO_CAPTURE )); then
   mkdir -p "$SAVE_DIR"
-  for f in save3.json save.json; do
+  for f in save3.json save3.json.bak save.json; do
     if [[ -f "$SAVE_DIR/$f" ]]; then cp "$SAVE_DIR/$f" "$BACKUP/$f"; else touch "$BACKUP/.had_none_$f"; fi
   done
   trap restore_save EXIT INT TERM
