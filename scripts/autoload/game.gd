@@ -4132,6 +4132,10 @@ func _ad_auto_on() -> bool:
 
 ## Starts automatic bubbles (first one after first_delay_s).
 func enable_ad_bubbles(on: bool = true) -> void:
+	# Audit 4 Dec 2026 (B2): the tutorial's never-ending bubble ends with the
+	# tutorial (skipped during its ad beat), so the timed bubbles can start.
+	if on and _ad_loop:
+		hide_ad_bubble()
 	ad_bubbles_auto = on
 	if on and _ad_next_in <= 0.0:
 		_ad_next_in = float(_adef().get("first_delay_s", 90.0))
@@ -4156,6 +4160,7 @@ func show_ad_bubble(reward: float = -1.0, lifetime: float = -1.0, loop: bool = f
 
 
 func hide_ad_bubble() -> void:
+	_ad_loop = false
 	if not _ad_visible:
 		return
 	_ad_visible = false

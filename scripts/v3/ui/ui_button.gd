@@ -43,6 +43,12 @@ var _cost_row: HBoxContainer
 var _cost_icon: UiIcon
 var _cost: Label
 var _scroll: UiScroll
+## Audit 4 Dec 2026 (B3): a plain ScrollContainer above this button (the full
+## panels STAFF, MENU, BARAAT; the phone popup). As inside a UiScroll, the
+## button acts on release, and not when the finger moved to scroll.
+var _plain_scroll: ScrollContainer
+var _down_pos: Vector2 = Vector2.ZERO
+var _down_scroll: int = 0
 var _down: bool = false
 var _hold_t: float = 0.0
 var _rep_acc: float = 0.0
@@ -112,7 +118,21 @@ func _ready() -> void:
 			_scroll = p as UiScroll
 			action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 			break
+		if p is ScrollContainer:
+			_plain_scroll = p as ScrollContainer
+			action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+			break
 		p = p.get_parent()
+
+
+## The finger moved to scroll since it came down on this button.
+func _dragged() -> bool:
+	if _scroll != null:
+		return _scroll.drag_moved()
+	if _plain_scroll != null:
+		return absf(get_global_mouse_position().y - _down_pos.y) > UiScroll.DRAG_THRESHOLD \
+				or _plain_scroll.scroll_vertical != _down_scroll
+	return false
 
 
 # ================================================================ content API
@@ -252,6 +272,9 @@ func _draw() -> void:
 
 func _on_down() -> void:
 	_down = true
+	_down_pos = get_global_mouse_position()
+	if _plain_scroll != null:
+		_down_scroll = _plain_scroll.scroll_vertical
 	_apply_offsets()
 	queue_redraw()
 	if hold_repeat:
@@ -268,13 +291,13 @@ func _on_up() -> void:
 
 
 func _on_pressed() -> void:
-	if _scroll != null and _scroll.drag_moved():
+	if _dragged():
 		return
 	tapped.emit()
 
 
 func _process(delta: float) -> void:
-	if not _down or not is_visible_in_tree():
+	if not _down or not is_visible_in_tree() or _dragged():
 		set_process(false)
 		return
 	var dm: int = get_draw_mode()

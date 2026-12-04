@@ -1,6 +1,6 @@
 // Port of scripts/v3/ui/ui_button.gd @ 4d42830 (Godot 4.7.2). Keep in step.
 import {
-  Button, BaseButton, BoxContainer, Control, StyleBoxEmpty, StyleBoxFlat, VBoxContainer, HBoxContainer,
+  Button, BaseButton, BoxContainer, Control, ScrollContainer, absf, StyleBoxEmpty, StyleBoxFlat, VBoxContainer, HBoxContainer,
   Vector2, Color, Rect2, minf, maxf, int, HORIZONTAL_ALIGNMENT_CENTER,
 } from '../../../gd/index.js';
 import { Sfx } from '../../autoload.js';
@@ -59,6 +59,12 @@ export class UiButton extends Button {
   _cost_icon = null;
   _cost = null;
   _scroll = null;
+  // Audit 4 Dec 2026 (B3): a plain ScrollContainer above this button (the full
+  // panels STAFF, MENU, BARAAT; the phone popup). As inside a UiScroll, the
+  // button acts on release, and not when the finger moved to scroll.
+  _plain_scroll = null;
+  _down_pos = Vector2.ZERO;
+  _down_scroll = 0;
   _down = false;
   _hold_t = 0.0;
   _rep_acc = 0.0;
@@ -134,8 +140,25 @@ export class UiButton extends Button {
         this.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE;
         break;
       }
+      if (p instanceof ScrollContainer) {
+        this._plain_scroll = p;
+        this.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE;
+        break;
+      }
       p = p.get_parent();
     }
+  }
+
+  // The finger moved to scroll since it came down on this button.
+  _dragged() {
+    if (this._scroll != null) {
+      return this._scroll.drag_moved();
+    }
+    if (this._plain_scroll != null) {
+      return absf(this.get_global_mouse_position().y - this._down_pos.y) > UiScroll.DRAG_THRESHOLD
+        || this._plain_scroll.scroll_vertical !== this._down_scroll;
+    }
+    return false;
   }
 
 
@@ -304,6 +327,10 @@ export class UiButton extends Button {
 
   _on_down() {
     this._down = true;
+    this._down_pos = this.get_global_mouse_position();
+    if (this._plain_scroll != null) {
+      this._down_scroll = this._plain_scroll.scroll_vertical;
+    }
     this._apply_offsets();
     this.queue_redraw();
     if (this.hold_repeat) {
@@ -323,7 +350,7 @@ export class UiButton extends Button {
 
 
   _on_pressed() {
-    if (this._scroll != null && this._scroll.drag_moved()) {
+    if (this._dragged()) {
       return;
     }
     this.tapped.emit();
@@ -331,7 +358,7 @@ export class UiButton extends Button {
 
 
   _process(delta) {
-    if (!this._down || !this.is_visible_in_tree()) {
+    if (!this._down || !this.is_visible_in_tree() || this._dragged()) {
       this.set_process(false);
       return;
     }

@@ -489,6 +489,13 @@ export class Main3 extends Node3D {
     }
     this._parse_cmdline();
     this._detect_tier();
+    // B1: the sound level this app should have now (see _app_audio_on). Already
+    // back in front: the "back" notice went to the old scene, so sound is on.
+    // (An ad still open keeps the bus muted through Ads' MUTE flag anyway.)
+    if (!this._app_audio_on && DisplayServer.window_is_focused()) {
+      this._app_audio_on = true;
+    }
+    AudioServer.set_bus_volume_db(0, this._app_audio_on ? APP_AUDIO_DB : APP_AUDIO_SILENT_DB);
     Refs.world = this;
     // Core and feel C6.1 / C6.3 (production): a renovation or a move resets
     // Game, which saves and emits promoted; this scene then reloads.
@@ -716,7 +723,14 @@ export class Main3 extends Node3D {
   static APP_AUDIO_SILENT_DB = APP_AUDIO_SILENT_DB;
   static APP_AUDIO_FADE_IN = APP_AUDIO_FADE_IN;
 
-  _app_audio_on = true;
+  // Static (audit 4 Dec 2026, B1): survives the scene reload after a build, a
+  // move or a visit. A full-screen ad (FINISH NOW) pauses the app; its reward
+  // reloads the scene, and the "back" notification may land on the old scene
+  // (whose fade never runs) or on the new one (which used to start out "on" and
+  // ignore it), leaving the game silent. _ready() applies this level again.
+  static _app_audio_on_s = true;
+  get _app_audio_on() { return Main3._app_audio_on_s; }
+  set _app_audio_on(v) { Main3._app_audio_on_s = v; }
   _app_audio_tw = null;
 
   /** Background silence on the Master bus VOLUME (Ads mutes the same bus with

@@ -4788,6 +4788,11 @@ export class GameAutoload extends Node {
 
   // Starts automatic bubbles (first one after first_delay_s).
   enable_ad_bubbles(on = true) {
+    // Audit 4 Dec 2026 (B2): the tutorial's never-ending bubble ends with the
+    // tutorial (skipped during its ad beat), so the timed bubbles can start.
+    if (on && this._ad_loop) {
+      this.hide_ad_bubble();
+    }
     this.ad_bubbles_auto = on;
     if (on && this._ad_next_in <= 0.0) {
       this._ad_next_in = float(dget(this._adef(), "first_delay_s", 90.0));
@@ -4814,6 +4819,7 @@ export class GameAutoload extends Node {
   }
 
   hide_ad_bubble() {
+    this._ad_loop = false;
     if (!this._ad_visible) {
       return;
     }

@@ -416,6 +416,12 @@ func _ready() -> void:
 		_game_t_carry = -1.0
 	_parse_cmdline()
 	_detect_tier()
+	# B1: the sound level this app should have now (see _app_audio_on). Already
+	# back in front: the "back" notice went to the old scene, so sound is on.
+	# (An ad still open keeps the bus muted through Ads' MUTE flag anyway.)
+	if not _app_audio_on and DisplayServer.window_is_focused():
+		_app_audio_on = true
+	AudioServer.set_bus_volume_db(0, APP_AUDIO_DB if _app_audio_on else APP_AUDIO_SILENT_DB)
 	Refs.world = self
 	# Core and feel C6.1 / C6.3 (production): a renovation or a move resets
 	# Game, which saves and emits promoted; this scene then reloads.
@@ -626,7 +632,12 @@ const APP_AUDIO_DB := 0.0
 const APP_AUDIO_SILENT_DB := -80.0
 const APP_AUDIO_FADE_IN := 0.35
 
-var _app_audio_on: bool = true
+## Static (audit 4 Dec 2026, B1): survives the scene reload after a build, a
+## move or a visit. A full-screen ad (FINISH NOW) pauses the app; its reward
+## reloads the scene, and the "back" notification may land on the old scene
+## (whose fade never runs) or on the new one (which used to start out "on" and
+## ignore it), leaving the game silent. _ready() applies this level again.
+static var _app_audio_on: bool = true
 var _app_audio_tw: Tween
 
 

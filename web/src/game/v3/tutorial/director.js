@@ -2625,6 +2625,9 @@ export class Director extends Node {
           // bubble -> popup -> X. (No ad fill moved on here before too.)
           if (!this._vip_taken) {
             print("[tutorial] ad beat: FREE BONUS closed without the video");
+            // Audit 4 Dec 2026 (B2): the never-ending tutorial bubble
+            // goes too, or it stays all session and blocks the timed ones.
+            Game.hide_ad_bubble();
           }
           this._goto(S_AD_LINES);
         }
