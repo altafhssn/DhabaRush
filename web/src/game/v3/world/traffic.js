@@ -311,6 +311,23 @@ const ZONE_N = 36;
 const ZONE_CLAIM_MAX = 5.0;
 const ZONE_CLAIM_STOP = 6.0;
 const ZONE_CLAIM_GAP = 3.0;
+// STALL BREAKER (4 Dec 2026). Every standstill found that day was a ring of
+// waits: a bay 3 lorry stopped on the crossing for people who stood on the
+// road waiting for that lorry; a car pulling out held by people at its own
+// area's edge; a lorry stopped to reverse in for people in its area while the
+// lorry it blocked waited to pull out. The road then jammed, the bus never
+// reached the stop and the dhaba got no travellers until a relaunch. Long
+// frames (a slow phone, a hidden tab) made them far more likely. A vehicle
+// manoeuvring (STOP / WAIT_MERGE / REVERSE / PULL_OUT) that has not moved for
+// STALL_PEOPLE_S s lets go of its area (people at its edge walk on) and stops
+// waiting for people's areas and the crossing (it still never drives into
+// someone: the per-pose guard stays); after STALL_FORCE_S s it goes whatever
+// is in the way (one vehicle at a time), to the end of that manoeuvre.
+// Normal play stays below both: in 9 game hours at 60 fps (headless, 4 Dec)
+// the longest bay wait was 64 s; real standstills ran for thousands of s
+// (old code jammed at 10 fps in 2 of 2 runs, at 15 fps in 1 of 2).
+const STALL_PEOPLE_S = 90.0;
+const STALL_FORCE_S = 150.0;
 const OUT_PEOPLE = 96;                  // people tracked outside the dhaba per frame
 // Someone caught in a manoeuvre area that is on walks on out of it this
 // much faster (villagers: they stroll; Traveller.AREA_HURRY).
@@ -485,6 +502,10 @@ export class Car {
   guard_t = 0.0;      // s the curve waited for another body (this manoeuvre)
   wait_total = 0.0;   // (debug) s waiting in its bay to pull out (all retries)
   t_still = 0.0;      // (debug) s standing still outside a bay / the stop
+  // ---- stall breaker (STALL_PEOPLE_S / STALL_FORCE_S)
+  stall_t = 0.0;      // s manoeuvring without moving
+  stall_pos = Vector3.ZERO.copy();   // where it stood last frame
+  stall_go = false;    // forced: ignores every block to the end of this manoeuvre
   why = '';          // (debug) what the last manoeuvre check waited for
   // ---- day / night: head- and tail-light glows + beam (NightGlow, one mesh)
   lights = null;
@@ -766,6 +787,13 @@ export class Traffic extends Node3D {
    *  Bay the last successful request_arrival() reserved. */
   last_request_bay = -1;
   merge_retries = 0;
+  /** Stall breaker (debug / stats): areas let go, forced manoeuvres, the
+   *  longest stall and the last forced one. */
+  stall_breaks = 0;
+  stall_forces = 0;
+  stall_max = 0.0;
+  stall_desc = '';
+  _stall_forcing = null;
   guard_waits = 0;
   guard_max = 0.0;
   /** Pacing randomness (which bay, vehicle, riders, dwell, lane gaps). Seeded
@@ -1463,8 +1491,10 @@ export class Traffic extends Node3D {
       }
       if (gone) {
         this._active.remove_at(i);
+        if (this._stall_forcing === c) this._stall_forcing = null;
         this._release(c);
       } else {
+        this._tick_stall(c, delta);
         if ((c.phase === Ph.DRIVE || c.phase === Ph.APPROACH || c.phase === Ph.BUS_APPROACH || c.phase === Ph.BUS_GO) && c.speed < 0.05) {
           c.still_t += delta;
         } else {
@@ -1604,11 +1634,12 @@ export class Traffic extends Node3D {
     const p0 = c.root.position;
     const p1 = new Vector3(Layout3.bay_x(c.slot), 0.0, Layout3.LANE_WEST_Z);
     const p2 = Layout3.bay_center(c.slot, c.length);
-    if (this._bus_blocks(c) || !this._manoeuvre_clear(c, p0, p1, p2, true, true)) return;
+    const force = this._stall_force(c);
+    if (!force && (this._bus_blocks(c) || !this._manoeuvre_clear(c, p0, p1, p2, true, true))) return;
     // ... and its whole area is empty of people; while it is not, it claims
-    // the area (people keep out, those in it walk on).
+    // the area (people keep out, those in it walk on). (Stalled: it goes.)
     this._zone_fill(c, p0, p1, p2, true);
-    if (!this._zone_people_clear(c, true, this._zone_window(c, true))) {
+    if (!force && !this._stall_people(c) && !this._zone_people_clear(c, true, this._zone_window(c, true))) {
       this._zone_try_claim(c);
       return;
     }
@@ -1631,12 +1662,13 @@ export class Traffic extends Node3D {
     const u = s * s * (3.0 - 2.0 * s);
     const np = Traffic._bez(c.p0, c.p1, c.p2, u);
     const nyaw = Layout3.vehicle_yaw_of(Traffic._bez_tan(c.p0, c.p1, c.p2, u).neg());
-    const pk = this._people_in_way(c, np.x, np.z, nyaw, GUARD_PAD);
+    const force = this._stall_force(c);
+    const pk = force ? -1 : this._people_in_way(c, np.x, np.z, nyaw, GUARD_PAD);
     if (pk >= 0) {
       this._ped_guard_hold(c, pk);
       return;
     }
-    if (this._pose_blocked(c, np, nyaw)) {
+    if (!force && this._pose_blocked(c, np, nyaw)) {
       this._guard_wait(c, delta);
       return;
     }
@@ -1745,7 +1777,8 @@ export class Traffic extends Node3D {
       this.debug_merge_desc = fmt('%s bay %d at %.0f s: %s', c.model, c.slot, this._t, this._bus_blocks(c, true) ? 'bus in corridor' : c.why);
     }
     // The stop bus never waits for a lorry whose corridor it is in.
-    if (this._bus_blocks(c, true)) return;
+    const force = this._stall_force(c);
+    if (!force && this._bus_blocks(c, true)) return;
     c.t -= delta;    // (re-check timer)
     if (c.t > 0.0) return;
     c.t = CHECK_EVERY;
@@ -1753,7 +1786,7 @@ export class Traffic extends Node3D {
     const p1 = new Vector3(p0.x, 0.0, Layout3.LANE_WEST_Z);
     const p2 = new Vector3(p0.x - Layout3.PARK_EXIT_DX, 0.0, Layout3.LANE_WEST_Z + PARK_KERB_SHIFT);
     // (in the way even if it held the lane: no claims - people flow)
-    if (!this._manoeuvre_clear(c, p0, p1, p2, false, true)) {
+    if (!force && !this._manoeuvre_clear(c, p0, p1, p2, false, true)) {
       if (c.zone_on) this._zone_end(c);
       if (c.merge_t >= MERGE_RETRY) {
         c.merge_t = 0.0;
@@ -1766,7 +1799,7 @@ export class Traffic extends Node3D {
     // it already holds is kept for them at most MERGE_PEOPLE_MAX s (then let
     // go: traffic flows; claimed again later).
     this._zone_fill(c, p0, p1, p2, false);
-    if (!this._zone_people_clear(c, true, this._zone_window(c, false))) {
+    if (!force && !this._stall_people(c) && !this._zone_people_clear(c, true, this._zone_window(c, false))) {
       this._zone_try_claim(c);
       if (c.merge_t < MERGE_YIELD) {
         c.merge_t = minf(c.merge_t, MERGE_YIELD - CHECK_EVERY);
@@ -1783,7 +1816,7 @@ export class Traffic extends Node3D {
     c.wait_people_t = 0.0;
     // ... then a natural gap, or the lane it claims after MERGE_YIELD s
     // (the area claim, if any, is kept meanwhile).
-    if (c.merge_t < MERGE_YIELD && !this._manoeuvre_clear(c, p0, p1, p2, false, false)) return;
+    if (!force && c.merge_t < MERGE_YIELD && !this._manoeuvre_clear(c, p0, p1, p2, false, false)) return;
     this._zone_start(c);
     c.p0 = p0;
     c.p1 = p1;
@@ -1803,14 +1836,15 @@ export class Traffic extends Node3D {
     const u = pow(s, 1.35);
     const p = Traffic._bez(c.p0, c.p1, c.p2, u);
     const nyaw = Layout3.vehicle_yaw_of(Traffic._bez_tan(c.p0, c.p1, c.p2, maxf(u, 0.0001)));
-    const pk = this._people_in_way(c, p.x, p.z, nyaw, GUARD_PAD);
+    const force = this._stall_force(c);
+    const pk = force ? -1 : this._people_in_way(c, p.x, p.z, nyaw, GUARD_PAD);
     if (pk >= 0) {
       this._ped_guard_hold(c, pk);
       c.speed = 0.0;
       c.prev = c.root.position;
       return;
     }
-    if (this._pose_blocked(c, p, nyaw)) {
+    if (!force && this._pose_blocked(c, p, nyaw)) {
       this._guard_wait(c, delta);
       c.speed = 0.0;
       c.prev = c.root.position;
@@ -2400,6 +2434,47 @@ export class Traffic extends Node3D {
       }
     }
     return false;
+  }
+
+  /** Stall breaker, per frame after the vehicle's tick: s manoeuvring without
+   *  moving (STALL_PEOPLE_S: lets go of its area once; the forced flag ends
+   *  with the manoeuvre). */
+  _tick_stall(c, delta) {
+    const manoeuvre = c.phase === Ph.STOP || c.phase === Ph.WAIT_MERGE || c.phase === Ph.REVERSE || c.phase === Ph.PULL_OUT;
+    if (!manoeuvre) {
+      c.stall_t = 0.0;
+      c.stall_go = false;
+    } else if (c.root.position.distance_squared_to(c.stall_pos) < 0.000001) {
+      const was = c.stall_t;
+      c.stall_t += delta;
+      this.stall_max = maxf(this.stall_max, c.stall_t);
+      if (was < STALL_PEOPLE_S && c.stall_t >= STALL_PEOPLE_S) {
+        this.stall_breaks += 1;
+        if (c.zone_on) this._zone_end(c);
+      }
+    } else {
+      c.stall_t = 0.0;
+    }
+    if (this._stall_forcing === c && !c.stall_go) this._stall_forcing = null;
+    c.stall_pos = c.root.position.copy();
+  }
+
+  /** Stalled STALL_PEOPLE_S s: it no longer waits for people's areas. */
+  _stall_people(c) {
+    return c.stall_go || c.stall_t >= STALL_PEOPLE_S;
+  }
+
+  /** Stalled STALL_FORCE_S s (and no other vehicle is being forced): it goes
+   *  whatever is in the way, to the end of this manoeuvre. */
+  _stall_force(c) {
+    if (c.stall_go) return true;
+    if (c.stall_t < STALL_FORCE_S || (this._stall_forcing !== null && this._stall_forcing !== c)) return false;
+    c.stall_go = true;
+    this._stall_forcing = c;
+    this.stall_forces += 1;
+    this.stall_desc = fmt('t %.0f %s %s bay %d @%.1f,%.1f after %.0f s', this._t, c.model, dkeys(Ph)[c.phase], c.slot,
+      c.root.position.x, c.root.position.z, c.stall_t);
+    return true;
   }
 
   _guard_wait(c, delta) {

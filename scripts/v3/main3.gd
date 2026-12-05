@@ -1899,10 +1899,10 @@ func _order_mix_line() -> String:
 ## waits, the longest any vehicle stood still on the road.
 func _overlap_line() -> String:
 	var tr: Traffic = sim.traffic
-	return "overlap frames (all vehicles): %d full-size, %d at 85%% [%s] | bus over a person on the crossing: %d frames [%s] | merge retries %d, guard waits %d (max %.1f s), longest bay wait to pull out %.1f s [%s] | longest standstill %.1f s [%s] | ready stop bus waited for the crossing max %.1f s" % [
+	return "overlap frames (all vehicles): %d full-size, %d at 85%% [%s] | bus over a person on the crossing: %d frames [%s] | merge retries %d, guard waits %d (max %.1f s), longest bay wait to pull out %.1f s [%s] | longest standstill %.1f s [%s] | ready stop bus waited for the crossing max %.1f s | longest manoeuvre stall %.1f s, areas let go %d, forced %d [%s]" % [
 			tr.debug_hits, tr.debug_hits85, tr.debug_hit_desc, tr.debug_ped_hits, tr.debug_ped_desc,
 			tr.merge_retries, tr.guard_waits, tr.guard_max, tr.debug_merge_max, tr.debug_merge_desc,
-			tr.debug_still_max, tr.debug_still_desc, tr.debug_bus_xbusy_max]
+			tr.debug_still_max, tr.debug_still_desc, tr.debug_bus_xbusy_max, tr.stall_max, tr.stall_breaks, tr.stall_forces, tr.stall_desc]
 
 
 ## Day / night: phase, band, night factor, seconds per band and the vehicles

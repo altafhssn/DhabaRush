@@ -306,6 +306,23 @@ const ZONE_N := 36
 const ZONE_CLAIM_MAX := 5.0
 const ZONE_CLAIM_STOP := 6.0
 const ZONE_CLAIM_GAP := 3.0
+## STALL BREAKER (4 Dec 2026). Every standstill found that day was a ring of
+## waits: a bay 3 lorry stopped on the crossing for people who stood on the
+## road waiting for that lorry; a car pulling out held by people at its own
+## area's edge; a lorry stopped to reverse in for people in its area while the
+## lorry it blocked waited to pull out. The road then jammed, the bus never
+## reached the stop and the dhaba got no travellers until a relaunch. Long
+## frames (a slow phone, a hidden tab) made them far more likely. A vehicle
+## manoeuvring (STOP / WAIT_MERGE / REVERSE / PULL_OUT) that has not moved for
+## STALL_PEOPLE_S s lets go of its area (people at its edge walk on) and stops
+## waiting for people's areas and the crossing (it still never drives into
+## someone: the per-pose guard stays); after STALL_FORCE_S s it goes whatever
+## is in the way (one vehicle at a time), to the end of that manoeuvre.
+## Normal play stays below both: in 9 game hours at 60 fps (headless, 4 Dec)
+## the longest bay wait was 64 s; real standstills ran for thousands of s
+## (old code jammed at 10 fps in 2 of 2 runs, at 15 fps in 1 of 2).
+const STALL_PEOPLE_S := 90.0
+const STALL_FORCE_S := 150.0
 const OUT_PEOPLE := 96                  # people tracked outside the dhaba per frame
 ## Someone caught in a manoeuvre area that is on walks on out of it this
 ## much faster (villagers: they stroll; Traveller.AREA_HURRY).
@@ -468,6 +485,10 @@ class Car:
 	var guard_t: float = 0.0      # s the curve waited for another body (this manoeuvre)
 	var wait_total: float = 0.0   # (debug) s waiting in its bay to pull out (all retries)
 	var t_still: float = 0.0      # (debug) s standing still outside a bay / the stop
+	# ---- stall breaker (STALL_PEOPLE_S / STALL_FORCE_S)
+	var stall_t: float = 0.0      # s manoeuvring without moving
+	var stall_pos: Vector3 = Vector3.ZERO   # where it stood last frame
+	var stall_go: bool = false    # forced: ignores every block to the end of this manoeuvre
 	var why: String = ""          # (debug) what the last manoeuvre check waited for
 	# ---- day / night: head- and tail-light glows + beam (NightGlow, one mesh)
 	var lights: MeshInstance3D = null
@@ -615,6 +636,13 @@ var _zone_buf := PackedFloat32Array()   # poses of a manoeuvre area being filled
 ## Bay the last successful request_arrival() reserved.
 var last_request_bay: int = -1
 var merge_retries: int = 0
+## Stall breaker (debug / stats): areas let go, forced manoeuvres, the longest
+## stall and the last forced one.
+var stall_breaks: int = 0
+var stall_forces: int = 0
+var stall_max: float = 0.0
+var stall_desc: String = ""
+var _stall_forcing: Car = null
 var guard_waits: int = 0
 var guard_max: float = 0.0
 ## Pacing randomness (which bay, vehicle, riders, dwell, lane gaps). Seeded
@@ -1283,8 +1311,11 @@ func _process(delta: float) -> void:
 				pass
 		if gone:
 			_active.remove_at(i)
+			if _stall_forcing == c:
+				_stall_forcing = null
 			_release(c)
 		else:
+			_tick_stall(c, delta)
 			if (c.phase == Ph.DRIVE or c.phase == Ph.APPROACH or c.phase == Ph.BUS_APPROACH or c.phase == Ph.BUS_GO) and c.speed < 0.05:
 				c.still_t += delta
 			else:
@@ -1421,12 +1452,13 @@ func _tick_stop(c: Car, delta: float) -> void:
 	var p0: Vector3 = c.root.position
 	var p1 := Vector3(Layout3.bay_x(c.slot), 0.0, Layout3.LANE_WEST_Z)
 	var p2: Vector3 = Layout3.bay_center(c.slot, c.length)
-	if _bus_blocks(c) or not _manoeuvre_clear(c, p0, p1, p2, true, true):
+	var force: bool = _stall_force(c)
+	if not force and (_bus_blocks(c) or not _manoeuvre_clear(c, p0, p1, p2, true, true)):
 		return
 	# ... and its whole area is empty of people; while it is not, it claims
-	# the area (people keep out, those in it walk on).
+	# the area (people keep out, those in it walk on). (Stalled: it goes.)
 	_zone_fill(c, p0, p1, p2, true)
-	if not _zone_people_clear(c, true, _zone_window(c, true)):
+	if not force and not _stall_people(c) and not _zone_people_clear(c, true, _zone_window(c, true)):
 		_zone_try_claim(c)
 		return
 	_zone_start(c)
@@ -1448,11 +1480,12 @@ func _tick_reverse(c: Car, delta: float) -> void:
 	var u: float = s * s * (3.0 - 2.0 * s)
 	var np: Vector3 = _bez(c.p0, c.p1, c.p2, u)
 	var nyaw: float = Layout3.vehicle_yaw_of(-_bez_tan(c.p0, c.p1, c.p2, u))
-	var pk: int = _people_in_way(c, np.x, np.z, nyaw, GUARD_PAD)
+	var force: bool = _stall_force(c)
+	var pk: int = -1 if force else _people_in_way(c, np.x, np.z, nyaw, GUARD_PAD)
 	if pk >= 0:
 		_ped_guard_hold(c, pk)
 		return
-	if _pose_blocked(c, np, nyaw):
+	if not force and _pose_blocked(c, np, nyaw):
 		_guard_wait(c, delta)
 		return
 	c.t = nt
@@ -1552,7 +1585,8 @@ func _tick_wait_merge(c: Car, delta: float) -> void:
 		debug_merge_max = c.wait_total
 		debug_merge_desc = "%s bay %d at %.0f s: %s" % [c.model, c.slot, _t, "bus in corridor" if _bus_blocks(c, true) else c.why]
 	# The stop bus never waits for a lorry whose corridor it is in.
-	if _bus_blocks(c, true):
+	var force: bool = _stall_force(c)
+	if not force and _bus_blocks(c, true):
 		return
 	c.t -= delta    # (re-check timer)
 	if c.t > 0.0:
@@ -1562,7 +1596,7 @@ func _tick_wait_merge(c: Car, delta: float) -> void:
 	var p1 := Vector3(p0.x, 0.0, Layout3.LANE_WEST_Z)
 	var p2 := Vector3(p0.x - Layout3.PARK_EXIT_DX, 0.0, Layout3.LANE_WEST_Z + PARK_KERB_SHIFT)
 	# (in the way even if it held the lane: no claims - people flow)
-	if not _manoeuvre_clear(c, p0, p1, p2, false, true):
+	if not force and not _manoeuvre_clear(c, p0, p1, p2, false, true):
 		if c.zone_on:
 			_zone_end(c)
 		if c.merge_t >= MERGE_RETRY:
@@ -1574,7 +1608,7 @@ func _tick_wait_merge(c: Car, delta: float) -> void:
 	# it already holds is kept for them at most MERGE_PEOPLE_MAX s (then let
 	# go: traffic flows; claimed again later).
 	_zone_fill(c, p0, p1, p2, false)
-	if not _zone_people_clear(c, true, _zone_window(c, false)):
+	if not force and not _stall_people(c) and not _zone_people_clear(c, true, _zone_window(c, false)):
 		_zone_try_claim(c)
 		if c.merge_t < MERGE_YIELD:
 			c.merge_t = minf(c.merge_t, MERGE_YIELD - CHECK_EVERY)
@@ -1588,7 +1622,7 @@ func _tick_wait_merge(c: Car, delta: float) -> void:
 	c.wait_people_t = 0.0
 	# ... then a natural gap, or the lane it claims after MERGE_YIELD s
 	# (the area claim, if any, is kept meanwhile).
-	if c.merge_t < MERGE_YIELD and not _manoeuvre_clear(c, p0, p1, p2, false, false):
+	if not force and c.merge_t < MERGE_YIELD and not _manoeuvre_clear(c, p0, p1, p2, false, false):
 		return
 	_zone_start(c)
 	c.p0 = p0
@@ -1609,13 +1643,14 @@ func _tick_pull_out(c: Car, delta: float) -> void:
 	var u: float = pow(s, 1.35)
 	var p: Vector3 = _bez(c.p0, c.p1, c.p2, u)
 	var nyaw: float = Layout3.vehicle_yaw_of(_bez_tan(c.p0, c.p1, c.p2, maxf(u, 0.0001)))
-	var pk: int = _people_in_way(c, p.x, p.z, nyaw, GUARD_PAD)
+	var force: bool = _stall_force(c)
+	var pk: int = -1 if force else _people_in_way(c, p.x, p.z, nyaw, GUARD_PAD)
 	if pk >= 0:
 		_ped_guard_hold(c, pk)
 		c.speed = 0.0
 		c.prev = c.root.position
 		return
-	if _pose_blocked(c, p, nyaw):
+	if not force and _pose_blocked(c, p, nyaw):
 		_guard_wait(c, delta)
 		c.speed = 0.0
 		c.prev = c.root.position
@@ -2187,6 +2222,49 @@ func _pose_blocked(c: Car, p: Vector3, yaw: float) -> bool:
 		if d_next < d_cur or not _obb_hit(cur.x, cur.z, c.root.rotation.y, hl, hw, op.x, op.z, o.root.rotation.y, o.length * 0.5, o.width * 0.5):
 			return true
 	return false
+
+
+## Stall breaker, per frame after the vehicle's tick: s manoeuvring without
+## moving (STALL_PEOPLE_S: lets go of its area once; the forced flag ends with
+## the manoeuvre).
+func _tick_stall(c: Car, delta: float) -> void:
+	var manoeuvre: bool = c.phase == Ph.STOP or c.phase == Ph.WAIT_MERGE or c.phase == Ph.REVERSE or c.phase == Ph.PULL_OUT
+	if not manoeuvre:
+		c.stall_t = 0.0
+		c.stall_go = false
+	elif c.root.position.distance_squared_to(c.stall_pos) < 0.000001:
+		var was: float = c.stall_t
+		c.stall_t += delta
+		stall_max = maxf(stall_max, c.stall_t)
+		if was < STALL_PEOPLE_S and c.stall_t >= STALL_PEOPLE_S:
+			stall_breaks += 1
+			if c.zone_on:
+				_zone_end(c)
+	else:
+		c.stall_t = 0.0
+	if _stall_forcing == c and not c.stall_go:
+		_stall_forcing = null
+	c.stall_pos = c.root.position
+
+
+## Stalled STALL_PEOPLE_S s: it no longer waits for people's areas.
+func _stall_people(c: Car) -> bool:
+	return c.stall_go or c.stall_t >= STALL_PEOPLE_S
+
+
+## Stalled STALL_FORCE_S s (and no other vehicle is being forced): it goes
+## whatever is in the way, to the end of this manoeuvre.
+func _stall_force(c: Car) -> bool:
+	if c.stall_go:
+		return true
+	if c.stall_t < STALL_FORCE_S or (_stall_forcing != null and _stall_forcing != c):
+		return false
+	c.stall_go = true
+	_stall_forcing = c
+	stall_forces += 1
+	stall_desc = "t %.0f %s %s bay %d @%.1f,%.1f after %.0f s" % [_t, c.model, Ph.keys()[c.phase], c.slot,
+			c.root.position.x, c.root.position.z, c.stall_t]
+	return true
 
 
 func _guard_wait(c: Car, delta: float) -> void:
