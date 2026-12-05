@@ -2,7 +2,7 @@
 import {
   Node3D, Vector2, Vector2i, Vector3, Color, Rect2, MeshInstance3D, StandardMaterial3D, BaseMaterial3D,
   GeometryInstance3D, BoxMesh, QuadMesh, Label3D, ResourceLoader, load, OS, RandomNumberGenerator,
-  INF, PI, TAU, sin, cos, sqrt, pow, exp, atan2, floorf, absf, minf, maxf, mini, maxi, clampf, clampi, lerpf,
+  INF, PI, TAU, sin, cos, sqrt, pow, exp, atan2, floorf, ceili, absf, minf, maxf, mini, maxi, clampf, clampi, lerpf,
   wrapf, signf, move_toward, fmod, randf_range, float, int, bool, str, fmt, print,
   dget, dhas, dkeys, dempty, is_dict, is_instance_valid,
 } from '../../../gd/index.js';
@@ -328,6 +328,12 @@ const ZONE_CLAIM_GAP = 3.0;
 // (old code jammed at 10 fps in 2 of 2 runs, at 15 fps in 1 of 2).
 const STALL_PEOPLE_S = 90.0;
 const STALL_FORCE_S = 150.0;
+// LONG FRAMES (5 Dec 2026): a frame longer than this is driven as several
+// equal steps. Lane vehicles follow each other by speed and gap; one step of
+// ~2 s (debug --speed=8 in a throttled tab, or a long hitch on a phone) let a
+// follower drive 6+ m before it saw the gap close, and road vehicles drove
+// into each other. At 0.25 s (4 fps) the gaps hold (headless runs, 4 Dec).
+const MAX_STEP = 0.25;
 const OUT_PEOPLE = 96;                  // people tracked outside the dhaba per frame
 // Someone caught in a manoeuvre area that is on walks on out of it this
 // much faster (villagers: they stroll; Traveller.AREA_HURRY).
@@ -1433,6 +1439,22 @@ export class Traffic extends Node3D {
 
   // ================================================================ per frame
   _process(delta) {
+    // A long frame is driven as equal steps of at most MAX_STEP s (normal
+    // frames are one step: no change), so a vehicle never moves further in
+    // one step than it can brake for.
+    const n = maxi(1, ceili(delta / MAX_STEP - 0.0001));
+    for (let k = 0; k < n; k++) this._step(delta / n);
+    // (debug counts stay per frame: what is on screen)
+    if (this.debug_overlaps) this._debug_overlap(delta);
+    this._update_puffs(delta);
+    this._update_walkers(delta);
+    this._update_cow(delta);
+    if (this._dog !== null) this._dog.scale = new Vector3(1.0, 1.0 + sin(this._t * 1.7) * 0.035, 1.0);
+    if (this._dog_sit !== null) this._update_dog_sit(delta);
+  }
+
+  /** One traffic step (see _process). */
+  _step(delta) {
     this._t += delta;
     this._frame += 1;
     this._collect_people();
@@ -1511,12 +1533,6 @@ export class Traffic extends Node3D {
       i -= 1;
     }
     this._refresh_boxes();
-    if (this.debug_overlaps) this._debug_overlap(delta);
-    this._update_puffs(delta);
-    this._update_walkers(delta);
-    this._update_cow(delta);
-    if (this._dog !== null) this._dog.scale = new Vector3(1.0, 1.0 + sin(this._t * 1.7) * 0.035, 1.0);
-    if (this._dog_sit !== null) this._update_dog_sit(delta);
   }
 
   // ---------------------------------------------------------------- phases

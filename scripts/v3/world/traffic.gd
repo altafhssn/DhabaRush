@@ -323,6 +323,12 @@ const ZONE_CLAIM_GAP := 3.0
 ## (old code jammed at 10 fps in 2 of 2 runs, at 15 fps in 1 of 2).
 const STALL_PEOPLE_S := 90.0
 const STALL_FORCE_S := 150.0
+## LONG FRAMES (5 Dec 2026): a frame longer than this is driven as several
+## equal steps. Lane vehicles follow each other by speed and gap; one step of
+## ~2 s (debug --speed=8 in a throttled tab, or a long hitch on a phone) let a
+## follower drive 6+ m before it saw the gap close, and road vehicles drove
+## into each other. At 0.25 s (4 fps) the gaps hold (headless runs, 4 Dec).
+const MAX_STEP := 0.25
 const OUT_PEOPLE := 96                  # people tracked outside the dhaba per frame
 ## Someone caught in a manoeuvre area that is on walks on out of it this
 ## much faster (villagers: they stroll; Traveller.AREA_HURRY).
@@ -1268,6 +1274,26 @@ func _horn(c: Car) -> void:
 
 # ================================================================ per frame
 func _process(delta: float) -> void:
+	# A long frame is driven as equal steps of at most MAX_STEP s (normal
+	# frames are one step: no change), so a vehicle never moves further in
+	# one step than it can brake for.
+	var n: int = maxi(1, ceili(delta / MAX_STEP - 0.0001))
+	for k in n:
+		_step(delta / n)
+	# (debug counts stay per frame: what is on screen)
+	if debug_overlaps:
+		_debug_overlap(delta)
+	_update_puffs(delta)
+	_update_walkers(delta)
+	_update_cow(delta)
+	if _dog != null:
+		_dog.scale = Vector3(1.0, 1.0 + sin(_t * 1.7) * 0.035, 1.0)
+	if _dog_sit != null:
+		_update_dog_sit(delta)
+
+
+## One traffic step (see _process).
+func _step(delta: float) -> void:
 	_t += delta
 	_frame += 1
 	_collect_people()
@@ -1330,15 +1356,6 @@ func _process(delta: float) -> void:
 				_tick_door(c, delta)
 		i -= 1
 	_refresh_boxes()
-	if debug_overlaps:
-		_debug_overlap(delta)
-	_update_puffs(delta)
-	_update_walkers(delta)
-	_update_cow(delta)
-	if _dog != null:
-		_dog.scale = Vector3(1.0, 1.0 + sin(_t * 1.7) * 0.035, 1.0)
-	if _dog_sit != null:
-		_update_dog_sit(delta)
 
 
 # ---------------------------------------------------------------- phases
