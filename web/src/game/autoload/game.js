@@ -532,6 +532,9 @@ export class GameAutoload extends Node {
     // Year one, Stage 1 (17 Dec): the month, its goals or its done flag changed
     // (module "year").
     this.add_signals('year_changed'); // ()
+    // Year one, Stage 2 (17 Dec): a worker's hearts, the staff moment or the
+    // festival bonus changed (module "staff").
+    this.add_signals('staff_changed'); // ()
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -770,6 +773,9 @@ export class GameAutoload extends Node {
   _save_soon = -1.0;
   _paused_at = 0.0;
   _load_away = 0.0;
+  // Stage 2 clock guard (content plan X9.2): the newest real time ever seen
+  // (saved "max_seen"). clock_now() never runs back.
+  max_seen = 0.0;
 
   _stat_t = 0.0;
   _avg_line = 0.0;
@@ -1068,7 +1074,7 @@ export class GameAutoload extends Node {
       case NOTIFICATION_APPLICATION_RESUMED: {
         this._foreground = true;
         if (this._paused_at > 0.0) {
-          let away = Time.get_unix_time_from_system() - this._paused_at;
+          let away = maxf(0.0, this.clock_now() - this._paused_at);
           if (this._visiting) {
             // The time away is settled in visit_end() for the player's own dhaba.
             this._paused_at = 0.0;
@@ -1768,7 +1774,8 @@ export class GameAutoload extends Node {
     let d = this.station_def(id);
     let base = float(dget(d, "processing_base", 2.0));
     let div = float(dget(d, "processing_div", 1.025));
-    return base / pow(div, float(this.station_proc_level(id)));
+    // Stage 2: the cooks' hearts and leave (1.0 without the year).
+    return base / pow(div, float(this.station_proc_level(id))) / this._sys_float("staff", "station_mult", [id], 1.0);
   }
 
   // Travellers per minute the station can serve (employees x 60 / processing).
@@ -2406,7 +2413,8 @@ export class GameAutoload extends Node {
   // Seconds per bill: 5.0 / 1.02^(level - 1).
   galla_service_time(i) {
     let g = this._gdef();
-    return float(dget(g, "service_base", 5.0)) / pow(float(dget(g, "service_div", 1.02)), float(this.galla_level(i) - 1));
+    return float(dget(g, "service_base", 5.0)) / pow(float(dget(g, "service_div", 1.02)), float(this.galla_level(i) - 1))
+      / this._sys_float("staff", "person_mult", ["galla", i], 1.0);
   }
 
   // Travellers per minute (12.0 at level 1).
@@ -2579,7 +2587,8 @@ export class GameAutoload extends Node {
 
   // Upgrade speed multiplier: 1.05^(level - 1) (the panel's "speed").
   waiter_speed_mult(i = -1) {
-    return pow(float(dget(this._wdef(), "speed_step", 1.05)), float(this.waiter_level(i) - 1));
+    return pow(float(dget(this._wdef(), "speed_step", 1.05)), float(this.waiter_level(i) - 1))
+      * this._sys_float("staff", "person_mult", ["waiter", this._wi(i)], 1.0);
   }
 
   // Base waiter walk speed relative to a traveller's walk speed (waiters
@@ -2934,7 +2943,8 @@ export class GameAutoload extends Node {
     if (this.remove_ads) {
       m *= float(dget(inc, "remove_ads_mult", 1.0));
     }
-    return m;
+    // Stage 2: the regulars' tips less the partners' cut (1.0 without the year).
+    return m * this._sys_float("staff", "income_mult", [], 1.0);
   }
 
   // A traveller paid at a galla: applies VIP, credits instantly (same frame as
@@ -5555,7 +5565,9 @@ export class GameAutoload extends Node {
   // Offline pays offline.rate (round 2: 1/4) x the realistic
   // (throughput-limited, VIP applied) rate, capped at cap_hours (2 h).
   offline_rate_per_min() {
-    return this.real_income_per_min() * float(dget(this._odef(), "rate", 0.5));
+    // Stage 2: each junior partner adds 10 % (up to 55 %).
+    const r = float(dget(this._odef(), "rate", 0.5));
+    return this.real_income_per_min() * this._sys_float("staff", "away_rate", [r], r);
   }
 
   // Round 2 (decision 2): the WELCOME BACK popup may offer the rewarded-ad x2
@@ -5576,7 +5588,9 @@ export class GameAutoload extends Node {
   // Seconds the dhaba earns while away: offline.cap_hours (2 h), more with
   // the CHOWKIDAR (module "watch", 8 Dec).
   offline_cap_s() {
-    return this._sys_float("watch", "cap_s", [], float(dget(this._odef(), "cap_hours", 2.0)) * 3600.0);
+    const base = this._sys_float("watch", "cap_s", [], float(dget(this._odef(), "cap_hours", 2.0)) * 3600.0);
+    // Stage 2: each junior partner adds 2 h (up to 10 h).
+    return this._sys_float("staff", "cap_s", [base], base);
   }
 
   _offline_allowed() {
@@ -7398,6 +7412,76 @@ export class GameAutoload extends Node {
     return this._sys_dict("year", "close_month", [], {});
   }
 
+  // The current month's data ({} when the year is off or past the data).
+  year_month_data() {
+    return this._sys_dict("year", "md", [], {});
+  }
+
+  // ---------------------------------------------------------------- staff careers (Stage 2, 17 Dec) -> module "staff"
+  // Careers run (the year runs).
+  staff_on() {
+    return this._sys_bool("staff", "careers_on", [], false);
+  }
+
+  // The workers on the floor: [{key, name, role, station, hearts, loy, leave,
+  // partner, level}].
+  staff_team() {
+    return this._sys_arr("staff", "team", [], []);
+  }
+
+  // The staff moment waiting for an answer ({} = none).
+  staff_moment() {
+    return this._sys_dict("staff", "moment_state", [], {});
+  }
+
+  // The month's festival bonus, undecided ({} = none or decided).
+  staff_bonus_state() {
+    return this._sys_dict("staff", "bonus_state", [], {});
+  }
+
+  staff_bonus_decided() {
+    return this._sys_bool("staff", "bonus_decided", [], false);
+  }
+
+  // Answers the moment (kind "bonus": the festival bonus) with option `opt`.
+  staff_answer(kind, opt) {
+    return this._sys_bool("staff", "answer", [kind, opt], false);
+  }
+
+  // The salaam's day-7 staff gift.
+  staff_gift(amount) {
+    this._sys_call("staff", "gift", [amount]);
+  }
+
+  // Rani's shift report on WELCOME BACK ("" without the year).
+  shift_report(amount) {
+    if (!this.staff_on()) {
+      return "";
+    }
+    let bill = 0.0;
+    for (const id of this.station_ids()) {
+      if (this.is_built(id)) {
+        bill += this.price_mean(id) * this.order_share(id);
+      }
+    }
+    bill *= this.income_mult();
+    const served = int(Math.round(amount / maxf(0.01, bill)));
+    const parts = [];
+    parts.push(this.tr("Rani's report: about {n} travellers served.").replaceAll("{n}", Fmt.count(served)));
+    const m = this.staff_moment();
+    if (!dempty(m)) {
+      if (str(dget(m, "kind", "")) === "payday") {
+        parts.push(this.tr("It's payday."));
+      } else if (str(dget(m, "name", "")) !== "") {
+        parts.push(this.tr("{name} wants a word.").replaceAll("{name}", str(m["name"])));
+      }
+    }
+    if (this.phone_unread() > 0) {
+      parts.push(this.tr("Simran wrote."));
+    }
+    return parts.join(" ");
+  }
+
   // Debug (--year-goals=done) and tests.
   debug_year_finish() {
     if (OS.is_debug_build()) {
@@ -7619,7 +7703,16 @@ export class GameAutoload extends Node {
     if (this._date_pin >= 0) {
       return this._date_pin + int(float(Time.get_ticks_msec() - this._date_pin_ticks) / 1000.0);
     }
-    return int(Time.get_unix_time_from_system());
+    return int(this.clock_now());
+  }
+
+  // Stage 2 clock guard: the real time, never earlier than max_seen.
+  clock_now() {
+    const real = Time.get_unix_time_from_system();
+    if (real > this.max_seen) {
+      this.max_seen = real;
+    }
+    return this.max_seen;
   }
 
   // Debug builds: --date=YYYY-MM-DD and --away=SEC (build plan 2.7).
@@ -7864,6 +7957,7 @@ export class GameAutoload extends Node {
       "num_format": this.num_format,
       "counters": this.counters,
       "last_seen": Time.get_unix_time_from_system(),
+      "max_seen": this.clock_now(),
       "eco": int(dget(this.eco, "version", 3)),
       // Core and feel (build plan 2.5): optional keys, defaults on load.
       "renovations": this._renovations,
@@ -8216,7 +8310,8 @@ export class GameAutoload extends Node {
     // Set last: the setter emits and requests a save.
     this.hud_reveal = int(dget(d, "hud_reveal", HUD_PILL));
     let last_seen = float(dget(d, "last_seen", 0.0));
-    this._load_away = last_seen > 0.0 ? Time.get_unix_time_from_system() - last_seen : 0.0;
+    this.max_seen = maxf(this.max_seen, float(dget(d, "max_seen", 0.0)));
+    this._load_away = last_seen > 0.0 ? maxf(0.0, this.clock_now() - last_seen) : 0.0;
     if (this._debug_away >= 0.0) {
       this._load_away = this._debug_away;
       print(fmt("[game] away %d s (forced)", int(this._debug_away)));

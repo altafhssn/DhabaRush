@@ -834,6 +834,19 @@ func _chip_lines() -> bool:
 			if Game.year_on() and ScriptLines.has_line("fest_" + eid):
 				lid = "fest_" + eid
 			return _chip_note("event_start_" + wk, lid)
+	# Year one, Stage 2: a staff moment or the festival bonus waits.
+	if Game.staff_on():
+		var so: Object = Game.system("staff")
+		var sm: Dictionary = Game.staff_moment()
+		if not sm.is_empty() and so != null:
+			var mk: String = "staffm_%d" % int(so.get("moment_day"))
+			if not Game.note_seen(mk):
+				_forget_notes("staffm_")
+				return _chip_note(mk, "moment_payday" if str(sm.get("kind", "")) == "payday" else "moment_waiting")
+		if not Game.staff_bonus_state().is_empty():
+			var bk: String = "bonus_due_%d" % Game.year_month()
+			if not Game.note_seen(bk):
+				return _chip_note(bk, "bonus_due")
 	# Story (4 Nov): Rani points at Simran's first message once PHONE shows,
 	# and answers it once the player has read it (the phone closed: calm).
 	if not Game.note_seen("phone_first") and Game.phone_unread() > 0 and Game.hud_revealed("phone"):

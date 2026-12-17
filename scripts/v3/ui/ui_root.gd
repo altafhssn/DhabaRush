@@ -197,6 +197,8 @@ const QuitPopupScript := preload("res://scripts/v3/ui/quit_popup.gd")
 const GiftPopupScript := preload("res://scripts/v3/ui/gift_popup.gd")
 ## Year one, Stage 1 (17 Dec): the month card (goals / hisaab; no class_name).
 const YearPopupScript := preload("res://scripts/v3/ui/year_popup.gd")
+## Year one, Stage 2 (17 Dec): the TEAM card (staff moments, hearts).
+const TeamPopupScript := preload("res://scripts/v3/ui/team_popup.gd")
 const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
 const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
 const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")
@@ -257,6 +259,9 @@ var gift_popup: GiftPopupScript
 ## Year one: popup "year", opened by the HUD's month chip (open_year()) and
 ## by MunshiNotes once the month's goals are met (open_year("hisaab")).
 var year_popup: YearPopupScript
+## Stage 2: popup "team", opened by the HUD's TEAM (open_team()) and by the
+## month card's DECIDE on the festival bonus (open_team("bonus")).
+var team_popup: TeamPopupScript
 var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
 ## scripts/v3/ui/quit_popup.gd).
@@ -532,6 +537,13 @@ func _ready() -> void:
 	_popup_root.add_child(year_popup)
 	year_popup.close_pressed.connect(_on_popup_x)
 	year_popup.started.connect(_on_year_started)
+	year_popup.decide.connect(_on_year_decide)
+
+	team_popup = TeamPopupScript.new()
+	team_popup.name = "TeamPopup"
+	_popup_root.add_child(team_popup)
+	team_popup.close_pressed.connect(_on_popup_x)
+	team_popup.answered.connect(_on_team_answered)
 
 	# C5.2 / C6.1 / C6.3: the promotion carry-over popup.
 	promo_popup = PromoPopupScript.new()
@@ -1044,6 +1056,26 @@ func _on_year_started(month: int) -> void:
 	button_pressed.emit("year_start_%d" % month)
 
 
+## Stage 2: the month card's DECIDE (the festival bonus) swaps it for the
+## TEAM card's bonus.
+func _on_year_decide(_kind: String) -> void:
+	_hide_popup()
+	open_team.call_deferred("bonus")
+
+
+## Stage 2: the TEAM card; "bonus" shows the month's festival bonus first.
+func open_team(mode: String = "team") -> bool:
+	if current_popup != "":
+		return false
+	team_popup.open(mode)
+	_show_popup("team")
+	return true
+
+
+func _on_team_answered(kind: String, option: String) -> void:
+	button_pressed.emit("team_%s_%s" % [kind, option])
+
+
 func open_settings() -> void:
 	if current_popup != "":
 		return
@@ -1392,6 +1424,8 @@ func _hide_popup() -> void:
 			gift_popup.close()
 		"year":
 			year_popup.close()
+		"team":
+			team_popup.close()
 		"promo":
 			promo_popup.close()
 	if _dim_tw != null and _dim_tw.is_valid():
@@ -1854,6 +1888,8 @@ func _on_hud_button(id: String) -> void:
 			open_gift()
 		"year_chip":
 			open_year()
+		"team_button":
+			open_team()
 		"menu_button":
 			open_menu()
 		"home_button":
@@ -1908,7 +1944,7 @@ func _on_dim_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_popup_dim.accept_event()
 			# Only settings and the phone close on an outside tap; offers need their X.
-			if current_popup in ["settings", "phone", "gift", "year"] and not lock_close:
+			if current_popup in ["settings", "phone", "gift", "year", "team"] and not lock_close:
 				_hide_popup()
 
 

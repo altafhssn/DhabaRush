@@ -1,4 +1,4 @@
-// Port of scripts/v3/core/story.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/story.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
 //
 // Story (owner's design, 4 Nov 2026; Claude doc "Dhaba Rush Story Design"),
 // module "story": Simran's phone. The player builds the dhaba to win over
@@ -52,7 +52,24 @@ const MESSAGES = {
   mid_photo: 'Rani sent me a photo of your menu. I showed Papa. He zoomed in.',
   mid_hall: "Papa told his friend about a dhaba with an AC hall. He didn't say whose.",
   invite: 'Papa wants you to come home for dinner. Sunday. He said, bring the sister too.',
+  // Year one, Stage 2 (17 Dec): one note a day while the year runs (DAILY).
+  daily_1: "Good morning! Papa read the newspaper's food page out loud. He never does that.",
+  daily_2: 'Papa says a good dhaba keeps its tables clean before the rush, not after.',
+  daily_3: "Mummy asked what your chai costs. Papa said 'too little'. I think that's a compliment?",
+  daily_4: 'Papa respects people who pay their staff on time. He said it twice at lunch.',
+  daily_5: "He watched a cooking show and said 'a tandoor is a serious thing'. Hint, hint.",
+  daily_6: 'Papa asked if your workers stay long. He thinks loyal staff means an honest owner.',
+  daily_7: "One week of the year! I keep a calendar now. Don't laugh.",
+  daily_8: 'He drove the long way home today. Past your road. Pretended it was traffic.',
+  daily_9: 'Papa says festivals show who a businessman really is. Generous or greedy.',
+  daily_10: "Mummy sent you her achaar recipe. Papa doesn't know. Keep it that way.",
+  daily_11: 'Papa met a truck driver who talked about your lassi. He came home quiet.',
+  daily_12: "I told Papa you never close early. He said 'we'll see'. That's progress.",
 };
+// Year one, Stage 2: the daily notes in order, one a local day while the
+// year runs (after "day1", from the next day; GAP_S still applies).
+const DAILY = ['daily_1', 'daily_2', 'daily_3', 'daily_4', 'daily_5', 'daily_6', 'daily_7', 'daily_8', 'daily_9',
+  'daily_10', 'daily_11', 'daily_12'];
 // The story moments in the order they are tried (rules in _moment_due()).
 const MOMENTS = ['mid_dhaba', 'mid_kadai', 'mid_menu', 'mid_board', 'mid_photo', 'mid_hall', 'invite'];
 const MENU_DISHES = 8;
@@ -79,6 +96,7 @@ const BOARD_HOLD = 'board';
 
 export class Story extends RefCounted {
   static MESSAGES = MESSAGES;
+  static DAILY = DAILY;
   static REPLIES = REPLIES;
   static STAGE_TIPS = STAGE_TIPS;
   static AFTER_VISIT_S = AFTER_VISIT_S;
@@ -102,6 +120,8 @@ export class Story extends RefCounted {
   // stage (or "road") -> seconds it has been the limit without a break.
   _hold = {};
   _check_t = 0.0;
+  // Year one, Stage 2: the local day of the last daily note (-1 = not started).
+  _daily_day = -1;
 
   // ================================================================ module interface (plan 2.2)
   setup(g) {
@@ -112,7 +132,10 @@ export class Story extends RefCounted {
     if (this._inbox.is_empty() && this._visits === 0 && dempty(this._due)) {
       return {};
     }
-    return { inbox: this._inbox.duplicate(true), read: this._read, visits: this._visits, due: ddup(this._due) };
+    return {
+      inbox: this._inbox.duplicate(true), read: this._read, visits: this._visits, due: ddup(this._due),
+      dd: this._daily_day,
+    };
   }
 
   load_dict(d) {
@@ -135,11 +158,13 @@ export class Story extends RefCounted {
         }
       }
     }
+    this._daily_day = int(dget(d, 'dd', -1));
     // A loaded game counts as "a while since the last message".
     this._since = GAP_S;
   }
 
   reset() {
+    this._daily_day = -1;
     this._inbox = [];
     this._read = 0;
     this._visits = 0;
@@ -316,6 +341,9 @@ export class Story extends RefCounted {
     if (this._since < GAP_S) {
       return;
     }
+    if (this._daily_check()) {
+      return;
+    }
     const moment = this._moment_due();
     if (moment !== '') {
       this._receive(moment);
@@ -410,6 +438,36 @@ export class Story extends RefCounted {
       }
     }
     return '';
+  }
+
+  /** Year one, Stage 2: the next daily note on a later local day than the last
+   *  one (or than "day1"); true when one came. */
+  _daily_check() {
+    if (this.game === null || !this.game.has_method('year_on') || !bool(this.game.call('year_on'))) {
+      return false;
+    }
+    const today = this._today();
+    if (this._daily_day < 0) {
+      this._daily_day = today;   // the day "day1" (or the year) began: the first note comes tomorrow
+      this.game.request_save();
+      return false;
+    }
+    if (today <= this._daily_day) {
+      return false;
+    }
+    for (const id of DAILY) {
+      if (!this.has(id)) {
+        this._daily_day = today;
+        this._receive(id);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _today() {
+    const now = this.game.has_method('now_unix') ? int(this.game.call('now_unix')) : int(Time.get_unix_time_from_system());
+    return int(Math.floor(float(now + int(dget(Time.get_time_zone_from_system(), 'bias', 0)) * 60) / 86400.0));
   }
 
   _check_missed(away_s) {

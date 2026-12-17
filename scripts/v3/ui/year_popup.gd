@@ -8,7 +8,8 @@ extends Control
 ##    and the festival's title.
 ##  - One row per goal of Game.year_state(): a tick (green once met), the
 ##    goal's text and its progress ("12/25"); a pay goal has PAY with its
-##    price (Game.year_pay) until paid.
+##    price (Game.year_pay) until paid; a bonus goal (Stage 2) has DECIDE
+##    (signal decide: UiRoot opens the TEAM card's festival bonus).
 ##  - "Played this month: n min"; once every goal is met, CLOSE THE BOOKS
 ##    turns the card to the hisaab.
 ## Mode "hisaab" (Rani's month-end books; also opened by MunshiNotes once
@@ -21,6 +22,8 @@ extends Control
 
 signal close_pressed
 signal started(month: int)
+## Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus).
+signal decide(kind: String)
 
 const DESIGN := Vector2(600, 760)
 const HEAD_H := 92.0
@@ -201,7 +204,14 @@ func _build_rows(goals: Array) -> void:
 		prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var pay: UiButton = null
-		if str(g.get("kind", "")) == "pay":
+		if str(g.get("kind", "")) == "bonus":
+			pay = UiButton.new("DECIDE", UiKit.SAFFRON, Vector2(150, 76))
+			pay.name = "Decide%d" % (k + 1)
+			pay.set_font_sizes(22)
+			pay.position = Vector2(w - 166.0, (ROW_H - 76.0) * 0.5)
+			pay.tapped.connect(func() -> void: decide.emit("bonus"))
+			p.add_child(pay)
+		elif str(g.get("kind", "")) == "pay":
 			pay = UiButton.new("PAY", UiKit.SAFFRON, Vector2(150, 76))
 			pay.name = "Pay%d" % (k + 1)
 			pay.set_font_sizes(22)
@@ -254,7 +264,12 @@ func refresh() -> void:
 		sb.border_color = DONE_EDGE if done else UiKit.CARD.darkened(0.16)
 		var prog: Label = r["prog"]
 		var pay: UiButton = r["pay"]
-		if kind == "pay":
+		if kind == "bonus":
+			prog.visible = done
+			prog.text = tr("DONE")
+			if pay != null:
+				pay.visible = not done
+		elif kind == "pay":
 			prog.visible = done
 			prog.text = tr("PAID")
 			if pay != null:

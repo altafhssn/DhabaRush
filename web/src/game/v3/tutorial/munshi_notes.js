@@ -1,7 +1,7 @@
 // Port of scripts/v3/tutorial/munshi_notes.gd @ 4d42830 + friend visits steps 1-3 (29 Nov 2026) + year one Stage 1 (17 Dec 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Control, GObject, Vector2, Vector3, print, fmt, str, bool, float, dget, dhas, dvalues, is_dict,
-  is_instance_valid, maxf, int,
+  is_instance_valid, maxf, int, dempty,
 } from '../../../gd/index.js';
 import { Game, Refs, Fx, Analytics } from '../../autoload.js';
 import { ScriptLines } from './script_lines.js';
@@ -1008,6 +1008,24 @@ export class MunshiNotes extends Node {
           lid = "fest_" + eid;
         }
         return this._chip_note("event_start_" + wk, lid);
+      }
+    }
+    // Year one, Stage 2: a staff moment or the festival bonus waits.
+    if (Game.staff_on()) {
+      const so = Game.system("staff");
+      const sm = Game.staff_moment();
+      if (!dempty(sm) && so != null) {
+        const mk = fmt("staffm_%d", int(so.get("moment_day")));
+        if (!Game.note_seen(mk)) {
+          this._forget_notes("staffm_");
+          return this._chip_note(mk, str(dget(sm, "kind", "")) === "payday" ? "moment_payday" : "moment_waiting");
+        }
+      }
+      if (!dempty(Game.staff_bonus_state())) {
+        const bk = fmt("bonus_due_%d", Game.year_month());
+        if (!Game.note_seen(bk)) {
+          return this._chip_note(bk, "bonus_due");
+        }
       }
     }
     // Story (4 Nov): Rani points at Simran's first message once PHONE shows,

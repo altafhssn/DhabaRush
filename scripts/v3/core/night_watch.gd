@@ -35,7 +35,15 @@ func reset() -> void:
 # ================================================================ public (Game delegates here)
 ## Levels on sale (the shorter of the two economy lists).
 func max_level() -> int:
-	return mini(_list("watch_hours").size(), _list("watch_costs").size())
+	var n: int = mini(_list("watch_hours").size(), _list("watch_costs").size())
+	# Year one, Stage 2 (owner 17 Dec, Stage 0 numbers): a year game's
+	# CHOWKIDAR stops after economy year.watch_levels (2: 3 h, 4 h); the
+	# junior partners add the rest.
+	if game != null and game.has_method("year_on") and bool(game.call("year_on")):
+		var e: Variant = game.get("eco")
+		if e is Dictionary and (e as Dictionary).get("year") is Dictionary:
+			n = mini(n, int(((e as Dictionary)["year"] as Dictionary).get("watch_levels", n)))
+	return n
 
 
 func maxed() -> bool:

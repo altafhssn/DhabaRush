@@ -331,6 +331,10 @@ const LINES := {
 		"pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
 	},
 	"fest_loo": {"text": "The loo is blowing! Thirsty travellers are stopping. Tap [k]LOO[/k].", "pose": "worried", "chip": true},
+	# ---- Year one, Stage 2 (17 Dec): staff moments and the festival bonus (chips)
+	"moment_payday": {"text": "It's payday, Bhaiya! Tap [k]TEAM[/k] and pay everyone.", "pose": "ledger", "chip": true},
+	"moment_waiting": {"text": "Someone on the staff wants a word, Bhaiya. Tap [k]TEAM[/k].", "pose": "point", "chip": true},
+	"bonus_due": {"text": "Festival bonus time! Decide it on the month card, Bhaiya.", "pose": "cheer", "chip": true},
 	# ---- C6.5: Munshi-ji's delegation unlocks (20 task claims; chip)
 	"delegation_on": {"text": "Bhaiya, I'll claim finished task cards for you from now on.", "pose": "ledger", "chip": true},
 }

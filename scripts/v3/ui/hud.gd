@@ -74,6 +74,10 @@ extends CanvasLayer
 ##  under the meter at x 12 while Game.year_on() (after the tutorial); the
 ##  festival button moves under it. A tap emits button_pressed("year_chip")
 ##  after the gate allows "year_chip" (UiRoot opens the goals or hisaab card).
+## Stage 2 (17 Dec): TEAM (team_button) under SALAAM at the right edge while
+##  Game.staff_on(); a red "!" while a staff moment or the festival bonus
+##  waits; a tap opens the TEAM card (UiRoot.open_team()). GIFT's caption
+##  reads SALAAM.
 ##  - Debug prints: "[hud] meter revealed at <t>", "[hud] rate <before> ->
 ##    <after> in <s> s (<what>)" for the first rise of the "/min" within
 ##    RATE_RISE_S after a hire, table or signboard (also the rate_rose
@@ -85,7 +89,7 @@ signal rate_rose(before: float, after: float, secs: float, what: String)
 
 const EXTRAS := ["task_bar", "manager_button", "medal_button", "stats_button",
 		"shop_button", "staff_button", "build_button", "settings_button", "home_button",
-		"bottleneck_meter", "event_button", "phone_button", "menu_button", "gift_button", "year_chip"]
+		"bottleneck_meter", "event_button", "phone_button", "menu_button", "gift_button", "year_chip", "team_button"]
 ## Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL := {"task_bar": "tasks", "staff_button": "staff", "build_button": "build",
 		"stats_button": "stats", "settings_button": "gear", "bottleneck_meter": "meter",
@@ -191,6 +195,8 @@ var _meter: BottleneckMeter
 var _event_btn: EventButton
 ## Year one: the month chip.
 var _year_chip: Control
+## Stage 2: TEAM's red "!".
+var _team_badge: UiIcon
 var _rate_shown: float = 0.0
 var _rate_watch: Dictionary = {}    # {t0, before, what} while a hire is watched
 
@@ -254,6 +260,7 @@ func _ready() -> void:
 	UiKit.gconnect("phone_message", _on_phone_message)
 	UiKit.gconnect("gift_changed", _sync_gift)
 	UiKit.gconnect("year_changed", _sync_year)
+	UiKit.gconnect("staff_changed", _sync_team)
 	refresh_phone()
 	set_process(true)
 
@@ -534,6 +541,7 @@ func _build_buttons() -> void:
 	_caption(_buttons["stats_button"], "STATS", Rect2(-10, 70, 88, 26))
 	_build_phone_button()
 	_build_gift_button()
+	_build_team_button()
 	_caption(bb, "BUILD", Rect2(0, 100, 104, 26))
 	_build_staff_button()
 	_build_menu_button()
@@ -616,11 +624,24 @@ func _build_phone_button() -> void:
 func _build_gift_button() -> void:
 	var b: UiButton = _square("gift_button", "peti", UiKit.CREAM_BTN, Vector2(68, 68), Vector2(54, 54))
 	b.pivot_offset = b.size * 0.5
-	_caption(b, "GIFT", Rect2(-10, 70, 88, 26))
+	_caption(b, "SALAAM", Rect2(-16, 70, 100, 26))
 	var badge := UiIcon.new("excl", Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED)
 	badge.pad = 0.25
 	badge.position = Vector2(-7, -7)
 	b.add_child(badge)
+
+
+## Year one, Stage 2: TEAM, a cream square with the staff glyph and caption
+## TEAM; a red "!" while a staff moment or the festival bonus waits.
+func _build_team_button() -> void:
+	var b: UiButton = _square("team_button", "staff", UiKit.CREAM_BTN, Vector2(68, 68), Vector2(54, 54))
+	b.pivot_offset = b.size * 0.5
+	_caption(b, "TEAM", Rect2(-10, 70, 88, 26))
+	_team_badge = UiIcon.new("excl", Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED)
+	_team_badge.pad = 0.25
+	_team_badge.position = Vector2(-7, -7)
+	_team_badge.visible = false
+	b.add_child(_team_badge)
 
 
 func _caption(b: Control, text: String, r: Rect2) -> Label:
@@ -764,6 +785,13 @@ func _place_phone() -> void:
 		if _revealed("phone_button"):
 			y += 68.0 + 26.0 + PHONE_GAP
 		(_buttons["gift_button"] as Control).position = Vector2(st.position.x, y)
+	# Stage 2: TEAM under SALAAM (or in its place while SALAAM is hidden).
+	if _buttons.has("team_button"):
+		if bool(_extra_on.get("gift_button", false)):
+			y += 68.0 + 26.0 + PHONE_GAP
+		elif not _buttons.has("gift_button") and _revealed("phone_button"):
+			y += 68.0 + 26.0 + PHONE_GAP
+		(_buttons["team_button"] as Control).position = Vector2(st.position.x, y)
 
 
 func _place_side_buttons(animate: bool) -> void:
@@ -840,6 +868,8 @@ func _revealed(id: String) -> bool:
 			return Game.is_tutorial_done() and UiKit.gbool("gift_ready", [], false)
 		"year_chip":
 			return Game.is_tutorial_done() and UiKit.gbool("year_on", [], false)
+		"team_button":
+			return Game.is_tutorial_done() and UiKit.gbool("staff_on", [], false)
 	if REVEAL_EL.has(id):
 		return revealed(str(REVEAL_EL[id])) or _named_by_tutorial(id) or _pointed_at(id)
 	return _reveal >= 6
@@ -1010,6 +1040,7 @@ func _process(delta: float) -> void:
 		_sync_year()
 		_set_extra("event_button", _wanted("event_button"), true, 0.0, 0.15)
 		_sync_gift()
+		_sync_team()
 		if mode == "dialogue":
 			_set_extra("bottleneck_meter", _wanted("bottleneck_meter"), true, 0.0, 0.15)
 		_check_rate_watch(_rate_shown)
@@ -1365,11 +1396,31 @@ func _sync_gift(_v: Variant = null) -> void:
 	if not _buttons.has("gift_button"):
 		return
 	var on: bool = _wanted("gift_button")
-	if on and not bool(_extra_on.get("gift_button", false)):
+	var was: bool = bool(_extra_on.get("gift_button", false))
+	if on and not was:
 		_place_phone()
 		if OS.is_debug_build():
 			print("[hud] gift button shown")
 	_set_extra("gift_button", on, true, 0.0, 0.15)
+	# Stage 2: TEAM sits under SALAAM, so it moves when SALAAM comes or goes.
+	if on != was and _buttons.has("team_button"):
+		_place_phone()
+
+
+## Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the
+## festival bonus waits.
+func _sync_team(_v: Variant = null) -> void:
+	if not _buttons.has("team_button"):
+		return
+	var on: bool = _wanted("team_button")
+	var was: bool = bool(_extra_on.get("team_button", false))
+	_set_extra("team_button", on, true, 0.0, 0.15)
+	if on != was:
+		_place_phone()
+	if _team_badge != null:
+		var wait: bool = not (UiKit.gcall("staff_moment", [], {}) as Dictionary).is_empty() \
+				or not (UiKit.gcall("staff_bonus_state", [], {}) as Dictionary).is_empty()
+		_team_badge.visible = wait
 
 
 ## Year one: the month chip follows Game.year_on() (polled with BARAAT, and on

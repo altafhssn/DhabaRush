@@ -1,14 +1,18 @@
-// Port of scripts/v3/ui/gift_popup.gd @ 1330ec8+ (8 Dec 2026, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/gift_popup.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
 import {
   Control, Panel, Node, Vector2, Color, OS, HORIZONTAL_ALIGNMENT_CENTER,
-  print, fmt, str, int, float, bool, dget, is_dict, is_array,
+  print, fmt, str, int, float, bool, dget, is_dict, is_array, clampi, TextServer, HORIZONTAL_ALIGNMENT_LEFT,
+  VERTICAL_ALIGNMENT_CENTER,
 } from '../../../gd/index.js';
+import { NarratorFace } from './narrator_face.js';
 import { UiKit } from './ui_kit.js';
 import { UiIcon } from './ui_icon.js';
 import { UiButton } from './ui_button.js';
 import { Fmt } from '../core/fmt.js';
 
-// Daily gift (8 Dec 2026, owner): the GIFT card. UiRoot creates it on the
+// Daily gift (8 Dec 2026, owner): the GIFT card; since Stage 2 (17 Dec) Rani's
+// MORNING SALAAM: her face and a greeting for the day replace the line
+// "Come back every day. The gifts grow!". UiRoot creates it on the
 // popup layer and opens it with open_gift() as popup "gift" (50 % dim; an
 // outside tap or the X closes it).
 // (No class_name: UiRoot preloads it, like QuitPopup.)
@@ -31,6 +35,16 @@ const TILE = new Vector2(126, 138);
 const TILES_Y = 178.0;
 const DONE_FILL = new Color(0.86, 0.96, 0.82);
 const DONE_EDGE = new Color(0.55, 0.78, 0.5);
+// Stage 2: Rani's greeting for each day of the card (English msgids).
+const GREETINGS = [
+  "Salaam, Bhaiya! A new day on the highway. Here's a little something.",
+  'Salaam! The chai is on. Take this for the till.',
+  'Good morning, Bhaiya. Day three: the regulars noticed you came back.',
+  'Salaam! Halfway through the week. The staff are in good spirits.',
+  'Morning, Bhaiya. Five days running! Papa-ji would call that discipline.',
+  'Salaam! Almost a full week. Something bigger is coming tomorrow.',
+  "A full week, Bhaiya! Here's your gift, and one for the whole staff.",
+];
 
 export class GiftPopup extends Control {
   static DESIGN = DESIGN;
@@ -41,6 +55,7 @@ export class GiftPopup extends Control {
   static TILES_Y = TILES_Y;
   static DONE_FILL = DONE_FILL;
   static DONE_EDGE = DONE_EDGE;
+  static GREETINGS = GREETINGS;
 
   // Set by UiRoot (the reward burst).
   hud = null;
@@ -51,6 +66,7 @@ export class GiftPopup extends Control {
   _tiles_root = null;
   _tiles = [];      // [{panel, sb, amount, tick, note}]
   _tomorrow = null;
+  _greet = null;
   _sig = -1;
 
   constructor() {
@@ -113,14 +129,21 @@ export class GiftPopup extends Control {
     head.add_theme_stylebox_override('panel', hsb);
     this._body.add_child(head);
     UiKit.place(head, Vector2.ZERO, new Vector2(DESIGN.x, HEAD_H));
-    UiKit.label_in(head, 'DAILY GIFT', new Vector2(0, 12), new Vector2(DESIGN.x, 64), 32, Color.WHITE,
+    UiKit.label_in(head, 'MORNING SALAAM', new Vector2(0, 12), new Vector2(DESIGN.x, 64), 32, Color.WHITE,
       HORIZONTAL_ALIGNMENT_CENTER, 6, UiKit.MAROON_DARK);
     this.close_button = UiKit.close_button(52.0);
     this.close_button.position = new Vector2(DESIGN.x - 68.0, (HEAD_H - 52.0) * 0.5);
     this.close_button.tapped.connect(this.cb('_on_close'));
     head.add_child(this.close_button);
-    UiKit.label_in(this._body, 'Come back every day. The gifts grow!', new Vector2(0, HEAD_H + 22.0), new Vector2(DESIGN.x, 40), 23,
-      UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, 'body');
+    // Stage 2: Rani's face and her greeting for the card's day.
+    const face = NarratorFace.make(64.0);
+    face.position = new Vector2(PAD, HEAD_H + 10.0);
+    this._body.add_child(face);
+    this._greet = UiKit.label_in(this._body, '', new Vector2(PAD + 78.0, HEAD_H + 6.0), new Vector2(DESIGN.x - PAD * 2.0 - 78.0, 72), 22,
+      UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, 0, UiKit.INK, 'body');
+    this._greet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;
+    this._greet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
+    this._greet.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
     this._tiles_root = new Control();
     this._tiles_root.name = 'Tiles';
     this._tiles_root.mouse_filter = Control.MOUSE_FILTER_IGNORE;
@@ -193,6 +216,7 @@ export class GiftPopup extends Control {
     if (today_done && day === 0 && int(dget(st, 'total', 0)) > 0) {
       done_to = n;
     }
+    this._greet.text = this.tr(str(GREETINGS[clampi(day, 0, GREETINGS.size() - 1)]));
     const rv = dget(st, 'rewards', []);
     const rewards = is_array(rv) ? rv : [];
     for (let k = 0; k < this._tiles.size(); k++) {

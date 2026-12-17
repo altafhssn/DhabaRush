@@ -34,6 +34,9 @@ extends Control
 ## COLLECT still never moves while it is up.
 
 signal closed
+## Year one, Stage 2 (17 Dec): while the year runs, Rani's shift report
+## (Game.shift_report) replaces the top line, and a pay cut at the limit with
+## no CHOWKIDAR level on sale says "The galla was full after {h}."
 
 ## 8 Dec (CHOWKIDAR): the line with the away limit. MSG at the economy's own
 ## limit (2 h, its Hindi exists), MSG_H with the hours once it is raised.
@@ -42,6 +45,9 @@ const MSG_H := "Your staff kept the dhaba open while you were away (up to {h})."
 ## Shown in place of "You were away for ..." when the limit cut the pay and
 ## the CHOWKIDAR can still raise it.
 const MSG_LIMIT := "Limit reached: {h}. The CHOWKIDAR in BUILD raises it."
+## Year one, Stage 2: the galla filled up (the year runs, no CHOWKIDAR level
+## on sale now).
+const MSG_FULL := "The galla was full after {h}. Come back sooner for more!"
 const DESIGN := Vector2(600, 560)
 ## Card height without the x2 button.
 const SHORT_H := 462.0
@@ -130,6 +136,10 @@ func open(p_amount: float, p_seconds: float) -> void:
 	_amount.text = Fmt.money(amount)
 	_away.text = tr("You were away for %s.") % _duration(seconds)
 	_apply_limit()
+	# Year one, Stage 2: Rani's shift report replaces the general line.
+	var rep: String = str(UiKit.gcall("shift_report", [amount], ""))
+	if rep != "":
+		_msg.text = rep
 	_busy = false
 	double_button.set_affordable(true)
 	collect_button.set_affordable(true)
@@ -156,6 +166,9 @@ func _apply_limit() -> void:
 	var ws: Dictionary = wv if wv is Dictionary else {}
 	if seconds >= cap_s - 1.0 and bool(ws.get("unlocked", false)) and not bool(ws.get("maxed", true)):
 		_away.text = tr(MSG_LIMIT).replace("{h}", h)
+	elif seconds >= cap_s - 1.0 and UiKit.gbool("staff_on", [], false):
+		# Stage 2: the galla full signal (nothing in BUILD raises it now).
+		_away.text = tr(MSG_FULL).replace("{h}", h)
 
 
 func close() -> void:

@@ -9,7 +9,8 @@
 //    and the festival's title.
 //  - One row per goal of Game.year_state(): a tick (green once met), the
 //    goal's text and its progress ("12/25"); a pay goal has PAY with its
-//    price (Game.year_pay) until paid.
+//    price (Game.year_pay) until paid; a bonus goal (Stage 2) has DECIDE
+//    (signal decide: UiRoot opens the TEAM card's festival bonus).
 //  - "Played this month: n min"; once every goal is met, CLOSE THE BOOKS
 //    turns the card to the hisaab.
 // Mode "hisaab" (Rani's month-end books; also opened by MunshiNotes once
@@ -66,6 +67,8 @@ export class YearPopup extends Control {
     super();
     this.add_signals('close_pressed');
     this.add_signals('started'); // (month: int)
+    // Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus).
+    this.add_signals('decide'); // (kind: String)
     this.visible = false;
     this.mouse_filter = Control.MOUSE_FILTER_IGNORE;
   }
@@ -224,7 +227,14 @@ export class YearPopup extends Control {
       prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
       prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       let pay = null;
-      if (str(dget(g, 'kind', '')) === 'pay') {
+      if (str(dget(g, 'kind', '')) === 'bonus') {
+        pay = new UiButton('DECIDE', UiKit.SAFFRON, new Vector2(150, 76));
+        pay.name = fmt('Decide%d', k + 1);
+        pay.set_font_sizes(22);
+        pay.position = new Vector2(w - 166.0, (ROW_H - 76.0) * 0.5);
+        pay.tapped.connect(() => this.decide.emit('bonus'));
+        p.add_child(pay);
+      } else if (str(dget(g, 'kind', '')) === 'pay') {
         pay = new UiButton('PAY', UiKit.SAFFRON, new Vector2(150, 76));
         pay.name = fmt('Pay%d', k + 1);
         pay.set_font_sizes(22);
@@ -287,7 +297,13 @@ export class YearPopup extends Control {
       sb.border_color = done ? DONE_EDGE : UiKit.CARD.darkened(0.16);
       const prog = r['prog'];
       const pay = r['pay'];
-      if (kind === 'pay') {
+      if (kind === 'bonus') {
+        prog.visible = done;
+        prog.text = this.tr('DONE');
+        if (pay != null) {
+          pay.visible = !done;
+        }
+      } else if (kind === 'pay') {
         prog.visible = done;
         prog.text = this.tr('PAID');
         if (pay != null) {

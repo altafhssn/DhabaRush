@@ -1,4 +1,4 @@
-// Port of scripts/v3/core/night_watch.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/night_watch.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
 //
 // Module "watch" (8 Dec 2026, owner): the CHOWKIDAR, a night watchman
 // bought in BUILD. Each level raises the time the dhaba keeps earning while
@@ -40,7 +40,17 @@ export class NightWatch extends RefCounted {
   // ================================================================ public (Game delegates here)
   /** Levels on sale (the shorter of the two economy lists). */
   max_level() {
-    return mini(this._list('watch_hours').size(), this._list('watch_costs').size());
+    let n = mini(this._list('watch_hours').size(), this._list('watch_costs').size());
+    // Year one, Stage 2 (owner 17 Dec, Stage 0 numbers): a year game's
+    // CHOWKIDAR stops after economy year.watch_levels (2: 3 h, 4 h); the
+    // junior partners add the rest.
+    if (this.game !== null && this.game.has_method('year_on') && bool(this.game.call('year_on'))) {
+      const e = this.game.get('eco');
+      if (is_dict(e) && is_dict(dget(e, 'year', null))) {
+        n = mini(n, int(dget(e['year'], 'watch_levels', n)));
+      }
+    }
+    return n;
   }
 
   maxed() {

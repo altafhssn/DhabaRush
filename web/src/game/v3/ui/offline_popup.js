@@ -1,4 +1,7 @@
-// Port of scripts/v3/ui/offline_popup.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/offline_popup.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
+// Year one, Stage 2 (17 Dec): while the year runs, Rani's shift report
+// (Game.shift_report) replaces the top line, and a pay cut at the limit with
+// no CHOWKIDAR level on sale says "The galla was full after {h}."
 import {
   Control, Panel, HBoxContainer, BoxContainer, Vector2, Color, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_TOP,
   VERTICAL_ALIGNMENT_CENTER, int, float, bool, fmt, idiv, maxi, maxf, absf, dget, is_dict, unbind,
@@ -51,6 +54,9 @@ const MSG_H = 'Your staff kept the dhaba open while you were away (up to {h}).';
 // Shown in place of "You were away for ..." when the limit cut the pay and
 // the CHOWKIDAR can still raise it.
 const MSG_LIMIT = 'Limit reached: {h}. The CHOWKIDAR in BUILD raises it.';
+// Year one, Stage 2: the galla filled up (the year runs, no CHOWKIDAR level
+// on sale now).
+const MSG_FULL = 'The galla was full after {h}. Come back sooner for more!';
 const DESIGN = new Vector2(600, 560);
 /** Card height without the x2 button. */
 const SHORT_H = 462.0;
@@ -63,6 +69,7 @@ export class OfflinePopup extends Control {
   static MSG = MSG;
   static MSG_H = MSG_H;
   static MSG_LIMIT = MSG_LIMIT;
+  static MSG_FULL = MSG_FULL;
   static DESIGN = DESIGN;
   static SHORT_H = SHORT_H;
   static POLL_S = POLL_S;
@@ -153,6 +160,11 @@ export class OfflinePopup extends Control {
     this._amount.text = Fmt.money(this.amount);
     this._away.text = fmt(this.tr('You were away for %s.'), this._duration(this.seconds));
     this._apply_limit();
+    // Year one, Stage 2: Rani's shift report replaces the general line.
+    const rep = str(UiKit.gcall('shift_report', [this.amount], ''));
+    if (rep !== '') {
+      this._msg.text = rep;
+    }
     this._busy = false;
     this.double_button.set_affordable(true);
     this.collect_button.set_affordable(true);
@@ -180,6 +192,9 @@ export class OfflinePopup extends Control {
     const ws = is_dict(wv) ? wv : {};
     if (this.seconds >= cap_s - 1.0 && bool(dget(ws, 'unlocked', false)) && !bool(dget(ws, 'maxed', true))) {
       this._away.text = this.tr(MSG_LIMIT).replaceAll('{h}', h);
+    } else if (this.seconds >= cap_s - 1.0 && UiKit.gbool('staff_on', [], false)) {
+      // Stage 2: the galla full signal (nothing in BUILD raises it now).
+      this._away.text = this.tr(MSG_FULL).replaceAll('{h}', h);
     }
   }
 

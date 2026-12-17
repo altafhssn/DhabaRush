@@ -14,7 +14,8 @@
 //   goals: [{kind, ...}] (below), hisaab (Rani's month-end line).
 // Goal kinds: "event" (the month's festival track complete), "levels" n
 // (every built counter of `stations` at Lv n), "pay" id minutes (a one-off
-// payment of `minutes` of takings, e.g. the Baisakhi bonus), "built" id,
+// payment of `minutes` of takings), "bonus" (Stage 2: the month's festival
+// bonus decided, any choice; the month names it in "bonus"), "built" id,
 // "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n.
 // ("built" names its counter in "station"; "id" is always the goal's own id.)
 // Goals are checked only while the game is open (CHECK_S); all of them must
@@ -492,6 +493,12 @@ export class Year extends RefCounted {
         out['can_pay'] = have === 0 && !this.done && this.game.can_afford(cost);
         break;
       }
+      case 'bonus':
+        // Stage 2: the month's festival bonus decided (any choice, owner 17 Dec).
+        have = this.game.has_method('staff_bonus_decided') && bool(this.game.staff_bonus_decided()) ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', 'Decide the festival bonus'));
+        break;
       case 'built': {
         const bid = str(dget(g, 'station', ''));
         have = this.game.is_built(bid) ? 1 : 0;

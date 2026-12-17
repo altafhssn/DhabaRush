@@ -1,6 +1,7 @@
-// Port of scripts/v3/core/daily_gift.gd @ 1330ec8+ (8 Dec 2026, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/daily_gift.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
 //
-// Module "gift" (8 Dec 2026, owner): the daily gift. One gift per local
+// Module "gift" (8 Dec 2026, owner): the daily gift; since Stage 2 (17 Dec)
+// shown as Rani's MORNING SALAAM, and its last day adds a staff gift. One gift per local
 // calendar day once the tutorial is done, on a 7-day card that loops
 // (economy "daily_gift": day k pays minutes[k] minutes of
 // Game.reward_rate_per_min(), at least rate_floor a minute, rounded to 2
@@ -25,6 +26,8 @@ import { Analytics } from '../../autoload.js';
 
 const DEF = { rate_floor: 30.0, after_free_play_s: 180.0 };
 const CHECK_S = 1.0;
+// Stage 2: loyalty everyone gets on the card's last day (careers only).
+const STAFF_GIFT = 10;
 
 export class DailyGift extends RefCounted {
   static DEF = DEF;
@@ -167,6 +170,11 @@ export class DailyGift extends RefCounted {
     this._quote = -1.0;
     this._was_ready = false;
     this.game.add_reward(amt, 'daily_gift');
+    // Year one, Stage 2 (owner 17 Dec: the gift becomes Rani's morning salaam):
+    // the card's last day also brings a staff gift (+STAFF_GIFT loyalty).
+    if (k === this.days() - 1 && this.game.has_method('staff_gift')) {
+      this.game.staff_gift(STAFF_GIFT);
+    }
     Analytics.event('daily_gift', { day: k + 1, total: this.claimed, amount: amt });
     print(fmt('[gift] claimed day %d of %d: %.2f (total %d)', k + 1, this.days(), amt, this.claimed));
     this._emit_changed();

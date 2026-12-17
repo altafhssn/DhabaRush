@@ -68,6 +68,7 @@ import { GallaPanel as C_v3_ui_galla_panel } from './v3/ui/galla_panel.js';
 import { GiftPopup as C_v3_ui_gift_popup } from './v3/ui/gift_popup.js';
 import { YearChip as C_v3_ui_year_chip } from './v3/ui/year_chip.js';
 import { YearPopup as C_v3_ui_year_popup } from './v3/ui/year_popup.js';
+import { TeamPopup as C_v3_ui_team_popup } from './v3/ui/team_popup.js';
 import { HireSlot as C_v3_ui_hire_slot } from './v3/ui/hire_slot.js';
 import { Hud as C_v3_ui_hud } from './v3/ui/hud.js';
 import { MenuPanel as C_v3_ui_menu_panel } from './v3/ui/menu_panel.js';
@@ -196,6 +197,7 @@ const SCRIPTS = {
   'res://scripts/v3/ui/gift_popup.gd': [C_v3_ui_gift_popup, ''],
   'res://scripts/v3/ui/year_chip.gd': [C_v3_ui_year_chip, ''],
   'res://scripts/v3/ui/year_popup.gd': [C_v3_ui_year_popup, ''],
+  'res://scripts/v3/ui/team_popup.gd': [C_v3_ui_team_popup, ''],
   'res://scripts/v3/ui/hire_slot.gd': [C_v3_ui_hire_slot, 'HireSlot'],
   'res://scripts/v3/ui/hud.gd': [C_v3_ui_hud, 'Hud'],
   'res://scripts/v3/ui/menu_panel.gd': [C_v3_ui_menu_panel, ''],

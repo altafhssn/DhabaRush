@@ -104,6 +104,23 @@ func _claims() -> void:
 		var gd: Dictionary = g
 		if bool(gd.get("can_pay", false)):
 			game.call("year_pay", str(gd["id"]))
+	# Stage 2: the standard festival bonus once affordable; every staff moment
+	# answered (pay when it can, else the free answer).
+	var bs: Dictionary = game.call("staff_bonus_state") if game.has_method("staff_bonus_state") else {}
+	if not bs.is_empty():
+		var std: Dictionary = (bs.get("options", []) as Array)[1]
+		if bool(std.get("can", false)) and bool(game.call("staff_answer", "bonus", "standard")):
+			print("[pace] bonus standard at %.1f min" % (float(game.call("year_state").get("play_s", 0.0)) / 60.0))
+	var m: Dictionary = game.call("staff_moment") if game.has_method("staff_moment") else {}
+	if not m.is_empty():
+		var opts: Array = m.get("options", [])
+		var pick: String = ""
+		for o in opts:
+			if bool((o as Dictionary).get("can", false)):
+				pick = str((o as Dictionary)["id"])
+				break
+		if pick != "" and bool(game.call("staff_answer", str(m["kind"]), pick)):
+			print("[pace] moment %s -> %s" % [str(m["kind"]), pick])
 
 
 ## [cost, callable] for everything on sale now.

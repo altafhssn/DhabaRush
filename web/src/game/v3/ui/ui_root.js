@@ -29,6 +29,7 @@ import { MenuPop } from './menu_pop.js';
 import { QuitPopup } from './quit_popup.js';
 import { GiftPopup } from './gift_popup.js';
 import { YearPopup } from './year_popup.js';
+import { TeamPopup } from './team_popup.js';
 import { VisitCard } from './visit_card.js';
 import { VisitHud } from './visit_hud.js';
 import { NeighboursPopup } from './neighbours_popup.js';
@@ -286,6 +287,8 @@ export class UiRoot extends CanvasLayer {
   static get GiftPopupScript() { return GiftPopup; }
   // Year one, Stage 1 (17 Dec): the month card (goals / hisaab; no class_name).
   static get YearPopupScript() { return YearPopup; }
+  // Year one, Stage 2 (17 Dec): the TEAM card (staff moments, hearts).
+  static get TeamPopupScript() { return TeamPopup; }
   static get VisitCardScript() { return VisitCard; }
   static get VisitHudScript() { return VisitHud; }
   static get NeighboursScript() { return NeighboursPopup; }
@@ -334,6 +337,9 @@ export class UiRoot extends CanvasLayer {
   // Year one: popup "year", opened by the HUD's month chip (open_year()) and
   // by MunshiNotes once the month's goals are met (open_year("hisaab")).
   year_popup = null;
+  // Stage 2: popup "team", opened by the HUD's TEAM (open_team()) and by the
+  // month card's DECIDE on the festival bonus (open_team("bonus")).
+  team_popup = null;
   menu_pop = null;
   /** "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
    *  scripts/v3/ui/quit_popup.gd). */
@@ -615,6 +621,13 @@ export class UiRoot extends CanvasLayer {
     this._popup_root.add_child(this.year_popup);
     this.year_popup.close_pressed.connect(this.cb('_on_popup_x'));
     this.year_popup.started.connect(this.cb('_on_year_started'));
+    this.year_popup.decide.connect(this.cb('_on_year_decide'));
+
+    this.team_popup = new TeamPopup();
+    this.team_popup.name = 'TeamPopup';
+    this._popup_root.add_child(this.team_popup);
+    this.team_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.team_popup.answered.connect(this.cb('_on_team_answered'));
 
     // C5.2 / C6.1 / C6.3: the promotion carry-over popup.
     this.promo_popup = new PromoPopup();
@@ -1196,6 +1209,27 @@ export class UiRoot extends CanvasLayer {
     this.button_pressed.emit(fmt('year_start_%d', month));
   }
 
+  /** Stage 2: the month card's DECIDE (the festival bonus) swaps it for the
+   *  TEAM card's bonus. */
+  _on_year_decide(_kind) {
+    this._hide_popup();
+    this.call_deferred('open_team', 'bonus');
+  }
+
+  /** Stage 2: the TEAM card; "bonus" shows the month's festival bonus first. */
+  open_team(mode = 'team') {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    this.team_popup.open(mode);
+    this._show_popup('team');
+    return true;
+  }
+
+  _on_team_answered(kind, option) {
+    this.button_pressed.emit(fmt('team_%s_%s', kind, option));
+  }
+
   open_settings() {
     if (this.current_popup !== '') {
       return;
@@ -1608,6 +1642,9 @@ export class UiRoot extends CanvasLayer {
         break;
       case 'year':
         this.year_popup.close();
+        break;
+      case 'team':
+        this.team_popup.close();
         break;
       case 'promo':
         this.promo_popup.close();
@@ -2163,6 +2200,9 @@ export class UiRoot extends CanvasLayer {
       case 'year_chip':
         this.open_year();
         break;
+      case 'team_button':
+        this.open_team();
+        break;
       case 'menu_button':
         this.open_menu();
         break;
@@ -2229,7 +2269,7 @@ export class UiRoot extends CanvasLayer {
       if (mb.pressed && mb.button_index === MOUSE_BUTTON_LEFT) {
         this._popup_dim.accept_event();
         // Only settings and the phone close on an outside tap; offers need their X.
-        if (['settings', 'phone', 'gift', 'year'].has(this.current_popup) && !this.lock_close) {
+        if (['settings', 'phone', 'gift', 'year', 'team'].has(this.current_popup) && !this.lock_close) {
           this._hide_popup();
         }
       }

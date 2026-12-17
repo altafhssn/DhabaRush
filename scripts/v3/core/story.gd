@@ -56,7 +56,24 @@ const MESSAGES := {
 	"mid_photo": "Rani sent me a photo of your menu. I showed Papa. He zoomed in.",
 	"mid_hall": "Papa told his friend about a dhaba with an AC hall. He didn't say whose.",
 	"invite": "Papa wants you to come home for dinner. Sunday. He said, bring the sister too.",
+	# Year one, Stage 2 (17 Dec): one note a day while the year runs (DAILY).
+	"daily_1": "Good morning! Papa read the newspaper's food page out loud. He never does that.",
+	"daily_2": "Papa says a good dhaba keeps its tables clean before the rush, not after.",
+	"daily_3": "Mummy asked what your chai costs. Papa said 'too little'. I think that's a compliment?",
+	"daily_4": "Papa respects people who pay their staff on time. He said it twice at lunch.",
+	"daily_5": "He watched a cooking show and said 'a tandoor is a serious thing'. Hint, hint.",
+	"daily_6": "Papa asked if your workers stay long. He thinks loyal staff means an honest owner.",
+	"daily_7": "One week of the year! I keep a calendar now. Don't laugh.",
+	"daily_8": "He drove the long way home today. Past your road. Pretended it was traffic.",
+	"daily_9": "Papa says festivals show who a businessman really is. Generous or greedy.",
+	"daily_10": "Mummy sent you her achaar recipe. Papa doesn't know. Keep it that way.",
+	"daily_11": "Papa met a truck driver who talked about your lassi. He came home quiet.",
+	"daily_12": "I told Papa you never close early. He said 'we'll see'. That's progress.",
 }
+## Year one, Stage 2: the daily notes in order, one a local day while the
+## year runs (after "day1", from the next day; GAP_S still applies).
+const DAILY := ["daily_1", "daily_2", "daily_3", "daily_4", "daily_5", "daily_6", "daily_7", "daily_8", "daily_9",
+		"daily_10", "daily_11", "daily_12"]
 ## The story moments in the order they are tried (rules in _moment_due()).
 const MOMENTS := ["mid_dhaba", "mid_kadai", "mid_menu", "mid_board", "mid_photo", "mid_hall", "invite"]
 const MENU_DISHES := 8
@@ -94,6 +111,8 @@ var _since: float = INF
 ## stage (or "road") -> seconds it has been the limit without a break.
 var _hold: Dictionary = {}
 var _check_t: float = 0.0
+## Year one, Stage 2: the local day of the last daily note (-1 = not started).
+var _daily_day: int = -1
 
 
 # ================================================================ module interface (plan 2.2)
@@ -104,7 +123,8 @@ func setup(g: Node) -> void:
 func save_dict() -> Dictionary:
 	if _inbox.is_empty() and _visits == 0 and _due.is_empty():
 		return {}
-	return {"inbox": _inbox.duplicate(true), "read": _read, "visits": _visits, "due": _due.duplicate()}
+	return {"inbox": _inbox.duplicate(true), "read": _read, "visits": _visits, "due": _due.duplicate(),
+			"dd": _daily_day}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -121,11 +141,13 @@ func load_dict(d: Dictionary) -> void:
 		for k in (dv as Dictionary).keys():
 			if MESSAGES.has(str(k)) and not has(str(k)):
 				_due[str(k)] = maxf(0.0, float(dv[k]))
+	_daily_day = int(d.get("dd", -1))
 	# A loaded game counts as "a while since the last message".
 	_since = GAP_S
 
 
 func reset() -> void:
+	_daily_day = -1
 	_inbox = []
 	_read = 0
 	_visits = 0
@@ -275,6 +297,8 @@ func _check(step: float) -> void:
 		_hold[BOARD_HOLD] = float(_hold.get(BOARD_HOLD, 0.0)) + step
 	if _since < GAP_S:
 		return
+	if _daily_check():
+		return
 	var moment: String = _moment_due()
 	if moment != "":
 		_receive(moment)
@@ -345,6 +369,31 @@ func _moment_due() -> String:
 		if due:
 			return m
 	return ""
+
+
+## Year one, Stage 2: the next daily note on a later local day than the last
+## one (or than "day1"); true when one came.
+func _daily_check() -> bool:
+	if game == null or not game.has_method("year_on") or not bool(game.call("year_on")):
+		return false
+	var today: int = _today()
+	if _daily_day < 0:
+		_daily_day = today   # the day "day1" (or the year) began: the first note comes tomorrow
+		game.request_save()
+		return false
+	if today <= _daily_day:
+		return false
+	for id: String in DAILY:
+		if not has(id):
+			_daily_day = today
+			_receive(id)
+			return true
+	return false
+
+
+func _today() -> int:
+	var now: int = int(game.call("now_unix")) if game.has_method("now_unix") else int(Time.get_unix_time_from_system())
+	return int(floor(float(now + int(Time.get_time_zone_from_system().get("bias", 0)) * 60) / 86400.0))
 
 
 func _check_missed(away_s: float) -> void:

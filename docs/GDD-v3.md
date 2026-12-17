@@ -531,6 +531,42 @@ Caps never take away what is owned. Locked counters read "OPENS IN MAY" in BUILD
 
 **Measured in the real game (17 Dec).** A simple test player (the autopilot for the tutorial, then non-stop play that saves for counter levels and claims tasks, no adverts) finished April in 61.1 minutes with 67 purchases (1.1 a minute); its longest wait between purchases was 2 minutes. The paper test said 55.5 minutes. The festival and the level goal both finished at about 61 minutes; the bonus was paid at 31.
 
+### Staff careers and coming back (Stage 2, 17 Dec)
+
+Built on 17 Dec as Stage 2 of [the year-one plan](year-one/build-plan.md), in both games, only while the 12-month year runs (an old save keeps today's staff). Owner's choices of 17 Dec: the daily gift becomes the salaam; a hike never blocks levelling; the paper test's prices (hike 5 minutes of takings, partner 20, CHOWKIDAR stops at 4 h); any festival-bonus choice meets the month goal. Numbers live in the economy's `year.staff` block.
+
+**Hearts.** Every cook, waiter and cashier has 0 to 5 hearts (loyalty 0 to 100, a heart per 20); a new hire starts at 1. They grow by 1 point for each real day on the floor (also while away, at most 5 a week), +5 for payday, +3 for a thank-you, +10 for a paid raise, +15 for a paid stay, and with the festival bonus (none -5, standard +10, generous +20).
+
+| Hearts | Effect |
+|---|---|
+| 2 | Asks for a raise at Lv 25, 50 and 100 (a cook's level is its counter's), at most once a month |
+| 3 | Works 5 % faster (a cook: its share of the counter's cooks) |
+| 4 | Brings a regular: tips worth 5 % of an equal share of the takings |
+| 5 | With Lv 100 and 6 months served, can become a junior partner (from the month that allows it: month 7, not built yet) |
+
+**Staff moments.** One a real day, waiting for an answer under the HUD's TEAM button (a red "!" while one waits; Rani's chip points at it). The first comes 10 minutes into April.
+
+| Moment | When | Answers |
+|---|---|---|
+| Payday | Saturdays | PAY WAGES (free): +5 for everyone. Missed by the end of Saturday: nothing lost |
+| Raise | A 2-heart worker at a milestone | PAY RAISE (5 minutes of takings): +10; NOT NOW: -10, asks again after 3 days |
+| Partner | 5 hearts, Lv 100, 6 months, a month that allows partners (at most 3) | MAKE PARTNER (20 minutes): +2 h and +10 % away pay each (up to 10 h, 55 %), keeps 10 % of their counter's sales |
+| Stay offer | At most once a week, to the least loyal worker under 3 hearts | PAY TO STAY (5 minutes): +15; RANI TALKS (free, needs 2 hearts); LET GO: two days' leave, that place 20 % slower. Unanswered for 24 h = LET GO |
+| Thank-you | Any other day | THAT'S NICE: +3 |
+
+**The festival bonus.** April's goal "Decide the Baisakhi bonus" has DECIDE on the month card, which opens the TEAM card: NONE, STANDARD (3 minutes) or GENEROUS (6 minutes, also +10 % speed for the rest of the month and a gift box of 2 minutes back). Any choice meets the goal.
+
+**The TEAM card** shows the waiting moment and every worker with five hearts, ON LEAVE or PARTNER.
+
+**Coming back.**
+- The daily gift is now Rani's MORNING SALAAM (HUD caption SALAAM): her face and a greeting for each of the 7 days; day 7 also gives every worker +10 (careers only). The recipe star on later days waits for Stage 3 (recipe stars are not built).
+- Simran sends one note a day while the year runs (12 written), from the day after her first message.
+- WELCOME BACK carries Rani's shift report ("Rani's report: about N travellers served. Pinky wants a word. Simran wrote.") and, when the pay stopped at the limit with nothing in BUILD to raise it, "The galla was full after 4 h. Come back sooner for more!"
+- A year game's CHOWKIDAR has two levels (3 h, 4 h); partners add the rest.
+- The clock guard: the game's clock never runs back (saved `max_seen`), so moving the phone's date back pays nothing (away pay, payday, hearts, salaam) until the real date passes it.
+
+Not built: phone notifications (they need a phone build), the "Galla full!" browser tab title (Stage 5), recipe stars.
+
 ### Friend visits
 
 <!-- added 29 Nov 2026: step 1 of docs/visits, built but switched off until the studio has a visits server -->

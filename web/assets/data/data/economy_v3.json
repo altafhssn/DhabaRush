@@ -1845,11 +1845,26 @@
   "year": {
     "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Months 3 to 12 come in Stages 3 to 5; past the last month the year holds with no locks and the last month's prices.",
     "steep": 1.03,
+    "watch_levels": 2,
+    "staff": {
+      "_comment": "Year one, Stage 2 (17 Dec 2026): staff careers (scripts/v3/core/staff_records.gd), prices in minutes of takings, Stage 0 numbers (owner, 17 Dec): hike 5, partner 20 plus 10 % of their counter, stay incentive 5, festival bonus none / standard 3 / generous 6, a generous bonus's gift box 2. Each partner adds 2 h and 10 % to away pay, up to 10 h and 55 %. watch_levels: the CHOWKIDAR stops after 2 levels (3 h, 4 h) in a year game.",
+      "hike_minutes": 5.0,
+      "partner_minutes": 20.0,
+      "partner_cut": 0.1,
+      "stay_minutes": 5.0,
+      "bonus_minutes": [0.0, 3.0, 6.0],
+      "gift_box_minutes": 2.0,
+      "partner_hours": 2.0,
+      "partner_rate": 0.1,
+      "cap_hours_max": 10.0,
+      "rate_max": 0.55
+    },
     "months": [
       {
         "id": "april",
         "name": "APRIL",
         "festival": "baisakhi",
+        "bonus": "Baisakhi",
         "dial": 16.566,
         "band_from": 0,
         "level_cap": 125,
@@ -1875,9 +1890,8 @@
           },
           {
             "id": "baisakhi_bonus",
-            "kind": "pay",
-            "minutes": 3.0,
-            "text": "Pay the Baisakhi bonus"
+            "kind": "bonus",
+            "text": "Decide the Baisakhi bonus"
           }
         ],
         "hisaab": "April's books are closed, Bhaiya! The mela crowd ate well. Papa-ji still says 'tea stall'. Let May prove him wrong."

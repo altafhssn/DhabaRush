@@ -106,6 +106,15 @@ April, Baisakhi: the chai cart and the shack.
 
 ### Stage 2: staff careers and coming back
 
+**Built 17 Dec 2026 (not committed).** Hearts, payday, raises, stay offers,
+the festival bonus, junior partners (built, open from month 7), one staff
+moment a day under TEAM, the morning salaam, Simran's daily note, Rani's
+shift report, the galla-full line and the clock guard, in both games. What
+was built: [GDD-v3.md, "Staff careers and coming back"](../GDD-v3.md). Owner's
+choices of 17 Dec: gift becomes salaam; hikes never block levelling; Stage 0
+prices; any bonus choice meets the goal. Not built: phone notifications,
+recipe stars (the salaam's star waits for Stage 3).
+
 This is point 3 of your list, complete.
 
 - **Loyalty:** five hearts per worker, with the effects in the design (hike

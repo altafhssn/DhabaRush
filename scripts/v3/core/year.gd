@@ -13,7 +13,8 @@ extends RefCounted
 ##   goals: [{kind, ...}] (below), hisaab (Rani's month-end line).
 ## Goal kinds: "event" (the month's festival track complete), "levels" n
 ## (every built counter of `stations` at Lv n), "pay" id minutes (a one-off
-## payment of `minutes` of takings, e.g. the Baisakhi bonus), "built" id,
+## payment of `minutes` of takings), "bonus" (Stage 2: the month's festival
+## bonus decided, any choice; the month names it in "bonus"), "built" id,
 ## "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n.
 ## ("built" names its counter in "station"; "id" is always the goal's own id.)
 ## Goals are checked only while the game is open (CHECK_S); all of them must
@@ -424,6 +425,11 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 				_quotes[out["id"]] = cost
 			out["cost"] = cost
 			out["can_pay"] = have == 0 and not done and game.can_afford(cost)
+		"bonus":
+			# Stage 2: the month's festival bonus decided (any choice, owner 17 Dec).
+			have = 1 if (game.has_method("staff_bonus_decided") and bool(game.staff_bonus_decided())) else 0
+			need = 1
+			text = str(g.get("text", "Decide the festival bonus"))
 		"built":
 			var bid: String = str(g.get("station", ""))
 			have = 1 if game.is_built(bid) else 0

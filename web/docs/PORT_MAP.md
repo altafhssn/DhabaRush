@@ -79,6 +79,7 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/ui/gift_popup.gd | web/src/game/v3/ui/gift_popup.js | GiftPopup | Control | no class_name |
 | scripts/v3/ui/year_chip.gd | web/src/game/v3/ui/year_chip.js | YearChip | Control | no class_name |
 | scripts/v3/ui/year_popup.gd | web/src/game/v3/ui/year_popup.js | YearPopup | Control | no class_name |
+| scripts/v3/ui/team_popup.gd | web/src/game/v3/ui/team_popup.js | TeamPopup | Control | no class_name; inner class Hearts exported beside it |
 | scripts/v3/ui/hire_slot.gd | web/src/game/v3/ui/hire_slot.js | HireSlot | UiWorldTag |  |
 | scripts/v3/ui/hud.gd | web/src/game/v3/ui/hud.js | Hud | CanvasLayer |  |
 | scripts/v3/ui/menu_panel.gd | web/src/game/v3/ui/menu_panel.js | MenuPanel | UiFullPanel | no class_name |

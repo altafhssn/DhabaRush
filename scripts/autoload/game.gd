@@ -276,6 +276,9 @@ signal gift_changed()
 ## Year one, Stage 1 (17 Dec): the month, its goals or its done flag changed
 ## (module "year").
 signal year_changed()
+## Year one, Stage 2 (17 Dec): a worker's hearts, the staff moment or the
+## festival bonus changed (module "staff").
+signal staff_changed()
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -604,6 +607,11 @@ var _autosave_t: float = 0.0
 var _save_soon: float = -1.0
 var _paused_at: float = 0.0
 var _load_away: float = 0.0
+## Stage 2 clock guard (content plan X9.2): the newest real time ever seen
+## (saved "max_seen"). clock_now() never runs back, so moving the phone's date
+## back pays nothing (away pay, payday, hearts, the salaam) until the real
+## date passes it again.
+var max_seen: float = 0.0
 
 var _stat_t: float = 0.0
 var _avg_line: float = 0.0
@@ -883,7 +891,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_RESUMED:
 			_foreground = true
 			if _paused_at > 0.0:
-				var away: float = Time.get_unix_time_from_system() - _paused_at
+				var away: float = maxf(0.0, clock_now() - _paused_at)
 				if _visiting:
 					# The time away is settled in visit_end() for the player's own dhaba.
 					_paused_at = 0.0
@@ -1508,7 +1516,8 @@ func processing_time(id: String) -> float:
 	var d: Dictionary = station_def(id)
 	var base: float = float(d.get("processing_base", 2.0))
 	var div: float = float(d.get("processing_div", 1.025))
-	return base / pow(div, float(station_proc_level(id)))
+	# Stage 2: the cooks' hearts and leave (1.0 without the year).
+	return base / pow(div, float(station_proc_level(id))) / _sys_float("staff", "station_mult", [id], 1.0)
 
 
 ## Travellers per minute the station can serve (employees x 60 / processing).
@@ -2064,7 +2073,8 @@ func galla_level_maxed(i: int) -> bool:
 ## Seconds per bill: 5.0 / 1.02^(level - 1).
 func galla_service_time(i: int) -> float:
 	var g: Dictionary = _gdef()
-	return float(g.get("service_base", 5.0)) / pow(float(g.get("service_div", 1.02)), float(galla_level(i) - 1))
+	return float(g.get("service_base", 5.0)) / pow(float(g.get("service_div", 1.02)), float(galla_level(i) - 1)) \
+			/ _sys_float("staff", "person_mult", ["galla", i], 1.0)
 
 
 ## Travellers per minute (12.0 at level 1).
@@ -2227,7 +2237,8 @@ func waiter_level_maxed(i: int = -1) -> bool:
 
 ## Upgrade speed multiplier: 1.05^(level - 1) (the panel's "speed").
 func waiter_speed_mult(i: int = -1) -> float:
-	return pow(float(_wdef().get("speed_step", 1.05)), float(waiter_level(i) - 1))
+	return pow(float(_wdef().get("speed_step", 1.05)), float(waiter_level(i) - 1)) \
+			* _sys_float("staff", "person_mult", ["waiter", _wi(i)], 1.0)
 
 
 ## Base waiter walk speed relative to a traveller's walk speed (waiters
@@ -2553,7 +2564,8 @@ func income_mult() -> float:
 		m *= float(inc.get("vip_mult", 2.0))
 	if remove_ads:
 		m *= float(inc.get("remove_ads_mult", 1.0))
-	return m
+	# Stage 2: the regulars' tips less the partners' cut (1.0 without the year).
+	return m * _sys_float("staff", "income_mult", [], 1.0)
 
 
 ## A traveller paid at a galla: applies VIP, credits instantly (same frame as
@@ -4826,7 +4838,9 @@ func _odef() -> Dictionary:
 ## Offline pays offline.rate (round 2: 1/4) x the realistic
 ## (throughput-limited, VIP applied) rate, capped at cap_hours (2 h).
 func offline_rate_per_min() -> float:
-	return real_income_per_min() * float(_odef().get("rate", 0.5))
+	# Stage 2: each junior partner adds 10 % (up to 55 %).
+	var r: float = float(_odef().get("rate", 0.5))
+	return real_income_per_min() * _sys_float("staff", "away_rate", [r], r)
 
 
 ## Round 2 (decision 2): the WELCOME BACK popup may offer the rewarded-ad x2
@@ -4847,7 +4861,9 @@ func _ad_wait_after_return() -> void:
 ## Seconds the dhaba earns while away: offline.cap_hours (2 h), more with
 ## the CHOWKIDAR (module "watch", 8 Dec).
 func offline_cap_s() -> float:
-	return _sys_float("watch", "cap_s", [], float(_odef().get("cap_hours", 2.0)) * 3600.0)
+	var base: float = _sys_float("watch", "cap_s", [], float(_odef().get("cap_hours", 2.0)) * 3600.0)
+	# Stage 2: each junior partner adds 2 h (up to 10 h).
+	return _sys_float("staff", "cap_s", [base], base)
 
 
 func _offline_allowed() -> bool:
@@ -6516,6 +6532,71 @@ func year_close_month() -> Dictionary:
 	return _sys_dict("year", "close_month", [], {})
 
 
+## The current month's data ({} when the year is off or past the data).
+func year_month_data() -> Dictionary:
+	return _sys_dict("year", "md", [], {})
+
+
+# ---------------------------------------------------------------- staff careers (Stage 2, 17 Dec) -> module "staff"
+## Careers run (the year runs).
+func staff_on() -> bool:
+	return _sys_bool("staff", "careers_on", [], false)
+
+
+## The workers on the floor: [{key, name, role, station, hearts, loy, leave,
+## partner, level}].
+func staff_team() -> Array:
+	return _sys_arr("staff", "team", [], [])
+
+
+## The staff moment waiting for an answer ({} = none).
+func staff_moment() -> Dictionary:
+	return _sys_dict("staff", "moment_state", [], {})
+
+
+## The month's festival bonus, undecided ({} = none or decided).
+func staff_bonus_state() -> Dictionary:
+	return _sys_dict("staff", "bonus_state", [], {})
+
+
+func staff_bonus_decided() -> bool:
+	return _sys_bool("staff", "bonus_decided", [], false)
+
+
+## Answers the moment (kind "bonus": the festival bonus) with option `opt`.
+func staff_answer(kind: String, opt: String) -> bool:
+	return _sys_bool("staff", "answer", [kind, opt], false)
+
+
+## The salaam's day-7 staff gift.
+func staff_gift(amount: int) -> void:
+	_sys_call("staff", "gift", [amount])
+
+
+## Rani's shift report on WELCOME BACK ("" without the year): roughly how
+## many travellers were served, a waiting staff moment, Simran's unread note.
+func shift_report(amount: float) -> String:
+	if not staff_on():
+		return ""
+	var bill: float = 0.0
+	for id: String in station_ids():
+		if is_built(id):
+			bill += price_mean(id) * order_share(id)
+	bill *= income_mult()
+	var served: int = int(round(amount / maxf(0.01, bill)))
+	var parts: PackedStringArray = PackedStringArray()
+	parts.append(tr("Rani's report: about {n} travellers served.").replace("{n}", Fmt.count(served)))
+	var m: Dictionary = staff_moment()
+	if not m.is_empty():
+		if str(m.get("kind", "")) == "payday":
+			parts.append(tr("It's payday."))
+		elif str(m.get("name", "")) != "":
+			parts.append(tr("{name} wants a word.").replace("{name}", str(m["name"])))
+	if phone_unread() > 0:
+		parts.append(tr("Simran wrote."))
+	return " ".join(parts)
+
+
 ## Debug (--year-goals=done) and tests.
 func debug_year_finish() -> void:
 	if OS.is_debug_build():
@@ -6721,7 +6802,15 @@ func _ui_node() -> Node:
 func now_unix() -> int:
 	if _date_pin >= 0:
 		return _date_pin + int(float(Time.get_ticks_msec() - _date_pin_ticks) / 1000.0)
-	return int(Time.get_unix_time_from_system())
+	return int(clock_now())
+
+
+## Stage 2 clock guard: the real time, never earlier than max_seen.
+func clock_now() -> float:
+	var real: float = Time.get_unix_time_from_system()
+	if real > max_seen:
+		max_seen = real
+	return max_seen
 
 
 ## Debug builds: --date=YYYY-MM-DD and --away=SEC (build plan 2.7).
@@ -6938,6 +7027,7 @@ func _save_dict() -> Dictionary:
 		"num_format": num_format,
 		"counters": counters,
 		"last_seen": Time.get_unix_time_from_system(),
+		"max_seen": clock_now(),
 		"eco": int(eco.get("version", 3)),
 		# Core and feel (build plan 2.5): optional keys, defaults on load.
 		"renovations": _renovations,
@@ -7226,7 +7316,8 @@ func _apply_save(d: Dictionary) -> bool:
 	# Set last: the setter emits and requests a save.
 	hud_reveal = int(d.get("hud_reveal", HUD_PILL))
 	var last_seen: float = float(d.get("last_seen", 0.0))
-	_load_away = Time.get_unix_time_from_system() - last_seen if last_seen > 0.0 else 0.0
+	max_seen = maxf(max_seen, float(d.get("max_seen", 0.0)))
+	_load_away = maxf(0.0, clock_now() - last_seen) if last_seen > 0.0 else 0.0
 	if _debug_away >= 0.0:
 		_load_away = _debug_away
 		print("[game] away %d s (forced)" % int(_debug_away))

@@ -3,6 +3,10 @@
 //  under the meter at x 12 while Game.year_on() (after the tutorial); the
 //  festival button moves under it. A tap emits button_pressed("year_chip")
 //  after the gate allows "year_chip" (UiRoot opens the goals or hisaab card).
+// Stage 2 (17 Dec): TEAM (team_button) under SALAAM at the right edge while
+//  Game.staff_on(); a red "!" while a staff moment or the festival bonus
+//  waits; a tap opens the TEAM card (UiRoot.open_team()). GIFT's caption
+//  reads SALAAM.
 /**
  * v0.3 HUD (spec 4.1 / 4.2, J11, J12 receive side, J13, J16, J17).
  * Layer 10. The money and Sikke pills live on their own CanvasLayer that
@@ -99,7 +103,7 @@ import { Main3 } from '../main3.js';
 
 const EXTRAS = ['task_bar', 'manager_button', 'medal_button', 'stats_button',
   'shop_button', 'staff_button', 'build_button', 'settings_button', 'home_button',
-  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button', 'gift_button', 'year_chip'];
+  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button', 'gift_button', 'year_chip', 'team_button'];
 // Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL = {
   task_bar: 'tasks', staff_button: 'staff', build_button: 'build',
@@ -233,6 +237,8 @@ export class Hud extends CanvasLayer {
   _event_btn = null;
   // Year one: the month chip.
   _year_chip = null;
+  // Stage 2: TEAM's red "!".
+  _team_badge = null;
   _rate_shown = 0.0;
   _rate_watch = {};    // {t0, before, what} while a hire is watched
 
@@ -300,6 +306,7 @@ export class Hud extends CanvasLayer {
     UiKit.gconnect('phone_message', this.cb('_on_phone_message'));
     UiKit.gconnect('gift_changed', this.cb('_sync_gift'));
     UiKit.gconnect('year_changed', this.cb('_sync_year'));
+    UiKit.gconnect('staff_changed', this.cb('_sync_team'));
     this.refresh_phone();
     this.set_process(true);
   }
@@ -593,6 +600,7 @@ export class Hud extends CanvasLayer {
     this._caption(this._buttons['stats_button'], 'STATS', new Rect2(-10, 70, 88, 26));
     this._build_phone_button();
     this._build_gift_button();
+    this._build_team_button();
     this._caption(bb, 'BUILD', new Rect2(0, 100, 104, 26));
     this._build_staff_button();
     this._build_menu_button();
@@ -675,11 +683,24 @@ export class Hud extends CanvasLayer {
   _build_gift_button() {
     const b = this._square('gift_button', 'peti', UiKit.CREAM_BTN, new Vector2(68, 68), new Vector2(54, 54));
     b.pivot_offset = b.size.mul(0.5);
-    this._caption(b, 'GIFT', new Rect2(-10, 70, 88, 26));
+    this._caption(b, 'SALAAM', new Rect2(-16, 70, 100, 26));
     const badge = new UiIcon('excl', new Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED);
     badge.pad = 0.25;
     badge.position = new Vector2(-7, -7);
     b.add_child(badge);
+  }
+
+  /** Year one, Stage 2: TEAM, a cream square with the staff glyph and caption
+   *  TEAM; a red "!" while a staff moment or the festival bonus waits. */
+  _build_team_button() {
+    const b = this._square('team_button', 'staff', UiKit.CREAM_BTN, new Vector2(68, 68), new Vector2(54, 54));
+    b.pivot_offset = b.size.mul(0.5);
+    this._caption(b, 'TEAM', new Rect2(-10, 70, 88, 26));
+    this._team_badge = new UiIcon('excl', new Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED);
+    this._team_badge.pad = 0.25;
+    this._team_badge.position = new Vector2(-7, -7);
+    this._team_badge.visible = false;
+    b.add_child(this._team_badge);
   }
 
   _caption(b, text, r) {
@@ -831,6 +852,15 @@ export class Hud extends CanvasLayer {
       }
       this._buttons['gift_button'].position = new Vector2(st.position.x, y);
     }
+    // Stage 2: TEAM under SALAAM (or in its place while SALAAM is hidden).
+    if (dhas(this._buttons, 'team_button')) {
+      if (bool(dget(this._extra_on, 'gift_button', false))) {
+        y += 68.0 + 26.0 + PHONE_GAP;
+      } else if (!dhas(this._buttons, 'gift_button') && this._revealed('phone_button')) {
+        y += 68.0 + 26.0 + PHONE_GAP;
+      }
+      this._buttons['team_button'].position = new Vector2(st.position.x, y);
+    }
   }
 
   _place_side_buttons(animate) {
@@ -916,6 +946,8 @@ export class Hud extends CanvasLayer {
         return Game.is_tutorial_done() && UiKit.gbool('gift_ready', [], false);
       case 'year_chip':
         return Game.is_tutorial_done() && UiKit.gbool('year_on', [], false);
+      case 'team_button':
+        return Game.is_tutorial_done() && UiKit.gbool('staff_on', [], false);
     }
     if (dhas(REVEAL_EL, id)) {
       return Hud.revealed(str(REVEAL_EL[id])) || Hud._named_by_tutorial(id) || this._pointed_at(id);
@@ -1120,6 +1152,7 @@ export class Hud extends CanvasLayer {
       this._sync_year();
       this._set_extra('event_button', this._wanted('event_button'), true, 0.0, 0.15);
       this._sync_gift();
+      this._sync_team();
       if (this.mode === 'dialogue') {
         this._set_extra('bottleneck_meter', this._wanted('bottleneck_meter'), true, 0.0, 0.15);
       }
@@ -1535,13 +1568,37 @@ export class Hud extends CanvasLayer {
       return;
     }
     const on = this._wanted('gift_button');
-    if (on && !bool(dget(this._extra_on, 'gift_button', false))) {
+    const was = bool(dget(this._extra_on, 'gift_button', false));
+    if (on && !was) {
       this._place_phone();
       if (OS.is_debug_build()) {
         print('[hud] gift button shown');
       }
     }
     this._set_extra('gift_button', on, true, 0.0, 0.15);
+    // Stage 2: TEAM sits under SALAAM, so it moves when SALAAM comes or goes.
+    if (on !== was && dhas(this._buttons, 'team_button')) {
+      this._place_phone();
+    }
+  }
+
+  /** Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the
+   *  festival bonus waits. */
+  _sync_team(_v = null) {
+    if (!dhas(this._buttons, 'team_button')) {
+      return;
+    }
+    const on = this._wanted('team_button');
+    const was = bool(dget(this._extra_on, 'team_button', false));
+    this._set_extra('team_button', on, true, 0.0, 0.15);
+    if (on !== was) {
+      this._place_phone();
+    }
+    if (this._team_badge != null) {
+      const m = UiKit.gcall('staff_moment', [], {});
+      const b = UiKit.gcall('staff_bonus_state', [], {});
+      this._team_badge.visible = (is_dict(m) && !dempty(m)) || (is_dict(b) && !dempty(b));
+    }
   }
 
   /** Year one: the month chip follows Game.year_on() (polled with BARAAT, and on

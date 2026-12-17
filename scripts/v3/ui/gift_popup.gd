@@ -1,5 +1,7 @@
 extends Control
-## Daily gift (8 Dec 2026, owner): the GIFT card. UiRoot creates it on the
+## Daily gift (8 Dec 2026, owner): the GIFT card; since Stage 2 (17 Dec) Rani's
+## MORNING SALAAM: her face and a greeting for the day replace the line
+## "Come back every day. The gifts grow!". UiRoot creates it on the
 ## popup layer and opens it with open_gift() as popup "gift" (50 % dim; an
 ## outside tap or the X closes it).
 ## (No class_name: UiRoot preloads it, like QuitPopup.)
@@ -25,6 +27,16 @@ const TILE := Vector2(126, 138)
 const TILES_Y := 178.0
 const DONE_FILL := Color(0.86, 0.96, 0.82)
 const DONE_EDGE := Color(0.55, 0.78, 0.5)
+## Stage 2: Rani's greeting for each day of the card (English msgids).
+const GREETINGS := [
+	"Salaam, Bhaiya! A new day on the highway. Here's a little something.",
+	"Salaam! The chai is on. Take this for the till.",
+	"Good morning, Bhaiya. Day three: the regulars noticed you came back.",
+	"Salaam! Halfway through the week. The staff are in good spirits.",
+	"Morning, Bhaiya. Five days running! Papa-ji would call that discipline.",
+	"Salaam! Almost a full week. Something bigger is coming tomorrow.",
+	"A full week, Bhaiya! Here's your gift, and one for the whole staff.",
+]
 
 ## Set by UiRoot (the reward burst).
 var hud: Hud
@@ -35,6 +47,7 @@ var _body: Control
 var _tiles_root: Control
 var _tiles: Array = []      # [{panel, sb, amount, tick, note}]
 var _tomorrow: Label
+var _greet: Label
 var _sig: int = -1
 
 
@@ -93,14 +106,21 @@ func _build() -> void:
 	head.add_theme_stylebox_override("panel", hsb)
 	_body.add_child(head)
 	UiKit.place(head, Vector2.ZERO, Vector2(DESIGN.x, HEAD_H))
-	UiKit.label_in(head, "DAILY GIFT", Vector2(0, 12), Vector2(DESIGN.x, 64), 32, Color.WHITE,
+	UiKit.label_in(head, "MORNING SALAAM", Vector2(0, 12), Vector2(DESIGN.x, 64), 32, Color.WHITE,
 			HORIZONTAL_ALIGNMENT_CENTER, 6, UiKit.MAROON_DARK)
 	close_button = UiKit.close_button(52.0)
 	close_button.position = Vector2(DESIGN.x - 68.0, (HEAD_H - 52.0) * 0.5)
 	close_button.tapped.connect(_on_close)
 	head.add_child(close_button)
-	UiKit.label_in(_body, "Come back every day. The gifts grow!", Vector2(0, HEAD_H + 22.0), Vector2(DESIGN.x, 40), 23,
-			UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, "body")
+	# Stage 2: Rani's face and her greeting for the card's day.
+	var face: Control = NarratorFace.make(64.0)
+	face.position = Vector2(PAD, HEAD_H + 10.0)
+	_body.add_child(face)
+	_greet = UiKit.label_in(_body, "", Vector2(PAD + 78.0, HEAD_H + 6.0), Vector2(DESIGN.x - PAD * 2.0 - 78.0, 72), 22,
+			UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, 0, UiKit.INK, "body")
+	_greet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_greet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_greet.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_tiles_root = Control.new()
 	_tiles_root.name = "Tiles"
 	_tiles_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -168,6 +188,7 @@ func refresh() -> void:
 	var done_to: int = day
 	if today_done and day == 0 and int(st.get("total", 0)) > 0:
 		done_to = n
+	_greet.text = tr(str(GREETINGS[clampi(day, 0, GREETINGS.size() - 1)]))
 	var rv: Variant = st.get("rewards", [])
 	var rewards: Array = rv if rv is Array else []
 	for k in _tiles.size():
