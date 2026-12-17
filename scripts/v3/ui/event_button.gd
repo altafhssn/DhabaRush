@@ -74,6 +74,10 @@ func face() -> Control:
 ## Re-reads Game.event_state(): ring progress and the CLAIM badge.
 func refresh(_v: Variant = null) -> void:
 	var st: Dictionary = Game.event_state()
+	# Year one: a festival names its own button ("MELA").
+	var cap: String = str(st.get("button", CAPTION))
+	if cap != "" and _caption.text != cap:
+		_caption.text = cap
 	var served: int = int(st.get("served", 0))
 	var p: float = 1.0
 	var claim: bool = false

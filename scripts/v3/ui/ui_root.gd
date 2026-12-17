@@ -195,6 +195,8 @@ const Funnel := preload("res://scripts/v3/core/funnel.gd")
 const QuitPopupScript := preload("res://scripts/v3/ui/quit_popup.gd")
 ## Daily gift (8 Dec): the GIFT card (no class_name, like QuitPopup).
 const GiftPopupScript := preload("res://scripts/v3/ui/gift_popup.gd")
+## Year one, Stage 1 (17 Dec): the month card (goals / hisaab; no class_name).
+const YearPopupScript := preload("res://scripts/v3/ui/year_popup.gd")
 const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
 const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
 const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")
@@ -252,6 +254,9 @@ var settings_popup: SettingsPopup
 var phone_popup: PhonePopup
 ## Daily gift (8 Dec): popup "gift", opened by the HUD's GIFT (open_gift()).
 var gift_popup: GiftPopupScript
+## Year one: popup "year", opened by the HUD's month chip (open_year()) and
+## by MunshiNotes once the month's goals are met (open_year("hisaab")).
+var year_popup: YearPopupScript
 var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
 ## scripts/v3/ui/quit_popup.gd).
@@ -521,6 +526,12 @@ func _ready() -> void:
 	gift_popup.hud = hud
 	gift_popup.close_pressed.connect(_on_popup_x)
 	gift_popup.claimed.connect(_on_gift_claimed)
+
+	year_popup = YearPopupScript.new()
+	year_popup.name = "YearPopup"
+	_popup_root.add_child(year_popup)
+	year_popup.close_pressed.connect(_on_popup_x)
+	year_popup.started.connect(_on_year_started)
 
 	# C5.2 / C6.1 / C6.3: the promotion carry-over popup.
 	promo_popup = PromoPopupScript.new()
@@ -1013,6 +1024,26 @@ func _on_gift_claimed(_amount: float) -> void:
 	button_pressed.emit("gift_claim")
 
 
+## Year one: the month card, "goals" (the HUD chip; the hisaab once the
+## month is done) or "hisaab". False when another popup is open.
+func open_year(mode: String = "") -> bool:
+	if current_popup != "":
+		return false
+	var m: String = mode
+	if m == "":
+		m = "hisaab" if bool(Game.year_state().get("done", false)) else "goals"
+	year_popup.open(m)
+	_show_popup("year")
+	return true
+
+
+## Year one: START <MONTH> closed the books; the card goes and the next
+## month's line follows from MunshiNotes.
+func _on_year_started(month: int) -> void:
+	_hide_popup()
+	button_pressed.emit("year_start_%d" % month)
+
+
 func open_settings() -> void:
 	if current_popup != "":
 		return
@@ -1359,6 +1390,8 @@ func _hide_popup() -> void:
 			hud.refresh_phone()
 		"gift":
 			gift_popup.close()
+		"year":
+			year_popup.close()
 		"promo":
 			promo_popup.close()
 	if _dim_tw != null and _dim_tw.is_valid():
@@ -1819,6 +1852,8 @@ func _on_hud_button(id: String) -> void:
 			open_phone()
 		"gift_button":
 			open_gift()
+		"year_chip":
+			open_year()
 		"menu_button":
 			open_menu()
 		"home_button":
@@ -1873,7 +1908,7 @@ func _on_dim_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_popup_dim.accept_event()
 			# Only settings and the phone close on an outside tap; offers need their X.
-			if current_popup in ["settings", "phone", "gift"] and not lock_close:
+			if current_popup in ["settings", "phone", "gift", "year"] and not lock_close:
 				_hide_popup()
 
 

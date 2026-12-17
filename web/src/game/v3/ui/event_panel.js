@@ -1,8 +1,13 @@
-// Port of scripts/v3/ui/event_panel.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/event_panel.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
+// Year one, Stage 1 (17 Dec): a month's festival (Game.event_state() id not
+// "baraat") gets its own header (its title, e.g. "BAISAKHI MELA"), the info
+// card "All month long" with its info text, "Lasts all month" for the end
+// line and no Shaadi gate row. The info card is rebuilt when the event
+// changes.
 import {
   Control, Node, HBoxContainer, Vector2, Color, HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER,
   HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_CENTER, str, int, float, bool, fmt, idiv, maxi, mini, clampf,
-  dget, is_dict, print, bindv,
+  dget, is_dict, print, bindv, is_instance_valid,
 } from '../../../gd/index.js';
 import { Game } from '../../autoload.js';
 import { UiFullPanel } from './ui_full_panel.js';
@@ -47,6 +52,8 @@ export class EventPanel extends UiFullPanel {
   _bar = null;
   _rows = [];        // [{card, btn, done_pill, prog, owned, reward, goal}]
   _sig = '';
+  // Year one: the event the info card was built for.
+  _info_id = '';
 
   _configure() {
     this.title_text = 'BARAAT SPECIAL';
@@ -57,8 +64,16 @@ export class EventPanel extends UiFullPanel {
   }
 
   _build_body() {
-    this._info = this._make_info('baraat', 'This weekend only',
-      'A wedding party is on the road! Serve the guests from the baraat bus.', 3);
+    this._build_info('baraat', 'This weekend only', 'A wedding party is on the road! Serve the guests from the baraat bus.');
+  }
+
+  /** The info card for event `id` (year one: rebuilt for a festival). */
+  _build_info(id, title, text) {
+    if (this._info != null && is_instance_valid(this._info)) {
+      this._info.queue_free();
+    }
+    this._info_id = id;
+    this._info = this._make_info('baraat', title, text, 3);
     const people = new UiIcon('people', new Vector2(54, 54), Color.WHITE, UiKit.MAROON);
     people.bg_shape = 'rounded';
     people.pad = 0.18;
@@ -80,6 +95,17 @@ export class EventPanel extends UiFullPanel {
   }
 
   _before_open() {
+    const st0 = Game.event_state();
+    const eid = str(dget(st0, 'id', 'baraat'));
+    if (eid !== this._info_id) {
+      if (eid === 'baraat') {
+        this._build_info(eid, 'This weekend only', 'A wedding party is on the road! Serve the guests from the baraat bus.');
+        this._title.set_text(this.tr('BARAAT SPECIAL'));
+      } else {
+        this._build_info(eid, 'All month long', str(dget(st0, 'info', '')));
+        this._title.set_text(this.tr(str(dget(st0, 'title', ''))));
+      }
+    }
     this._rebuild();
     const st = Game.event_state();
     const goals = [];
@@ -132,7 +158,7 @@ export class EventPanel extends UiFullPanel {
     this._rows.clear();
     const steps = EventPanel._steps(Game.event_state());
     let y = UiFullPanel.ROWS_Y;
-    const gi = EventPanel.gate_step();
+    const gi = str(dget(Game.event_state(), 'id', 'baraat')) === 'baraat' ? EventPanel.gate_step() : -1;
     for (let i = 0; i < steps.size(); i++) {
       const s = steps[i];
       const h = ROW_H + (i === gi ? 34.0 : 0.0);
@@ -218,6 +244,9 @@ export class EventPanel extends UiFullPanel {
     const hh = idiv(secs, 3600);
     const mm = idiv(secs % 3600, 60);
     this._ends.text = this.tr('Ends in {h}h {m}m').replaceAll('{h}', str(hh)).replaceAll('{m}', str(mm));
+    if (float(dget(st, 'ends_in_s', 0.0)) < 0.0) {
+      this._ends.text = this.tr('Lasts all month');
+    }
     const owned_gate = bool(dget(st, 'gate_owned', false));
     for (let i = 0; i < mini(steps.size(), this._rows.size()); i++) {
       const s = steps[i];

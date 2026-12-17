@@ -1,7 +1,7 @@
-// Port of scripts/v3/tutorial/munshi_notes.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/tutorial/munshi_notes.gd @ 4d42830 + friend visits steps 1-3 (29 Nov 2026) + year one Stage 1 (17 Dec 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Control, GObject, Vector2, Vector3, print, fmt, str, bool, float, dget, dhas, dvalues, is_dict,
-  is_instance_valid, maxf,
+  is_instance_valid, maxf, int,
 } from '../../../gd/index.js';
 import { Game, Refs, Fx, Analytics } from '../../autoload.js';
 import { ScriptLines } from './script_lines.js';
@@ -241,6 +241,8 @@ export class MunshiNotes extends Node {
   static _session_t = 0.0;
 
   _t = 0.0;
+  // Year one: the month whose hisaab card already opened by itself this session.
+  _hisaab_auto = -1;
   _calm = 0.0;
   _busy = false;
   // Queued dish lines: [{"station", "dish"}]; _dish_wait = game seconds left
@@ -434,6 +436,10 @@ export class MunshiNotes extends Node {
     }
     // Core and feel C6.1 / C6.3: the promotion lines come first.
     if (this._promo_done_line() || this._promo_ready_line()) {
+      return;
+    }
+    // Year one: the hisaab card and a new month's line.
+    if (this._year_lines()) {
       return;
     }
     for (const v of STATIONS) {
@@ -995,7 +1001,13 @@ export class MunshiNotes extends Node {
       const wk = this._event_week();
       if (wk !== "" && !Game.note_seen("event_start_" + wk)) {
         this._forget_notes("event_start_");
-        return this._chip_note("event_start_" + wk, "event_start");
+        // Year one: a month's festival has its own line ("fest_<id>").
+        let lid = "event_start";
+        const eid = str(dget(Game.event_state(), "id", ""));
+        if (Game.year_on() && ScriptLines.has_line("fest_" + eid)) {
+          lid = "fest_" + eid;
+        }
+        return this._chip_note("event_start_" + wk, lid);
       }
     }
     // Story (4 Nov): Rani points at Simran's first message once PHONE shows,
@@ -1030,6 +1042,48 @@ export class MunshiNotes extends Node {
       }
     }
     return false;
+  }
+
+  // ================================================================ year one (Stage 1, 17 Dec)
+  /** Once the month's goals are met, Rani's hisaab card opens by itself (once
+   *  per month in a session; the month chip's "!" keeps it after a close). A
+   *  month that opens has its line ("year_<id>", note "year_<id>", dialogue).
+   *  The festival's chip is the event_start chip ("fest_<id>"). True when one
+   *  showed. */
+  _year_lines() {
+    const st = Game.year_state();
+    if (!bool(dget(st, "on", false))) {
+      return false;
+    }
+    const m = int(dget(st, "month", 0));
+    if (bool(dget(st, "done", false))) {
+      if (this._hisaab_auto === m) {
+        return false;
+      }
+      const ui = Refs.ui;
+      if (ui == null || !is_instance_valid(ui) || !ui.has_method("open_year")) {
+        return false;
+      }
+      if (!bool(ui.call("open_year", "hisaab"))) {
+        return false;
+      }
+      this._hisaab_auto = m;
+      this._calm = 0.0;
+      print(fmt("[munshi] hisaab card for month %d at %.1f", m, Refs.clock));
+      return true;
+    }
+    const id = str(dget(st, "id", ""));
+    if (id === "" || Game.note_seen("year_" + id) || !ScriptLines.has_line("year_" + id)) {
+      return false;
+    }
+    Game.mark_note("year_" + id);
+    this._calm = 0.0;
+    const dlg = Refs.dialogue;
+    if (dlg != null && is_instance_valid(dlg) && dlg.has_method("play")) {
+      dlg.call("play", ScriptLines.lines(["year_" + id]));
+    }
+    print(fmt("[munshi] line year_%s at %.1f", id, Refs.clock));
+    return true;
   }
 
   _chip_note(note, id) {

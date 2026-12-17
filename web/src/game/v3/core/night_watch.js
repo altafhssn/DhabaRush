@@ -1,4 +1,4 @@
-// Port of scripts/v3/core/night_watch.gd @ 1330ec8+ (8 Dec 2026, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/night_watch.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
 //
 // Module "watch" (8 Dec 2026, owner): the CHOWKIDAR, a night watchman
 // bought in BUILD. Each level raises the time the dhaba keeps earning while
@@ -12,7 +12,7 @@
 // No class_name: Game loads this by path. Saved under save["sys"]["watch"]:
 // {level}.
 import {
-  RefCounted, print, fmt, dget, is_dict, is_array, int, float, bool, mini, maxf, clampi, snappedf,
+  RefCounted, print, fmt, dget, is_dict, is_array, int, float, bool, mini, maxf, clampi, snappedf, str,
 } from '../../../gd/index.js';
 import { Analytics } from '../../autoload.js';
 
@@ -48,7 +48,20 @@ export class NightWatch extends RefCounted {
   }
 
   unlocked() {
-    return this.game !== null && this.game.is_tutorial_done() && !this._visiting();
+    return this.game !== null && this.game.is_tutorial_done() && !this._visiting() && this.opens() === '';
+  }
+
+  /** Year one (17 Dec): the month that sells the next level while this month
+   *  does not (watch_max), else "". */
+  opens() {
+    if (this.game === null || this.maxed() || !this.game.has_method('year_cap')) {
+      return '';
+    }
+    if (int(this.game.year_cap('watch_max', 99)) > this.level) {
+      return '';
+    }
+    const m = str(this.game.year_opens('watch_max', this.level + 1));
+    return m !== '' ? m : 'LATER';
   }
 
   /** Hours the dhaba earns while away at `lv` (-1 = the current level). */
@@ -70,14 +83,19 @@ export class NightWatch extends RefCounted {
     if (this.maxed()) {
       return 0.0;
     }
-    const mult = this.game !== null ? float(this.game.difficulty_cost_mult()) : 1.0;
+    // (Stage 0: the year's month dial leaves the CHOWKIDAR alone)
+    let mult = 1.0;
+    if (this.game !== null) {
+      mult = this.game.has_method('difficulty_base_mult') ? float(this.game.difficulty_base_mult())
+        : float(this.game.difficulty_cost_mult());
+    }
     return snappedf(float(this._list('watch_costs')[this.level]) * mult, 0.01);
   }
 
-  /** {level, max, hours, next_hours, cost, unlocked, maxed}. */
+  /** {level, max, hours, next_hours, cost, unlocked, maxed, opens}. */
   state() {
     return { level: this.level, max: this.max_level(), hours: this.cap_hours(), next_hours: this.cap_hours(this.level + 1),
-      cost: this.cost(), unlocked: this.unlocked(), maxed: this.maxed() };
+      cost: this.cost(), unlocked: this.unlocked(), maxed: this.maxed(), opens: this.opens() };
   }
 
   buy() {

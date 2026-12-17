@@ -1,4 +1,4 @@
-// Port of scripts/v3/core/baraat_event.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/baraat_event.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
 //
 // W1-SYSTEMS, module "event" (plan 2.1 / 2.2; C6.4 weekend baraat): on local
 // Saturday and Sunday (event.baraat.days), once the player has
@@ -21,6 +21,16 @@
 //    promotion resets the levels (Game.renovate / move_highway).
 //  - Steps paid without a CLAIM (window close, settle) add up in auto_paid
 //    (session only); the UI shows them with take_auto_paid().
+// Year one, Stage 1 (17 Dec 2026): the festival list. While the year runs
+// (module "year", Game.year_on()), the weekend baraat never opens; the
+// month's festival (Game.year_festival(): an economy "event" id such as
+// "baisakhi") runs instead, from its start_s of the month's play until the
+// month closes. Its window key is "y<month>:<id>" (never compared with the
+// weekend keys, never stored in last_week). Every key of economy
+// "event.<id>" overrides DEF; extra keys: title, info, button (the HUD
+// caption), goal_text, guests
+// ([[model ids], ...] in turn), bus, first_s. A festival has no Shaadi gate
+// (gate_step -1). wants_guests() stops its bus once the last step is done.
 import {
   RefCounted, OS, Time, print, fmt, dget, dhas, is_dict, str, int, float, bool, maxi, mini, maxf, posmod, pow,
   floorf, roundf, log,
@@ -33,6 +43,11 @@ const DEF = {
   days: [6, 0], min_free_play_s: 600.0, bus_interval_s: 120.0, riders: 6, min_room: 2,
   steps: [10, 25, 50], reward_minutes: [2.0, 4.0, 6.0], reward_min: [200.0, 400.0, 600.0], gate_step: 1,
 };
+// Year one: defaults of the festival-only keys.
+const XDEF = {
+  title: 'BARAAT', button: 'BARAAT', info: 'A wedding party is on the road! Serve the guests from the baraat bus.',
+  goal_text: 'Serve {n} guests', guests: [], bus: 'bus_baraat', first_s: 15.0, start_s: 0.0,
+};
 // Seconds between the tick's window checks.
 const CHECK_S = 1.0;
 const DAY_S = 86400;
@@ -40,10 +55,13 @@ const DAY_S = 86400;
 export class BaraatEvent extends RefCounted {
   static ID = ID;
   static DEF = DEF;
+  static XDEF = XDEF;
   static CHECK_S = CHECK_S;
   static DAY_S = DAY_S;
 
   game = null;
+  // Year one: the event the window runs ("baraat", a festival id, "" = none).
+  _id = ID;
 
   // Week key of the open window: the local date of that weekend's Saturday
   // ("" = no window open).
@@ -87,6 +105,8 @@ export class BaraatEvent extends RefCounted {
 
   load_dict(d) {
     this.week = str(dget(d, 'week', ''));
+    // Year one: a festival's key "y<month>:<id>" names its event.
+    this._id = this.week.begins_with('y') && this.week.find(':') > 0 ? this.week.substr(this.week.find(':') + 1) : ID;
     this.served = maxi(0, int(dget(d, 'served', 0)));
     this.claimed = this._no_claims();
     const cv = dget(d, 'claimed', []);
@@ -104,6 +124,7 @@ export class BaraatEvent extends RefCounted {
 
   /** A fresh game (wipe): no window, no guests, no gate. */
   reset() {
+    this._id = ID;
     this.week = '';
     this.served = 0;
     this.claimed = this._no_claims();
@@ -138,10 +159,15 @@ export class BaraatEvent extends RefCounted {
     return this._in_window(this._now());
   }
 
-  /** {active, id "baraat", served, steps [{goal, reward, done, claimed}],
-   *  ends_in_s, gate_owned, week}. reward = what CLAIM pays now. */
+  /** {active, id ("baraat" or the festival's), served, steps [{goal, reward,
+   *  done, claimed}], ends_in_s (-1 for a festival: it lasts the month),
+   *  gate_owned, week, title, info, festival}. reward = what CLAIM pays now. */
   state() {
     const now = this._now();
+    // (an open window keeps its own event until _check_window closes it)
+    if (this.week === '') {
+      this._id = this._cur();
+    }
     const steps = [];
     const goals = this._steps();
     for (let i = 0; i < goals.size(); i++) {
@@ -150,9 +176,30 @@ export class BaraatEvent extends RefCounted {
         claimed: i < this.claimed.size() ? bool(this.claimed[i]) : false,
       });
     }
+    const fest = this._id !== ID;
     return {
-      active: this._in_window(now), id: ID, served: this.served, steps: steps,
-      ends_in_s: this._ends_in(now), gate_owned: this._gate, week: this.week,
+      active: this._in_window(now), id: this._id, served: this.served, steps: steps,
+      ends_in_s: fest ? -1.0 : this._ends_in(now), gate_owned: this._gate, week: this.week,
+      title: str(this._cfg('title')), info: str(this._cfg('info')), button: str(this._cfg('button')), festival: fest,
+    };
+  }
+
+  /** Year one: the open event still wants guests (its last step is not done). */
+  wants_guests() {
+    const goals = this._steps();
+    return this.week !== '' && (goals.is_empty() || this.served < int(goals.back()));
+  }
+
+  /** Year one: the open event's bus keys for the Sim: {bus_interval_s,
+   *  riders, min_room, first_s, bus, guests}. */
+  bus_cfg() {
+    if (this.week === '') {
+      this._id = this._cur();
+    }
+    return {
+      bus_interval_s: float(this._cfg('bus_interval_s')), riders: int(this._cfg('riders')),
+      min_room: int(this._cfg('min_room')), first_s: float(this._cfg('first_s')), bus: str(this._cfg('bus')),
+      guests: this._cfg('guests'),
     };
   }
 
@@ -164,11 +211,11 @@ export class BaraatEvent extends RefCounted {
     }
     this.served += 1;
     const goals = this._steps();
-    const gs = int(this._cfg('gate_step'));
+    const gs = this._id === ID ? int(this._cfg('gate_step')) : -1;
     for (let i = 0; i < goals.size(); i++) {
       if (this.served === int(goals[i])) {
         print(fmt('[event] step %d done (%d guests)', i + 1, this.served));
-        Analytics.event('event_goal', { id: ID, step: i + 1 });
+        Analytics.event('event_goal', { id: this._id, step: i + 1 });
       }
     }
     if (!this._gate && gs >= 0 && gs < goals.size() && this.served >= int(goals[gs])) {
@@ -269,26 +316,29 @@ export class BaraatEvent extends RefCounted {
       return;
     }
     const now = this._now();
+    const cur = this._cur();
     if (this._in_window(now)) {
-      const wk = BaraatEvent._week_key(now);
+      const wk = this._key(now, cur);
       if (this.week !== wk) {
         if (this.week !== '') {
-          this._close('new weekend');
+          this._close(cur === ID ? 'new weekend' : 'new festival');
         }
+        this._id = cur;
         this.week = wk;
-        if (wk > this._last_week) {
+        if (cur === ID && wk > this._last_week) {
           this._last_week = wk;
         }
         this.served = 0;
         this.claimed = this._no_claims();
-        print(fmt('[event] baraat on (week %s)', wk));
-        Analytics.event('event_start', { id: ID });
+        print(fmt('[event] %s on (%s %s)', cur, cur === ID ? 'week' : 'key', wk));
+        Analytics.event('event_start', { id: cur });
         this._emit_changed();
         this.game.request_save();
       }
     } else if (this.week !== '') {
       this._close('window closed');
-      print('[event] baraat off');
+      print(fmt('[event] %s off', this._id));
+      this._id = cur;
     }
   }
 
@@ -312,7 +362,7 @@ export class BaraatEvent extends RefCounted {
     const amount = this._reward(i);
     this.claimed[i] = true;
     this.game.add_reward(amount, 'event');
-    Analytics.event('event_reward', { id: ID, step: i + 1 });
+    Analytics.event('event_reward', { id: this._id, step: i + 1 });
     return amount;
   }
 
@@ -333,7 +383,15 @@ export class BaraatEvent extends RefCounted {
     if (this._forced === 'on') {
       return true;
     }
-    if (!this._allowed() || !this.game.is_tutorial_done()) {
+    if (!this.game.is_tutorial_done()) {
+      return false;
+    }
+    // Year one: the month's festival, never the weekend baraat (the year has
+    // its own debug switch, --year, so no --event is needed).
+    if (this._year_on()) {
+      return this._cur() !== '' && bool(this.game.call('year_festival_open'));
+    }
+    if (!this._allowed()) {
       return false;
     }
     const fp = this.game.get('free_play_s');
@@ -370,6 +428,27 @@ export class BaraatEvent extends RefCounted {
   }
 
   // ================================================================ helpers
+  /** Year one: the event that runs now: the month's festival while the year
+   *  is on ("" = none this month), else the weekend baraat. */
+  _cur() {
+    if (this._year_on()) {
+      return str(this.game.call('year_festival'));
+    }
+    return ID;
+  }
+
+  _year_on() {
+    return this.game !== null && this.game.has_method('year_on') && bool(this.game.call('year_on'));
+  }
+
+  /** The window key: the weekend's Saturday, or "y<month>:<id>" for a festival. */
+  _key(now, cur) {
+    if (cur !== ID) {
+      return fmt('y%d:%s', int(this.game.call('year_month')), cur);
+    }
+    return BaraatEvent._week_key(now);
+  }
+
   _steps() {
     return this._arr('steps');
   }
@@ -401,13 +480,13 @@ export class BaraatEvent extends RefCounted {
     if (is_dict(e)) {
       const ev = dget(e, 'event', null);
       if (is_dict(ev)) {
-        const b = dget(ev, ID, null);
+        const b = dget(ev, this._id !== '' ? this._id : ID, null);
         if (is_dict(b) && dhas(b, key)) {
           return b[key];
         }
       }
     }
-    return DEF[key];
+    return dhas(DEF, key) ? DEF[key] : dget(XDEF, key, null);
   }
 
   _arr(key) {

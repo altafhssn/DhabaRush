@@ -660,6 +660,9 @@ static func reason_text(id: String) -> String:
 		return UiKit.t("AFTER %s") % UiKit.station_name(r.substr(9))
 	if r.begins_with("waiters:"):
 		return UiKit.t("NEEDS %d WAITERS") % int(r.substr(8))
+	# Year one: a later month opens it ("month:<NAME>", "" = past the data).
+	if r.begins_with("month:"):
+		return UiKit.t("OPENS IN %s") % UiKit.t(r.substr(6)) if r.length() > 6 else UiKit.t("OPENS LATER")
 	if r == "disabled":
 		return UiKit.t("SOON")
 	return ""
@@ -1126,6 +1129,12 @@ func _refresh_watch_row() -> void:
 	soon.visible = not unlocked
 	if not unlocked:
 		var txt: String = UiKit.t("AFTER THE TUTORIAL")
+		# Year one: a later month sells it.
+		var op: String = str(st.get("opens", ""))
+		if op == "LATER":
+			txt = UiKit.t("OPENS LATER")
+		elif op != "":
+			txt = UiKit.t("OPENS IN %s") % UiKit.t(op)
 		if soon.text != txt:
 			soon.text = txt
 			soon.add_theme_font_size_override("font_size", _fit_px(txt, REASON_PX, REASON_MAX_W))

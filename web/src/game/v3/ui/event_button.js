@@ -1,7 +1,7 @@
-// Port of scripts/v3/ui/event_button.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/event_button.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
 import {
   Control, Vector2, Color, HORIZONTAL_ALIGNMENT_CENTER, PI, TAU, int, float, bool, maxi, maxf, clampf, absf, dget,
-  is_dict, callable_valid,
+  is_dict, callable_valid, str,
 } from '../../../gd/index.js';
 import { Game } from '../../autoload.js';
 import { UiKit } from './ui_kit.js';
@@ -89,6 +89,11 @@ export class EventButton extends Control {
   /** Re-reads Game.event_state(): ring progress and the CLAIM badge. */
   refresh(_v = null) {
     const st = Game.event_state();
+    // Year one: a festival names its own button ("MELA").
+    const cap = str(dget(st, 'button', CAPTION));
+    if (cap !== '' && this._caption.text !== cap) {
+      this._caption.text = cap;
+    }
     const served = int(dget(st, 'served', 0));
     let p = 1.0;
     let claim = false;

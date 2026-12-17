@@ -1,4 +1,8 @@
-// Port of scripts/v3/ui/hud.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/hud.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
+// Year one, Stage 1 (17 Dec): the month chip (year_chip.js, year_chip())
+//  under the meter at x 12 while Game.year_on() (after the tutorial); the
+//  festival button moves under it. A tap emits button_pressed("year_chip")
+//  after the gate allows "year_chip" (UiRoot opens the goals or hisaab card).
 /**
  * v0.3 HUD (spec 4.1 / 4.2, J11, J12 receive side, J13, J16, J17).
  * Layer 10. The money and Sikke pills live on their own CanvasLayer that
@@ -86,6 +90,7 @@ import { TaskBar } from './task_bar.js';
 import { NextChip } from './next_chip.js';
 import { BottleneckMeter } from './bottleneck_meter.js';
 import { EventButton } from './event_button.js';
+import { YearChip } from './year_chip.js';
 import { StaffRows } from './staff_rows.js';
 import { Fmt } from '../core/fmt.js';
 import { Layout3 } from '../world/layout3.js';
@@ -94,7 +99,7 @@ import { Main3 } from '../main3.js';
 
 const EXTRAS = ['task_bar', 'manager_button', 'medal_button', 'stats_button',
   'shop_button', 'staff_button', 'build_button', 'settings_button', 'home_button',
-  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button', 'gift_button'];
+  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button', 'gift_button', 'year_chip'];
 // Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL = {
   task_bar: 'tasks', staff_button: 'staff', build_button: 'build',
@@ -226,6 +231,8 @@ export class Hud extends CanvasLayer {
   /** Core and feel widgets. */
   _meter = null;
   _event_btn = null;
+  // Year one: the month chip.
+  _year_chip = null;
   _rate_shown = 0.0;
   _rate_watch = {};    // {t0, before, what} while a hire is watched
 
@@ -292,6 +299,7 @@ export class Hud extends CanvasLayer {
     // Story: Simran's messages.
     UiKit.gconnect('phone_message', this.cb('_on_phone_message'));
     UiKit.gconnect('gift_changed', this.cb('_sync_gift'));
+    UiKit.gconnect('year_changed', this.cb('_sync_year'));
     this.refresh_phone();
     this.set_process(true);
   }
@@ -320,6 +328,24 @@ export class Hud extends CanvasLayer {
     return this._event_btn;
   }
 
+  /** Year one: the month chip (null before it is built). */
+  year_chip() {
+    return this._year_chip;
+  }
+
+  /** Year one: the month chip under the meter while it shows, then the festival
+   *  button under it (or under the meter). */
+  _place_event() {
+    let y = this._meter.position.y + BottleneckMeter.SIZE.y + EVENT_GAP;
+    if (this._year_chip != null) {
+      this._year_chip.position = new Vector2(12.0, y);
+      if (bool(dget(this._extra_on, 'year_chip', false))) {
+        y += float(this._year_chip.size.y) + EVENT_GAP;
+      }
+    }
+    this._event_btn.position = new Vector2(EVENT_X, y);
+  }
+
   /** The screen rect the wall-ad bubble keeps clear of (the BARAAT button
    *  while it shows; Rect2() otherwise). */
   bubble_avoid_rect() {
@@ -343,6 +369,8 @@ export class Hud extends CanvasLayer {
         return this._meter != null ? this._meter.road_control() : null;
       case 'event_button':
         return this._event_btn;
+      case 'year_chip':
+        return this._year_chip;
       case 'money_pill':
         return this._money_pill;
       case 'next_chip':
@@ -527,6 +555,13 @@ export class Hud extends CanvasLayer {
     this._event_btn.visible = false;
     this._event_btn.modulate = this._event_btn.modulate.with_a(0.0);
     this._root.add_child(this._event_btn);
+    this._year_chip = new YearChip();
+    this._year_chip.name = 'year_chip';
+    this._year_chip.gate = this.cb('_allowed');
+    this._year_chip.visible = false;
+    this._year_chip.modulate = this._year_chip.modulate.with_a(0.0);
+    this._year_chip.pressed.connect(() => this.button_pressed.emit('year_chip'));
+    this._root.add_child(this._year_chip);
   }
 
   _build_buttons() {
@@ -711,7 +746,7 @@ export class Hud extends CanvasLayer {
     this._place_phone();
     // Core and feel: the meter under the strip (left), BARAAT under the meter.
     this._meter.position = new Vector2(12.0, this._task_y + TaskBar.BAR_SIZE.y + METER_GAP);
-    this._event_btn.position = new Vector2(EVENT_X, this._meter.position.y + BottleneckMeter.SIZE.y + EVENT_GAP);
+    this._place_event();
     this._buttons['shop_button'].position = new Vector2(15, this._bottom - 102.0);
     this._buttons['staff_button'].position = new Vector2(15, this._bottom - 102.0 - 4.0);
     this._buttons['menu_button'].position = new Vector2(15 + STAFF_SIZE.x + MENU_GAP, this._bottom - 102.0 - 4.0);
@@ -879,6 +914,8 @@ export class Hud extends CanvasLayer {
         return Game.is_tutorial_done() && Game.event_active();
       case 'gift_button':
         return Game.is_tutorial_done() && UiKit.gbool('gift_ready', [], false);
+      case 'year_chip':
+        return Game.is_tutorial_done() && UiKit.gbool('year_on', [], false);
     }
     if (dhas(REVEAL_EL, id)) {
       return Hud.revealed(str(REVEAL_EL[id])) || Hud._named_by_tutorial(id) || this._pointed_at(id);
@@ -974,6 +1011,8 @@ export class Hud extends CanvasLayer {
         return this._meter;
       case 'event_button':
         return this._event_btn;
+      case 'year_chip':
+        return this._year_chip;
     }
     return this._buttons[id];
   }
@@ -1078,6 +1117,7 @@ export class Hud extends CanvasLayer {
       this._poll_reveal();
       // Core and feel: BARAAT follows the event window; the meter follows
       // the Director's lesson in dialogue mode (no signal for either).
+      this._sync_year();
       this._set_extra('event_button', this._wanted('event_button'), true, 0.0, 0.15);
       this._sync_gift();
       if (this.mode === 'dialogue') {
@@ -1502,6 +1542,23 @@ export class Hud extends CanvasLayer {
       }
     }
     this._set_extra('gift_button', on, true, 0.0, 0.15);
+  }
+
+  /** Year one: the month chip follows Game.year_on() (polled with BARAAT, and on
+   *  Game.year_changed); the festival button moves under it. */
+  _sync_year(_v = null) {
+    if (this._year_chip == null) {
+      return;
+    }
+    const on = this._wanted('year_chip');
+    const was = bool(dget(this._extra_on, 'year_chip', false));
+    this._set_extra('year_chip', on, true, 0.0, 0.15);
+    if (on !== was) {
+      this._place_event();
+      if (OS.is_debug_build()) {
+        print(fmt('[hud] month chip %s', on ? 'shown' : 'hidden'));
+      }
+    }
   }
 
   /** C6.4: the event window opened or closed, or its track moved. */

@@ -1764,7 +1764,166 @@
         600.0
       ],
       "gate_step": 1
+    },
+    "baisakhi": {
+      "_comment": "Year one, Stage 1 (17 Dec 2026): April's festival, read by baraat_event.gd while the year runs. It opens start_s into the month's play and lasts until the month closes; a bus every bus_interval_s brings min(riders, room) guests (the first after first_s: the tractor convoy). Steps and rewards from the Stage 0 paper test (docs/year-one/stage0-result.md): 126 guests at about 2.4 a minute hold the month at about 55 minutes. The baraat bus stands in for a tractor until its art is approved.",
+      "title": "BAISAKHI MELA",
+      "button": "MELA",
+      "info": "The harvest is in! Farmers are on the highway all month. Serve the mela guests.",
+      "goal_text": "Serve {n} mela guests",
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_farmer",
+          "trav_sardar"
+        ],
+        [
+          "trav_sardar",
+          "trav_farmer"
+        ]
+      ]
+    },
+    "loo": {
+      "_comment": "Year one, Stage 1: May's festival (numbers only until Stage 3 writes its story and rules).",
+      "title": "LOO AFTERNOON",
+      "button": "LOO",
+      "info": "The hot loo wind is blowing. Thirsty travellers stop for a cold drink. Serve them!",
+      "goal_text": "Serve {n} thirsty guests",
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_techie",
+          "trav_elder"
+        ],
+        [
+          "trav_elder",
+          "trav_techie"
+        ]
+      ]
     }
+  },
+  "year": {
+    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Months 3 to 12 come in Stages 3 to 5; past the last month the year holds with no locks and the last month's prices.",
+    "steep": 1.03,
+    "months": [
+      {
+        "id": "april",
+        "name": "APRIL",
+        "festival": "baisakhi",
+        "dial": 16.566,
+        "band_from": 0,
+        "level_cap": 125,
+        "stations": [
+          "chai",
+          "tandoor"
+        ],
+        "grow": 1,
+        "tables_max": 3,
+        "waiters_max": 2,
+        "gallas_max": 1,
+        "sign_max": 0,
+        "watch_max": 0,
+        "goals": [
+          {
+            "id": "mela",
+            "kind": "event"
+          },
+          {
+            "id": "lv25",
+            "kind": "levels",
+            "n": 25
+          },
+          {
+            "id": "baisakhi_bonus",
+            "kind": "pay",
+            "minutes": 3.0,
+            "text": "Pay the Baisakhi bonus"
+          }
+        ],
+        "hisaab": "April's books are closed, Bhaiya! The mela crowd ate well. Papa-ji still says 'tea stall'. Let May prove him wrong."
+      },
+      {
+        "id": "may",
+        "name": "MAY",
+        "festival": "loo",
+        "dial": 8.542,
+        "band_from": 25,
+        "level_cap": 140,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi"
+        ],
+        "grow": 1,
+        "tables_max": 3,
+        "waiters_max": 2,
+        "gallas_max": 1,
+        "sign_max": 0,
+        "watch_max": 0,
+        "goals": [
+          {
+            "id": "lassi",
+            "kind": "built",
+            "station": "lassi"
+          },
+          {
+            "id": "tables3",
+            "kind": "tables",
+            "n": 3
+          },
+          {
+            "id": "lv40",
+            "kind": "levels",
+            "n": 40
+          },
+          {
+            "id": "loo",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "May is done, Bhaiya. Even the loo couldn't stop us. June next!"
+      }
+    ]
   },
   "delegation": {
     "munshi_claims": {

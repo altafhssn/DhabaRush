@@ -319,6 +319,18 @@ const LINES := {
 	},
 	# ---- C6.4: once per weekend, as the BARAAT button appears (chip)
 	"event_start": {"text": "A baraat is coming this weekend! Tap [k]BARAAT[/k].", "pose": "cheer", "chip": true},
+	# ---- Year one, Stage 1 (17 Dec 2026): a month opens (dialogue, once) and
+	#      its festival starts (chip, as event_start). English only (Hindi frozen).
+	"year_april": {
+		"text": "Bhaiya, it's April: Baisakhi month! Our goals are on the [k]APRIL[/k] card. Finish them all and we close the books.",
+		"pose": "cheer", "enter": "bottom", "chain": ["ledger"], "dim": true,
+	},
+	"fest_baisakhi": {"text": "A tractor convoy! The farmers are back from the mandi. Tap [k]MELA[/k].", "pose": "cheer", "chip": true},
+	"year_may": {
+		"text": "May, Bhaiya. The loo wind is coming. A cold [n]LASSI[/n] will sell like water!",
+		"pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
+	},
+	"fest_loo": {"text": "The loo is blowing! Thirsty travellers are stopping. Tap [k]LOO[/k].", "pose": "worried", "chip": true},
 	# ---- C6.5: Munshi-ji's delegation unlocks (20 task claims; chip)
 	"delegation_on": {"text": "Bhaiya, I'll claim finished task cards for you from now on.", "pose": "ledger", "chip": true},
 }

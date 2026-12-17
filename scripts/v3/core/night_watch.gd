@@ -43,7 +43,18 @@ func maxed() -> bool:
 
 
 func unlocked() -> bool:
-	return game != null and game.is_tutorial_done() and not _visiting()
+	return game != null and game.is_tutorial_done() and not _visiting() and opens() == ""
+
+
+## Year one (17 Dec): the month that sells the next level while this month
+## does not (watch_max), else "".
+func opens() -> String:
+	if game == null or maxed() or not game.has_method("year_cap"):
+		return ""
+	if int(game.year_cap("watch_max", 99)) > level:
+		return ""
+	var m: String = str(game.year_opens("watch_max", level + 1))
+	return m if m != "" else "LATER"
 
 
 ## Hours the dhaba earns while away at `lv` (-1 = the current level).
@@ -63,14 +74,17 @@ func cap_s() -> float:
 func cost() -> float:
 	if maxed():
 		return 0.0
-	var mult: float = float(game.difficulty_cost_mult()) if game != null else 1.0
+	# (Stage 0: the year's month dial leaves the CHOWKIDAR alone)
+	var mult: float = 1.0
+	if game != null:
+		mult = float(game.difficulty_base_mult()) if game.has_method("difficulty_base_mult") else float(game.difficulty_cost_mult())
 	return snappedf(float(_list("watch_costs")[level]) * mult, 0.01)
 
 
-## {level, max, hours, next_hours, cost, unlocked, maxed}.
+## {level, max, hours, next_hours, cost, unlocked, maxed, opens}.
 func state() -> Dictionary:
 	return {"level": level, "max": max_level(), "hours": cap_hours(), "next_hours": cap_hours(level + 1),
-			"cost": cost(), "unlocked": unlocked(), "maxed": maxed()}
+			"cost": cost(), "unlocked": unlocked(), "maxed": maxed(), "opens": opens()}
 
 
 func buy() -> bool:

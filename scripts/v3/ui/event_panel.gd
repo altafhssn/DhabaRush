@@ -17,6 +17,11 @@ extends UiFullPanel
 ## Gate ids: "event_claim_<i>", "panel_close". Refreshed every POLL s while
 ## open and on Game.event_changed. Debug print on open: "[ui] event panel:
 ## served <n>, steps <goals>, ends in <s> s".
+## Year one, Stage 1 (17 Dec): a month's festival (Game.event_state() id not
+## "baraat") gets its own header (its title, e.g. "BAISAKHI MELA"), the info
+## card "All month long" with its info text, "Lasts all month" for the end
+## line and no Shaadi gate row. The info card is rebuilt when the event
+## changes.
 
 const ROW_H := 132.0
 const BAR_SIZE := Vector2(420, 24)
@@ -31,6 +36,8 @@ var _ends: Label
 var _bar: UiLevelBar
 var _rows: Array = []        # [{card, btn, done_pill, prog, owned, reward, goal}]
 var _sig: String = ""
+## Year one: the event the info card was built for.
+var _info_id: String = ""
 
 
 func _configure() -> void:
@@ -42,8 +49,15 @@ func _configure() -> void:
 
 
 func _build_body() -> void:
-	_info = _make_info("baraat", "This weekend only",
-			"A wedding party is on the road! Serve the guests from the baraat bus.", 3)
+	_build_info("baraat", "This weekend only", "A wedding party is on the road! Serve the guests from the baraat bus.")
+
+
+## The info card for event `id` (year one: rebuilt for a festival).
+func _build_info(id: String, title: String, text: String) -> void:
+	if _info != null and is_instance_valid(_info):
+		_info.queue_free()
+	_info_id = id
+	_info = _make_info("baraat", title, text, 3)
 	var people := UiIcon.new("people", Vector2(54, 54), Color.WHITE, UiKit.MAROON)
 	people.bg_shape = "rounded"
 	people.pad = 0.18
@@ -65,6 +79,15 @@ func _connect_game() -> void:
 
 
 func _before_open() -> void:
+	var st0: Dictionary = Game.event_state()
+	var eid: String = str(st0.get("id", "baraat"))
+	if eid != _info_id:
+		if eid == "baraat":
+			_build_info(eid, "This weekend only", "A wedding party is on the road! Serve the guests from the baraat bus.")
+			_title.set_text(tr("BARAAT SPECIAL"))
+		else:
+			_build_info(eid, "All month long", str(st0.get("info", "")))
+			_title.set_text(tr(str(st0.get("title", ""))))
 	_rebuild()
 	var st: Dictionary = Game.event_state()
 	var goals: PackedStringArray = PackedStringArray()
@@ -111,7 +134,7 @@ func _rebuild() -> void:
 	_rows.clear()
 	var steps: Array = _steps(Game.event_state())
 	var y: float = ROWS_Y
-	var gi: int = gate_step()
+	var gi: int = gate_step() if str(Game.event_state().get("id", "baraat")) == "baraat" else -1
 	for i in steps.size():
 		var s: Dictionary = steps[i]
 		var h: float = ROW_H + (34.0 if i == gi else 0.0)
@@ -193,6 +216,8 @@ func refresh() -> void:
 	@warning_ignore("integer_division")
 	var mm: int = (secs % 3600) / 60
 	_ends.text = tr("Ends in {h}h {m}m").replace("{h}", str(hh)).replace("{m}", str(mm))
+	if float(st.get("ends_in_s", 0.0)) < 0.0:
+		_ends.text = tr("Lasts all month")
 	var owned_gate: bool = bool(st.get("gate_owned", false))
 	for i in mini(steps.size(), _rows.size()):
 		var s: Dictionary = steps[i]

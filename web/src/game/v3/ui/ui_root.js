@@ -1,4 +1,4 @@
-// Port of scripts/v3/ui/ui_root.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/ui_root.gd @ 4d42830 + friend visits steps 1-3 (29 Nov 2026) + year one Stage 1 (17 Dec 2026) (Godot 4.7.2). Keep in step.
 import {
   CanvasLayer, CanvasItem, Control, ColorRect, Node, GObject, Vector2, Vector3, Rect2, Color,
   InputEventMouseButton, InputEventScreenTouch, MOUSE_BUTTON_LEFT, CONNECT_ONE_SHOT,
@@ -28,6 +28,7 @@ import { PhonePopup } from './phone_popup.js';
 import { MenuPop } from './menu_pop.js';
 import { QuitPopup } from './quit_popup.js';
 import { GiftPopup } from './gift_popup.js';
+import { YearPopup } from './year_popup.js';
 import { VisitCard } from './visit_card.js';
 import { VisitHud } from './visit_hud.js';
 import { NeighboursPopup } from './neighbours_popup.js';
@@ -283,6 +284,8 @@ export class UiRoot extends CanvasLayer {
   static get QuitPopupScript() { return QuitPopup; }
   // Daily gift (8 Dec): the GIFT card (no class_name, like QuitPopup).
   static get GiftPopupScript() { return GiftPopup; }
+  // Year one, Stage 1 (17 Dec): the month card (goals / hisaab; no class_name).
+  static get YearPopupScript() { return YearPopup; }
   static get VisitCardScript() { return VisitCard; }
   static get VisitHudScript() { return VisitHud; }
   static get NeighboursScript() { return NeighboursPopup; }
@@ -328,6 +331,9 @@ export class UiRoot extends CanvasLayer {
   phone_popup = null;
   // Daily gift (8 Dec): popup "gift", opened by the HUD's GIFT (open_gift()).
   gift_popup = null;
+  // Year one: popup "year", opened by the HUD's month chip (open_year()) and
+  // by MunshiNotes once the month's goals are met (open_year("hisaab")).
+  year_popup = null;
   menu_pop = null;
   /** "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
    *  scripts/v3/ui/quit_popup.gd). */
@@ -603,6 +609,12 @@ export class UiRoot extends CanvasLayer {
     this.gift_popup.hud = this.hud;
     this.gift_popup.close_pressed.connect(this.cb('_on_popup_x'));
     this.gift_popup.claimed.connect(this.cb('_on_gift_claimed'));
+
+    this.year_popup = new YearPopup();
+    this.year_popup.name = 'YearPopup';
+    this._popup_root.add_child(this.year_popup);
+    this.year_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.year_popup.started.connect(this.cb('_on_year_started'));
 
     // C5.2 / C6.1 / C6.3: the promotion carry-over popup.
     this.promo_popup = new PromoPopup();
@@ -1162,6 +1174,28 @@ export class UiRoot extends CanvasLayer {
     this.button_pressed.emit('gift_claim');
   }
 
+  /** Year one: the month card, "goals" (the HUD chip; the hisaab once the
+   *  month is done) or "hisaab". False when another popup is open. */
+  open_year(mode = '') {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    let m = mode;
+    if (m === '') {
+      m = bool(dget(Game.year_state(), 'done', false)) ? 'hisaab' : 'goals';
+    }
+    this.year_popup.open(m);
+    this._show_popup('year');
+    return true;
+  }
+
+  /** Year one: START <MONTH> closed the books; the card goes and the next
+   *  month's line follows from MunshiNotes. */
+  _on_year_started(month) {
+    this._hide_popup();
+    this.button_pressed.emit(fmt('year_start_%d', month));
+  }
+
   open_settings() {
     if (this.current_popup !== '') {
       return;
@@ -1571,6 +1605,9 @@ export class UiRoot extends CanvasLayer {
         break;
       case 'gift':
         this.gift_popup.close();
+        break;
+      case 'year':
+        this.year_popup.close();
         break;
       case 'promo':
         this.promo_popup.close();
@@ -2123,6 +2160,9 @@ export class UiRoot extends CanvasLayer {
       case 'gift_button':
         this.open_gift();
         break;
+      case 'year_chip':
+        this.open_year();
+        break;
       case 'menu_button':
         this.open_menu();
         break;
@@ -2189,7 +2229,7 @@ export class UiRoot extends CanvasLayer {
       if (mb.pressed && mb.button_index === MOUSE_BUTTON_LEFT) {
         this._popup_dim.accept_event();
         // Only settings and the phone close on an outside tap; offers need their X.
-        if (['settings', 'phone', 'gift'].has(this.current_popup) && !this.lock_close) {
+        if (['settings', 'phone', 'gift', 'year'].has(this.current_popup) && !this.lock_close) {
           this._hide_popup();
         }
       }

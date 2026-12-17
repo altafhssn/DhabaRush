@@ -389,6 +389,8 @@ const SYSTEM_PATHS = {
   "visits": "res://scripts/v3/core/visits.gd",
   "watch": "res://scripts/v3/core/night_watch.gd",
   "gift": "res://scripts/v3/core/daily_gift.gd",
+  "year": "res://scripts/v3/core/year.gd",
+  "staff": "res://scripts/v3/core/staff_records.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
@@ -527,6 +529,9 @@ export class GameAutoload extends Node {
     this.add_signals('watch_changed'); // (level: int)
     // 8 Dec: the daily gift became ready or was claimed (module "gift").
     this.add_signals('gift_changed'); // ()
+    // Year one, Stage 1 (17 Dec): the month, its goals or its done flag changed
+    // (module "year").
+    this.add_signals('year_changed'); // ()
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -1818,14 +1823,24 @@ export class GameAutoload extends Node {
     if (this._milestones_reached(lvl) > 0) {
       mc *= float(dget(d, "level_cost_mult_late", 1.0));
     }
-    if (lvl >= int(dget(GameAutoload._dict(this._ddef(), "exempt_levels_below"), id, 0))) {
+    if (this.year_on()) {
+      // Year one: every level is dialled (Stage 0: no tutorial exemption
+      // after the tutorial) and climbs faster inside the month's band.
+      mc *= this.difficulty_cost_mult() * this._sys_float("year", "level_mult", [lvl], 1.0);
+    } else if (lvl >= int(dget(GameAutoload._dict(this._ddef(), "exempt_levels_below"), id, 0))) {
       mc *= this.difficulty_cost_mult();
     }
     return snappedf(base * mc, 0.01);
   }
 
   level_maxed(id) {
-    return this.station_level(id) >= int(dget(this.station_def(id), "max_level", 300));
+    return this.station_level(id) >= this.level_cap(id);
+  }
+
+  // The highest level counter `id` can reach now: its max_level, capped by the
+  // year's month (level_cap) while the year runs.
+  level_cap(id) {
+    return this.year_cap("level_cap", int(dget(this.station_def(id), "max_level", 300)));
   }
 
   hire_cost(id) {
@@ -1967,6 +1982,12 @@ export class GameAutoload extends Node {
   }
 
   difficulty_cost_mult() {
+    return this.difficulty_base_mult() * this._sys_float("year", "cost_mult", [], 1.0);
+  }
+
+  // The dial without the year's month factor (the CHOWKIDAR's prices: Stage 0
+  // leaves them out of the month dial).
+  difficulty_base_mult() {
     return maxf(0.1, float(dget(this._ddef(), "cost_mult", 1.0)));
   }
 
@@ -2004,6 +2025,10 @@ export class GameAutoload extends Node {
     if (this._stage < this.station_stage(id)) {
       return "stage:" + str(STAGE_IDS[this.station_stage(id)]);
     }
+    // Year one: the counter opens in a later month ("month:<NAME>").
+    if (!this._sys_bool("year", "station_ok", [id], true)) {
+      return "month:" + this._sys_str("year", "opens_in", [id], "");
+    }
     let req = str(dget(this.station_def(id), "requires", ""));
     if (req !== "" && !this.is_built(req)) {
       return "requires:" + req;
@@ -2024,6 +2049,10 @@ export class GameAutoload extends Node {
         continue;
       }
       if (this._stage < this.station_stage(id)) {
+        return "";
+      }
+      // Year one: nothing to point at before the counter's month.
+      if (!this._sys_bool("year", "station_ok", [id], true)) {
         return "";
       }
       let req = str(dget(this.station_def(id), "requires", ""));
@@ -2356,7 +2385,7 @@ export class GameAutoload extends Node {
   }
 
   galla_max() {
-    return this._stage_cap("gallas_max", int(dget(this._gdef(), "max", 2)));
+    return this._ycap("gallas_max", this._stage_cap("gallas_max", int(dget(this._gdef(), "max", 2))), this.gallas.size());
   }
 
   galla_level(i) {
@@ -2512,9 +2541,9 @@ export class GameAutoload extends Node {
   // 3 roadside; waiters.max_family (4) in the family layout (C6.1).
   waiter_max() {
     if (this.layout_variant() === "family") {
-      return maxi(this.waiters_start(), int(dget(this._wdef(), "max_family", dget(this._wdef(), "max", 3))));
+      return maxi(this.waiters_start(), this._ycap("waiters_max", int(dget(this._wdef(), "max_family", dget(this._wdef(), "max", 3))), this.waiters.size()));
     }
-    return maxi(this.waiters_start(), this._stage_cap("waiters_max", int(dget(this._wdef(), "max", 3))));
+    return maxi(this.waiters_start(), this._ycap("waiters_max", this._stage_cap("waiters_max", int(dget(this._wdef(), "max", 3))), this.waiters.size()));
   }
 
   // The waiter a no-index call refers to: lowest level, ties -> the first.
@@ -2769,9 +2798,9 @@ export class GameAutoload extends Node {
   // 5 roadside; seating.tables_max_family (8) in the family layout (C6.1).
   table_max() {
     if (this.layout_variant() === "family") {
-      return maxi(this._tables_start_now(), int(dget(this._sdef(), "tables_max_family", dget(this._sdef(), "tables_max", 5))));
+      return maxi(this._tables_start_now(), this._ycap("tables_max", int(dget(this._sdef(), "tables_max_family", dget(this._sdef(), "tables_max", 5))), this.table_sets));
     }
-    return maxi(this.tables_start(), this._stage_cap("tables_max", int(dget(this._sdef(), "tables_max", 5))));
+    return maxi(this.tables_start(), this._ycap("tables_max", this._stage_cap("tables_max", int(dget(this._sdef(), "tables_max", 5))), this.table_sets));
   }
 
   // The tables a dhaba of this layout starts with: tables_start (2) roadside,
@@ -5860,9 +5889,9 @@ export class GameAutoload extends Node {
       return 0;
     }
     if (this.layout_variant() === "family") {
-      return maxi(0, int(dget(d, "max_levels_family", dget(d, "max_levels", 4))));
+      return this._ycap("sign_max", maxi(0, int(dget(d, "max_levels_family", dget(d, "max_levels", 4)))), this._signboard);
     }
-    return maxi(0, int(dget(d, "max_levels", 4)));
+    return this._ycap("sign_max", maxi(0, int(dget(d, "max_levels", 4))), this._signboard);
   }
 
   signboard_maxed() {
@@ -6144,7 +6173,11 @@ export class GameAutoload extends Node {
     let needs = "";
     let needs_n = 0;
     let needs_name = "";
-    if (dhas(req, "chai_level") && this.station_level("chai") < int(req["chai_level"])) {
+    if (this.year_cap("grow", STAGE_DHABA) <= this._stage) {
+      // Year one: the next stage opens in a later month.
+      needs_name = this._sys_str("year", "opens_cap", ["grow", this._stage + 1], "");
+      needs = needs_name !== "" ? "Opens in {name}" : "Opens later";
+    } else if (dhas(req, "chai_level") && this.station_level("chai") < int(req["chai_level"])) {
       needs = "Chai at Lv {n}";
       needs_n = int(req["chai_level"]);
     } else if (dhas(req, "built") && !this.is_built(str(req["built"]))) {
@@ -7303,6 +7336,81 @@ export class GameAutoload extends Node {
     return this._sys_float("gift", "claim", [], 0.0);
   }
 
+  // ---------------------------------------------------------------- the year (Stage 1, 17 Dec) -> module "year"
+  // The 12-month year runs for this save (docs/year-one/build-plan.md).
+  year_on() {
+    return this._sys_bool("year", "active", [], false);
+  }
+
+  // The month (1-based; 0 = the year is off).
+  year_month() {
+    return int(this._sys_float("year", "month_now", [], 0.0));
+  }
+
+  // {on, month, months, id, name, festival, festival_title, goals, met,
+  // total, done, play_s, next, past_data}; {"on": false} when off.
+  year_state() {
+    return this._sys_dict("year", "state", [], {"on": false});
+  }
+
+  // The month's cap on `key` (tables_max, waiters_max, gallas_max, sign_max,
+  // watch_max, grow, level_cap) while the year runs, else `fallback`.
+  year_cap(key, fallback) {
+    return int(this._sys_float("year", "cap", [key, fallback], float(fallback)));
+  }
+
+  // Year one: `fallback` capped by the month's `key`, never below `have`
+  // (what is already owned); just `fallback` while the year is off.
+  _ycap(key, fallback, have) {
+    if (!this.year_on()) {
+      return fallback;
+    }
+    return maxi(have, this.year_cap(key, fallback));
+  }
+
+  // The first later month (name) whose cap on `key` reaches `need` ("" = none).
+  year_opens(key, need) {
+    return this._sys_str("year", "opens_cap", [key, need], "");
+  }
+
+  // The month's festival event id ("" = none, or the year is off).
+  year_festival() {
+    return this._sys_str("year", "festival", [], "");
+  }
+
+  year_festival_open() {
+    return this._sys_bool("year", "festival_open", [], false);
+  }
+
+  // Pays the month's pay goal `id` (the Baisakhi bonus).
+  year_pay(id) {
+    return this._sys_bool("year", "pay", [id], false);
+  }
+
+  // Rani's hisaab card: {month, id, name, next, play_s, earned, sales,
+  // guests, line, goals}.
+  year_hisaab() {
+    return this._sys_dict("year", "hisaab", [], {});
+  }
+
+  // Closes a done month and opens the next ({} when not done).
+  year_close_month() {
+    return this._sys_dict("year", "close_month", [], {});
+  }
+
+  // Debug (--year-goals=done) and tests.
+  debug_year_finish() {
+    if (OS.is_debug_build()) {
+      this._sys_call("year", "debug_finish", []);
+    }
+  }
+
+  debug_year_start(m) {
+    if (OS.is_debug_build()) {
+      this._sys_call("year", "debug_start", [m]);
+    }
+  }
+
   // ---------------------------------------------------------------- weekend baraat (C6.4) -> module "event"
   event_active() {
     return this._sys_bool("event", "active", [], false);
@@ -7322,6 +7430,17 @@ export class GameAutoload extends Node {
 
   shaadi_gate_owned() {
     return this._sys_bool("event", "gate_owned", [], false);
+  }
+
+  // Year one: the open event still wants guests (its last step is not done).
+  event_wants_guests() {
+    return this._sys_bool("event", "wants_guests", [], true);
+  }
+
+  // Year one: the open event's bus keys {bus_interval_s, riders, min_room,
+  // first_s, bus, guests} ({} without the module).
+  event_bus_cfg() {
+    return this._sys_dict("event", "bus_cfg", [], {});
   }
 
   // W4-FIX-core: the baraat cash paid without a CLAIM (window close, a

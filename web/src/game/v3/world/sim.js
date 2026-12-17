@@ -1,4 +1,4 @@
-// Port of scripts/v3/world/sim.gd @ 4d42830 + friend visits steps 1-3 (uncommitted, 29 Nov 2026) (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/sim.gd @ 4d42830 + friend visits steps 1-3 (29 Nov 2026) + year one Stage 1 (17 Dec 2026) (Godot 4.7.2). Keep in step.
 import {
   Node, Node3D, Vector2, Vector2i, Vector3, Color, RandomNumberGenerator, StandardMaterial3D, BaseMaterial3D,
   MeshInstance3D, GeometryInstance3D, BoxMesh, TorusMesh, Label3D, Tween, ResourceLoader, Script, OS,
@@ -354,6 +354,9 @@ const ITEM_FALLBACK_COLORS = {
  *    turn, Traveller.event_guest), or drives past (vehicle_drove_past
  *    "baraat") below min_room. Guests are on top of the arrival account and
  *    every one who pays counts once (Game.event_guest_served()).
+ *  - Year one (17 Dec): the bus keys come from Game.event_bus_cfg() (the
+ *    weekend baraat or the month's festival: first_s, bus, guests too), and
+ *    the bus stops coming once Game.event_wants_guests() is false.
  */
 // Friend visits step 3: the kinds of help a visiting friend can give.
 const HELP_KINDS = ['pay', 'cook', 'carry'];
@@ -2215,12 +2218,13 @@ export class Sim extends Node3D {
    *  past instead ("The baraat drove past: seats full"). While the stop cannot
    *  take a bus the call waits (looked at every frame). */
   _tick_baraat(delta) {
-    if (this.traffic == null || this.hold_spawns || !Game.is_tutorial_done() || !Game.event_active()) {
+    if (this.traffic == null || this.hold_spawns || !Game.is_tutorial_done() || !Game.event_active()
+        || !Game.event_wants_guests()) {
       this._baraat_t = -1.0;
       return;
     }
     if (this._baraat_t < 0.0) {
-      this._baraat_t = BARAAT_FIRST_S;
+      this._baraat_t = float(dget(this._baraat_cfg(), 'first_s', BARAAT_FIRST_S));
     }
     this._baraat_t = maxf(0.0, this._baraat_t - delta);
     // Due: it waits (looked at every frame) until the stop can take a bus; the
@@ -2240,16 +2244,30 @@ export class Sim extends Node3D {
       this._baraat_t = maxf(5.0, float(cfg['bus_interval_s']));
       return;
     }
-    if (!this.traffic.request_bus(n, BARAAT_BUS)) {
+    if (!this.traffic.request_bus(n, str(dget(cfg, 'bus', BARAAT_BUS)))) {
       return;
     }
     this.baraat_buses += 1;
     this._baraat_t = maxf(5.0, float(cfg['bus_interval_s']));
   }
 
-  /** event.baraat's bus keys (bus_interval_s, riders, min_room), with defaults. */
+  /** The open event's bus keys (bus_interval_s, riders, min_room; year one
+   *  also first_s, bus, guests), with defaults: Game.event_bus_cfg() (the
+   *  weekend baraat or the month's festival), else event.baraat. */
   _baraat_cfg() {
     const out = ddup(BARAAT_DEF);
+    out['first_s'] = BARAAT_FIRST_S;
+    out['bus'] = BARAAT_BUS;
+    out['guests'] = [];
+    const bc = Game.has_method('event_bus_cfg') ? Game.event_bus_cfg() : {};
+    if (!dempty(bc)) {
+      for (const k of dkeys(bc)) {
+        if (bc[k] != null) {
+          out[k] = bc[k];
+        }
+      }
+      return out;
+    }
     const ev = dget(Game.eco, 'event', {});
     if (is_dict(ev) && is_dict(dget(ev, 'baraat'))) {
       const b = ev['baraat'];
@@ -2262,11 +2280,22 @@ export class Sim extends Node3D {
     return out;
   }
 
-  /** C6.4: the next wedding guest's model (men and women in turn; no rng). */
+  /** The open event's bus model ("bus_baraat" for the baraat and Baisakhi). */
+  _event_bus() {
+    return str(dget(this._baraat_cfg(), 'bus', BARAAT_BUS));
+  }
+
+  /** C6.4: the next wedding guest's model (men and women in turn; no rng).
+   *  Year one: a festival's "guests" list ([[ids], ...]) replaces them. */
   _baraat_model() {
-    const ids = BARAAT_MODELS[this._baraat_k % BARAAT_MODELS.size()];
+    const gv = dget(this._baraat_cfg(), 'guests', []);
+    let pool = BARAAT_MODELS;
+    if (Array.isArray(gv) && !gv.is_empty()) {
+      pool = gv;
+    }
+    const ids = pool[this._baraat_k % pool.size()];
     this._baraat_k += 1;
-    return CharacterRig.first_existing(ids);
+    return CharacterRig.first_existing(Array.isArray(ids) ? ids : [str(ids)]);
   }
 
   _next_ref_bus_interval() {
@@ -2338,7 +2367,7 @@ export class Sim extends Node3D {
     this.bus_wait_max = maxf(this.bus_wait_max, this.bus_wait_oldest());
     let n = this.hold_spawns ? 0 : riders;
     // C6.4: the decorated baraat bus brings its wedding guests only (no top-up)
-    const baraat = this.traffic != null && this.traffic.bus_model(visit) === BARAAT_BUS;
+    const baraat = this.traffic != null && this.traffic.bus_model(visit) === this._event_bus();
     if (!baraat && !this.hold_spawns && !this._ref_pacing() && riders > 0) {
       // Travellers the account came to owe while this bus was on its way
       // ride it too (up to bus_riders_max).

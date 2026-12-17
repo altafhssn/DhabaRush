@@ -273,6 +273,9 @@ signal event_changed()
 signal watch_changed(level: int)
 ## 8 Dec: the daily gift became ready or was claimed (module "gift").
 signal gift_changed()
+## Year one, Stage 1 (17 Dec): the month, its goals or its done flag changed
+## (module "year").
+signal year_changed()
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -446,6 +449,8 @@ const SYSTEM_PATHS := {
 	"visits": "res://scripts/v3/core/visits.gd",
 	"watch": "res://scripts/v3/core/night_watch.gd",
 	"gift": "res://scripts/v3/core/daily_gift.gd",
+	"year": "res://scripts/v3/core/year.gd",
+	"staff": "res://scripts/v3/core/staff_records.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -1554,13 +1559,23 @@ func level_cost(id: String) -> float:
 	var mc: float = pow(float(eco.get("milestone_cost_mult", 1.0)), float(_milestones_reached(lvl)))
 	if _milestones_reached(lvl) > 0:
 		mc *= float(d.get("level_cost_mult_late", 1.0))
-	if lvl >= int(_dict(_ddef(), "exempt_levels_below").get(id, 0)):
+	if year_on():
+		# Year one: every level is dialled (Stage 0: no tutorial exemption
+		# after the tutorial) and climbs faster inside the month's band.
+		mc *= difficulty_cost_mult() * _sys_float("year", "level_mult", [lvl], 1.0)
+	elif lvl >= int(_dict(_ddef(), "exempt_levels_below").get(id, 0)):
 		mc *= difficulty_cost_mult()
 	return snappedf(base * mc, 0.01)
 
 
 func level_maxed(id: String) -> bool:
-	return station_level(id) >= int(station_def(id).get("max_level", 300))
+	return station_level(id) >= level_cap(id)
+
+
+## The highest level counter `id` can reach now: its max_level, capped by the
+## year's month (level_cap) while the year runs.
+func level_cap(id: String) -> int:
+	return year_cap("level_cap", int(station_def(id).get("max_level", 300)))
 
 
 func hire_cost(id: String) -> float:
@@ -1688,6 +1703,12 @@ func _ddef() -> Dictionary:
 
 
 func difficulty_cost_mult() -> float:
+	return difficulty_base_mult() * _sys_float("year", "cost_mult", [], 1.0)
+
+
+## The dial without the year's month factor (the CHOWKIDAR's prices: Stage 0
+## leaves them out of the month dial).
+func difficulty_base_mult() -> float:
 	return maxf(0.1, float(_ddef().get("cost_mult", 1.0)))
 
 
@@ -1721,6 +1742,9 @@ func build_block_reason(id: String) -> String:
 		return "disabled"
 	if _stage < station_stage(id):
 		return "stage:" + str(STAGE_IDS[station_stage(id)])
+	# Year one: the counter opens in a later month ("month:<NAME>").
+	if not _sys_bool("year", "station_ok", [id], true):
+		return "month:" + _sys_str("year", "opens_in", [id], "")
 	var req: String = str(station_def(id).get("requires", ""))
 	if req != "" and not is_built(req):
 		return "requires:" + req
@@ -1738,6 +1762,9 @@ func next_build_id() -> String:
 		if is_built(id) or not is_enabled(id):
 			continue
 		if _stage < station_stage(id):
+			return ""
+		# Year one: nothing to point at before the counter's month.
+		if not _sys_bool("year", "station_ok", [id], true):
 			return ""
 		var req: String = str(station_def(id).get("requires", ""))
 		if req == "" or is_built(req):
@@ -2017,7 +2044,7 @@ func galla_count() -> int:
 
 
 func galla_max() -> int:
-	return _stage_cap("gallas_max", int(_gdef().get("max", 2)))
+	return _ycap("gallas_max", _stage_cap("gallas_max", int(_gdef().get("max", 2))), gallas.size())
 
 
 func galla_level(i: int) -> int:
@@ -2166,8 +2193,8 @@ func waiter_count() -> int:
 ## 3 roadside; waiters.max_family (4) in the family layout (C6.1).
 func waiter_max() -> int:
 	if layout_variant() == "family":
-		return maxi(waiters_start(), int(_wdef().get("max_family", _wdef().get("max", 3))))
-	return maxi(waiters_start(), _stage_cap("waiters_max", int(_wdef().get("max", 3))))
+		return maxi(waiters_start(), _ycap("waiters_max", int(_wdef().get("max_family", _wdef().get("max", 3))), waiters.size()))
+	return maxi(waiters_start(), _ycap("waiters_max", _stage_cap("waiters_max", int(_wdef().get("max", 3))), waiters.size()))
 
 
 ## The waiter a no-index call refers to: lowest level, ties -> the first.
@@ -2398,8 +2425,8 @@ func table_count() -> int:
 ## 5 roadside; seating.tables_max_family (8) in the family layout (C6.1).
 func table_max() -> int:
 	if layout_variant() == "family":
-		return maxi(_tables_start_now(), int(_sdef().get("tables_max_family", _sdef().get("tables_max", 5))))
-	return maxi(tables_start(), _stage_cap("tables_max", int(_sdef().get("tables_max", 5))))
+		return maxi(_tables_start_now(), _ycap("tables_max", int(_sdef().get("tables_max_family", _sdef().get("tables_max", 5))), table_sets))
+	return maxi(tables_start(), _ycap("tables_max", _stage_cap("tables_max", int(_sdef().get("tables_max", 5))), table_sets))
 
 
 ## The tables a dhaba of this layout starts with: tables_start (2) roadside,
@@ -5104,8 +5131,8 @@ func signboard_max() -> int:
 	if d.is_empty():
 		return 0
 	if layout_variant() == "family":
-		return maxi(0, int(d.get("max_levels_family", d.get("max_levels", 4))))
-	return maxi(0, int(d.get("max_levels", 4)))
+		return _ycap("sign_max", maxi(0, int(d.get("max_levels_family", d.get("max_levels", 4)))), _signboard)
+	return _ycap("sign_max", maxi(0, int(d.get("max_levels", 4))), _signboard)
 
 
 func signboard_maxed() -> bool:
@@ -5381,7 +5408,11 @@ func growth_state() -> Dictionary:
 	var needs: String = ""
 	var needs_n: int = 0
 	var needs_name: String = ""
-	if req.has("chai_level") and station_level("chai") < int(req["chai_level"]):
+	if year_cap("grow", STAGE_DHABA) <= _stage:
+		# Year one: the next stage opens in a later month.
+		needs_name = _sys_str("year", "opens_cap", ["grow", _stage + 1], "")
+		needs = "Opens in {name}" if needs_name != "" else "Opens later"
+	elif req.has("chai_level") and station_level("chai") < int(req["chai_level"]):
 		needs = "Chai at Lv {n}"
 		needs_n = int(req["chai_level"])
 	elif req.has("built") and not is_built(str(req["built"])):
@@ -6424,6 +6455,78 @@ func claim_gift() -> float:
 	return _sys_float("gift", "claim", [], 0.0)
 
 
+# ---------------------------------------------------------------- the year (Stage 1, 17 Dec) -> module "year"
+## The 12-month year runs for this save (docs/year-one/build-plan.md).
+func year_on() -> bool:
+	return _sys_bool("year", "active", [], false)
+
+
+## The month (1-based; 0 = the year is off).
+func year_month() -> int:
+	return int(_sys_float("year", "month_now", [], 0.0))
+
+
+## {on, month, months, id, name, festival, festival_title, goals, met,
+## total, done, play_s, next, past_data}; {"on": false} when off.
+func year_state() -> Dictionary:
+	return _sys_dict("year", "state", [], {"on": false})
+
+
+## The month's cap on `key` (tables_max, waiters_max, gallas_max, sign_max,
+## watch_max, grow, level_cap) while the year runs, else `fallback`.
+func year_cap(key: String, fallback: int) -> int:
+	return int(_sys_float("year", "cap", [key, fallback], float(fallback)))
+
+
+## Year one: `fallback` capped by the month's `key`, never below `have`
+## (what is already owned); just `fallback` while the year is off.
+func _ycap(key: String, fallback: int, have: int) -> int:
+	if not year_on():
+		return fallback
+	return maxi(have, year_cap(key, fallback))
+
+
+## The first later month (name) whose cap on `key` reaches `need` ("" = none).
+func year_opens(key: String, need: int) -> String:
+	return _sys_str("year", "opens_cap", [key, need], "")
+
+
+## The month's festival event id ("" = none, or the year is off).
+func year_festival() -> String:
+	return _sys_str("year", "festival", [], "")
+
+
+func year_festival_open() -> bool:
+	return _sys_bool("year", "festival_open", [], false)
+
+
+## Pays the month's pay goal `id` (the Baisakhi bonus).
+func year_pay(id: String) -> bool:
+	return _sys_bool("year", "pay", [id], false)
+
+
+## Rani's hisaab card: {month, id, name, next, play_s, earned, sales,
+## guests, line, goals}.
+func year_hisaab() -> Dictionary:
+	return _sys_dict("year", "hisaab", [], {})
+
+
+## Closes a done month and opens the next ({} when not done).
+func year_close_month() -> Dictionary:
+	return _sys_dict("year", "close_month", [], {})
+
+
+## Debug (--year-goals=done) and tests.
+func debug_year_finish() -> void:
+	if OS.is_debug_build():
+		_sys_call("year", "debug_finish", [])
+
+
+func debug_year_start(m: int) -> void:
+	if OS.is_debug_build():
+		_sys_call("year", "debug_start", [m])
+
+
 # ---------------------------------------------------------------- weekend baraat (C6.4) -> module "event"
 func event_active() -> bool:
 	return _sys_bool("event", "active", [], false)
@@ -6443,6 +6546,17 @@ func claim_event_step(i: int) -> float:
 
 func shaadi_gate_owned() -> bool:
 	return _sys_bool("event", "gate_owned", [], false)
+
+
+## Year one: the open event still wants guests (its last step is not done).
+func event_wants_guests() -> bool:
+	return _sys_bool("event", "wants_guests", [], true)
+
+
+## Year one: the open event's bus keys {bus_interval_s, riders, min_room,
+## first_s, bus, guests} ({} without the module).
+func event_bus_cfg() -> Dictionary:
+	return _sys_dict("event", "bus_cfg", [], {})
 
 
 ## W4-FIX-core: the baraat cash paid without a CLAIM (window close, a

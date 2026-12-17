@@ -83,6 +83,14 @@ No change to the game.
 
 ### Stage 1: month one, playable
 
+**Built 17 Dec 2026 (not committed).** April plays from the tutorial's end to
+Rani's hisaab card and START MAY, in the phone game and the web game. A test
+player finished April in 61 minutes in the real game (paper: 55). What was
+built and measured: [GDD-v3.md, "The 12-month year"](../GDD-v3.md). Owner's
+choices of 17 Dec: the tutorial stays and April starts at its end; both games
+together; the baraat bus stands in for the tractor. Not done: the web build
+was not slimmed (no new art came in, so it stayed at 10.6 MB as one file).
+
 April, Baisakhi: the chai cart and the shack.
 
 - The month frame: a month counter, 3 to 5 goals a month, a goals chip on the

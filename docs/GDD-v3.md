@@ -502,6 +502,35 @@ A decorated bus comes 15 s after the window opens, then every 2 minutes, bringin
 
 Steps done but not claimed are paid when the weekend ends, and the next weekend starts from 0. Moving the phone's clock back cannot replay a weekend.
 
+While the 12-month year runs (next section), the weekend baraat never opens: the month's own festival takes its place.
+
+### The 12-month year (Stage 1, 17 Dec)
+
+Built on 17 Dec as Stage 1 of [the year-one plan](year-one/build-plan.md), in the phone game and the web game together. Only April (and the numbers of May) exist so far. Numbers come from the Stage 0 paper test ([stage0-result.md](year-one/stage0-result.md)); they live in the economy's `year` block.
+
+**Who gets it.** A game whose tutorial ends with this build. An old save whose tutorial was already done never starts the year and plays as before.
+
+**A month.** When the tutorial ends, April opens. A month chip under the meter shows the month and "GOALS 1/3"; a tap opens the month card. When every goal holds at the same moment, Rani's hisaab card opens by itself: time played, money earned, bills paid, festival guests and her line for the month. START MAY closes the books and opens the next month. Goals are checked only while the game is open.
+
+| | April | May |
+|---|---|---|
+| Festival | Baisakhi mela, 126 guests | Loo afternoon, 126 guests (numbers only) |
+| Goals | serve 126 mela guests; every counter to Lv 25; pay the Baisakhi bonus (3 minutes of takings) | build the lassi; 3 tables; every counter to Lv 40; serve 126 guests |
+| Counters that can be built | chai, tandoor | chai, tandoor, lassi |
+| Caps | 3 tables, 2 waiters, 1 cashier, no signboard, no CHOWKIDAR, shack only, Lv 125 | the same, Lv 140 |
+| Price factor | ×16.6 on every post-tutorial cost | ×8.5 |
+| Level prices | each level costs a further 3 % (from Lv 0) | a further 3 % from Lv 25 |
+
+Caps never take away what is owned. Locked counters read "OPENS IN MAY" in BUILD; the dhaba build and the CHOWKIDAR read "OPENS LATER". The CHOWKIDAR keeps today's prices (the month factor leaves it out). Past the last month in the data the year holds: no goals, no locks, May's prices.
+
+**The festival.** It opens 3 minutes into the month and lasts until the books close. The baraat bus stands in for a tractor (the tractor waits for an approved look); its riders are farmers. A bus every 150 s brings up to 6 guests; it stops once all 126 are served. Steps at 24, 60 and 126 guests pay 2, 3 and 5 minutes of takings. There is no Shaadi gate from a festival. The HUD button reads MELA.
+
+**Rani's lines (English only).** "Bhaiya, it's April: Baisakhi month!..." when April opens; "A tractor convoy! The farmers are back from the mandi. Tap MELA." when the mela starts; her hisaab line; "May, Bhaiya. The loo wind is coming..." when May opens. Simran's father's "no" stays her day-one phone message.
+
+**Worker records.** Every cook, waiter and cashier now has a saved record (place, name, role, the month and day they joined). Nothing shows it yet; Stage 2's careers will use it.
+
+**Measured in the real game (17 Dec).** A simple test player (the autopilot for the tutorial, then non-stop play that saves for counter levels and claims tasks, no adverts) finished April in 61.1 minutes with 67 purchases (1.1 a minute); its longest wait between purchases was 2 minutes. The paper test said 55.5 minutes. The festival and the level goal both finished at about 61 minutes; the bonus was paid at 31.
+
 ### Friend visits
 
 <!-- added 29 Nov 2026: step 1 of docs/visits, built but switched off until the studio has a visits server -->

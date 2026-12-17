@@ -164,6 +164,9 @@ extends Node3D
 ##    turn, Traveller.event_guest), or drives past (vehicle_drove_past
 ##    "baraat") below min_room. Guests are on top of the arrival account and
 ##    every one who pays counts once (Game.event_guest_served()).
+##  - Year one (17 Dec): the bus keys come from Game.event_bus_cfg() (the
+##    weekend baraat or the month's festival: first_s, bus, guests too), and
+##    the bus stops coming once Game.event_wants_guests() is false.
 
 signal traveller_spawned(t: Traveller)
 ## (compat; travellers no longer walk to stations)
@@ -1861,11 +1864,12 @@ func _tick_buses(delta: float) -> void:
 ## past instead ("The baraat drove past: seats full"). While the stop cannot
 ## take a bus the call waits (looked at every frame).
 func _tick_baraat(delta: float) -> void:
-	if traffic == null or hold_spawns or not Game.is_tutorial_done() or not Game.event_active():
+	if traffic == null or hold_spawns or not Game.is_tutorial_done() or not Game.event_active() \
+			or not Game.event_wants_guests():
 		_baraat_t = -1.0
 		return
 	if _baraat_t < 0.0:
-		_baraat_t = BARAAT_FIRST_S
+		_baraat_t = float(_baraat_cfg().get("first_s", BARAAT_FIRST_S))
 	_baraat_t = maxf(0.0, _baraat_t - delta)
 	# Due: it waits (looked at every frame) until the stop can take a bus; the
 	# account sends its next one the moment a bus stands at the stop, so this
@@ -1881,15 +1885,26 @@ func _tick_baraat(delta: float) -> void:
 			baraat_passed += 1
 		_baraat_t = maxf(5.0, float(cfg["bus_interval_s"]))
 		return
-	if not traffic.request_bus(n, BARAAT_BUS):
+	if not traffic.request_bus(n, str(cfg.get("bus", BARAAT_BUS))):
 		return
 	baraat_buses += 1
 	_baraat_t = maxf(5.0, float(cfg["bus_interval_s"]))
 
 
-## event.baraat's bus keys (bus_interval_s, riders, min_room), with defaults.
+## The open event's bus keys (bus_interval_s, riders, min_room; year one
+## also first_s, bus, guests), with defaults: Game.event_bus_cfg() (the
+## weekend baraat or the month's festival), else event.baraat.
 func _baraat_cfg() -> Dictionary:
 	var out: Dictionary = BARAAT_DEF.duplicate()
+	out["first_s"] = BARAAT_FIRST_S
+	out["bus"] = BARAAT_BUS
+	out["guests"] = []
+	var bc: Dictionary = Game.event_bus_cfg() if Game.has_method("event_bus_cfg") else {}
+	if not bc.is_empty():
+		for k: String in bc:
+			if bc[k] != null:
+				out[k] = bc[k]
+		return out
 	var ev: Variant = Game.eco.get("event", {})
 	if ev is Dictionary and (ev as Dictionary).get("baraat") is Dictionary:
 		var b: Dictionary = (ev as Dictionary)["baraat"]
@@ -1899,11 +1914,21 @@ func _baraat_cfg() -> Dictionary:
 	return out
 
 
+## The open event's bus model ("bus_baraat" for the baraat and Baisakhi).
+func _event_bus() -> String:
+	return str(_baraat_cfg().get("bus", BARAAT_BUS))
+
+
 ## C6.4: the next wedding guest's model (men and women in turn; no rng).
+## Year one: a festival's "guests" list ([[ids], ...]) replaces them.
 func _baraat_model() -> String:
-	var ids: Array = BARAAT_MODELS[_baraat_k % BARAAT_MODELS.size()]
+	var gv: Variant = _baraat_cfg().get("guests", [])
+	var pool: Array = BARAAT_MODELS
+	if gv is Array and not (gv as Array).is_empty():
+		pool = gv
+	var ids: Variant = pool[_baraat_k % pool.size()]
 	_baraat_k += 1
-	return CharacterRig.first_existing(ids)
+	return CharacterRig.first_existing(ids if ids is Array else [str(ids)])
 
 
 func _next_ref_bus_interval() -> float:
@@ -1968,7 +1993,7 @@ func _on_bus_stopped(visit: int, door: Vector3, riders: int) -> void:
 	bus_wait_max = maxf(bus_wait_max, bus_wait_oldest())
 	var n: int = 0 if hold_spawns else riders
 	# C6.4: the decorated baraat bus brings its wedding guests only (no top-up)
-	var baraat: bool = traffic != null and traffic.bus_model(visit) == BARAAT_BUS
+	var baraat: bool = traffic != null and traffic.bus_model(visit) == _event_bus()
 	if not baraat and not hold_spawns and not _ref_pacing() and riders > 0:
 		# Travellers the account came to owe while this bus was on its way
 		# ride it too (up to bus_riders_max).

@@ -1,0 +1,187 @@
+extends SceneTree
+## Year one, Stage 1 (17 Dec 2026): how long April takes in the real game.
+## The autopilot plays the tutorial (--auto), then a simple test player plays
+## April without stopping: every second it claims finished task cards and
+## festival steps, pays the Baisakhi bonus when it can, and saves for the
+## level goal (the cheapest Level Up of a counter below it), buying anything
+## else (cooks, SPEED, waiter and cashier upgrades, waiters, tables,
+## cashiers) only while it costs at most a quarter of that. No adverts.
+## It is cruder than the Stage 0 test player (which bought what paid back
+## soonest), so read its minutes as a rough check, not a measurement.
+## Run in a QA slot only, at fixed fps (game time):
+##   gdtest (with --fixed-fps 60) SLOT tools/core/year_pace.gd LOG 1800 -- --fresh --auto --seed=1 --year
+## Prints one "[pace]" line a minute and "YEAR_PACE ..." at the end.
+
+const MAX_MIN := 110.0
+
+var game: Node
+var refs: Node
+var buys: int = 0
+var buys_min: int = 0
+var spent: float = 0.0
+var last_buy_s: float = 0.0
+var longest_gap: float = 0.0
+var goal_t: Dictionary = {}
+var t0: float = -1.0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	game = root.get_node("Game")
+	refs = root.get_node("Refs")
+	change_scene_to_file("res://scenes/main3.tscn")
+	var w := 0.0
+	while w < 600.0 and not bool(game.call("is_tutorial_done")):
+		await create_timer(0.5).timeout
+		w += 0.5
+	print("[pace] tutorial done at %.1f s, year on %s" % [w, str(game.call("year_on"))])
+	if not bool(game.call("year_on")):
+		await create_timer(2.0).timeout
+	var st: Dictionary = game.call("year_state")
+	print("[pace] start: month %d, cash %.2f, chai L%d, tandoor %s, tables %d, waiters %d, cashiers %d, stage %d" % [
+			int(st.get("month", 0)), float(game.get("cash")), int(game.call("station_level", "chai")),
+			str(game.call("is_built", "tandoor")), int(game.call("table_count")), int(game.call("waiter_count")),
+			int(game.call("galla_count")), int(game.call("stage"))])
+	t0 = 0.0
+	var minute: int = 0
+	var el := 0.0
+	while el < MAX_MIN * 60.0:
+		await create_timer(1.0).timeout
+		el += 1.0
+		_close_boxes()
+		_claims()
+		_shop(el)
+		st = game.call("year_state")
+		for g in (st.get("goals", []) as Array):
+			var gd: Dictionary = g
+			if bool(gd.get("done", false)) and not goal_t.has(str(gd["id"])):
+				goal_t[str(gd["id"])] = float(st.get("play_s", 0.0)) / 60.0
+		if int(el) % 60 == 0:
+			minute += 1
+			var ev: Dictionary = game.call("event_state")
+			var sim: Node = refs.get("sim")
+			print("[pace] min %d | month %.1f min | cash %.0f | rate %.0f/min | goals %d/%d | chai L%d tandoor L%d | mela %d %s | buys %d (+%d) | bus passed %s" % [
+					minute, float(st.get("play_s", 0.0)) / 60.0, float(game.get("cash")), float(game.call("rate_per_min")),
+					int(st.get("met", 0)), int(st.get("total", 0)), int(game.call("station_level", "chai")),
+					int(game.call("station_level", "tandoor")), int(ev.get("served", 0)), str(ev.get("active", false)),
+					buys, buys_min, str(sim.get("baraat_passed")) if sim != null else "-"])
+			buys_min = 0
+		if bool(st.get("done", false)) or int(st.get("month", 1)) != 1:
+			break
+	st = game.call("year_state")
+	print("YEAR_PACE month %.1f min, done %s, buys %d (%.1f a minute), longest wait between buys %.1f s, goals at %s" % [
+			float(st.get("play_s", 0.0)) / 60.0, str(st.get("done", false)), buys,
+			float(buys) / maxf(1.0, float(st.get("play_s", 0.0)) / 60.0), longest_gap, str(goal_t)])
+	printerr("YEAR_PACE done")
+	quit(0)
+
+
+func _close_boxes() -> void:
+	var dlg: Node = refs.get("dialogue")
+	if dlg != null and is_instance_valid(dlg) and bool(dlg.call("is_open")):
+		dlg.call("close")
+	var ui: Node = refs.get("ui")
+	if ui != null and str(ui.get("current_popup")) != "" and str(ui.get("current_popup")) != "year":
+		ui.call("_hide_popup")
+
+
+func _claims() -> void:
+	var tasks: Array = game.get("tasks")
+	for i in tasks.size():
+		var td: Variant = tasks[i]
+		if td is Dictionary and bool((td as Dictionary).get("done", false)):
+			game.call("claim_task", i)
+	var ev: Dictionary = game.call("event_state")
+	var steps: Array = ev.get("steps", []) if ev.get("steps", []) is Array else []
+	for i in steps.size():
+		var s: Dictionary = steps[i]
+		if bool(s.get("done", false)) and not bool(s.get("claimed", false)):
+			game.call("claim_event_step", i)
+	for g in (game.call("year_state").get("goals", []) as Array):
+		var gd: Dictionary = g
+		if bool(gd.get("can_pay", false)):
+			game.call("year_pay", str(gd["id"]))
+
+
+## [cost, callable] for everything on sale now.
+func _offers() -> Array:
+	var out: Array = []
+	for sid in game.call("station_ids"):
+		var id: String = str(sid)
+		if not bool(game.call("is_built", id)):
+			continue
+		if not bool(game.call("level_maxed", id)):
+			out.append([float(game.call("level_cost", id)), func() -> bool: return bool(game.call("buy_level", id))])
+		if not bool(game.call("hire_maxed", id)):
+			out.append([float(game.call("hire_cost", id)), func() -> bool: return bool(game.call("buy_hire", id))])
+		if not bool(game.call("proc_maxed", id)):
+			out.append([float(game.call("proc_cost", id)), func() -> bool: return bool(game.call("buy_processing", id))])
+	for i in int(game.call("waiter_count")):
+		if not bool(game.call("waiter_level_maxed", i)):
+			var k: int = i
+			out.append([float(game.call("waiter_upgrade_cost", k)), func() -> bool: return bool(game.call("buy_waiter_upgrade", k))])
+	for i in int(game.call("galla_count")):
+		if not bool(game.call("galla_level_maxed", i)):
+			var k: int = i
+			out.append([float(game.call("galla_upgrade_cost", k)), func() -> bool: return bool(game.call("buy_galla_upgrade", k))])
+	if bool(game.call("can_hire_waiter")):
+		out.append([float(game.call("waiter_hire_cost")), func() -> bool: return bool(game.call("buy_waiter_hire"))])
+	if bool(game.call("can_buy_table")):
+		out.append([float(game.call("table_cost")), func() -> bool: return bool(game.call("buy_table"))])
+	if bool(game.call("can_hire_galla")):
+		out.append([float(game.call("galla_hire_cost")), func() -> bool: return bool(game.call("buy_galla_hire"))])
+	return out
+
+
+## Saves for the month's level goal like a player chasing it: the target is
+## the cheapest Level Up among counters below the goal level (else the
+## cheapest Level Up of all); anything else is bought only while it costs at
+## most SMALL_SHARE of the target. Up to 20 buys a second.
+const SMALL_SHARE := 0.25
+
+
+func _target() -> Array:
+	var st: Dictionary = game.call("year_state")
+	var lvl_goal: int = 0
+	for g in (st.get("goals", []) as Array):
+		if str((g as Dictionary).get("kind", "")) == "levels":
+			lvl_goal = int((g as Dictionary).get("n", 0))
+	var best: Array = []
+	var best_any: Array = []
+	for sid in game.call("station_ids"):
+		var id: String = str(sid)
+		if not bool(game.call("is_built", id)) or bool(game.call("level_maxed", id)):
+			continue
+		var c: float = float(game.call("level_cost", id))
+		var o: Array = [c, func() -> bool: return bool(game.call("buy_level", id))]
+		if best_any.is_empty() or c < float(best_any[0]):
+			best_any = o
+		if int(game.call("station_level", id)) < lvl_goal and (best.is_empty() or c < float(best[0])):
+			best = o
+	return best if not best.is_empty() else best_any
+
+
+func _buy(o: Array, el: float) -> bool:
+	if not bool(game.call("can_afford", float(o[0]))) or not bool((o[1] as Callable).call()):
+		return false
+	buys += 1
+	buys_min += 1
+	spent += float(o[0])
+	longest_gap = maxf(longest_gap, el - last_buy_s)
+	last_buy_s = el
+	return true
+
+
+func _shop(el: float) -> void:
+	for _n in 20:
+		var tgt: Array = _target()
+		if not tgt.is_empty() and _buy(tgt, el):
+			continue
+		var cap: float = float(tgt[0]) * SMALL_SHARE if not tgt.is_empty() else INF
+		var offers: Array = _offers()
+		offers.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		if offers.is_empty() or float(offers[0][0]) > cap or not _buy(offers[0], el):
+			return

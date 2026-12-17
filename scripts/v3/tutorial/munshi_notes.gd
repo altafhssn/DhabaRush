@@ -190,6 +190,8 @@ static var _any_i: int = 0
 static var _session_t: float = 0.0
 
 var _t: float = 0.0
+## Year one: the month whose hisaab card already opened by itself this session.
+var _hisaab_auto: int = -1
 var _calm: float = 0.0
 var _busy: bool = false
 ## Queued dish lines: [{"station", "dish"}]; _dish_wait = game seconds left
@@ -351,6 +353,9 @@ func _check() -> void:
 		return
 	# Core and feel C6.1 / C6.3: the promotion lines come first.
 	if _promo_done_line() or _promo_ready_line():
+		return
+	# Year one: the hisaab card and a new month's line.
+	if _year_lines():
 		return
 	for v in STATIONS:
 		var id: String = v
@@ -823,7 +828,12 @@ func _chip_lines() -> bool:
 		var wk: String = _event_week()
 		if wk != "" and not Game.note_seen("event_start_" + wk):
 			_forget_notes("event_start_")
-			return _chip_note("event_start_" + wk, "event_start")
+			# Year one: a month's festival has its own line ("fest_<id>").
+			var lid: String = "event_start"
+			var eid: String = str(Game.event_state().get("id", ""))
+			if Game.year_on() and ScriptLines.has_line("fest_" + eid):
+				lid = "fest_" + eid
+			return _chip_note("event_start_" + wk, lid)
 	# Story (4 Nov): Rani points at Simran's first message once PHONE shows,
 	# and answers it once the player has read it (the phone closed: calm).
 	if not Game.note_seen("phone_first") and Game.phone_unread() > 0 and Game.hud_revealed("phone"):
@@ -850,6 +860,41 @@ func _chip_lines() -> bool:
 			# Step 4: the Family Dhaba tease waits until the place is a dhaba.
 			return _chip_note("reno_tease", "reno_tease")
 	return false
+
+
+# ================================================================ year one (Stage 1, 17 Dec)
+## Once the month's goals are met, Rani's hisaab card opens by itself (once
+## per month in a session; the month chip's "!" keeps it after a close). A
+## month that opens has its line ("year_<id>", note "year_<id>", dialogue).
+## The festival's chip is the event_start chip ("fest_<id>"). True when one
+## showed.
+func _year_lines() -> bool:
+	var st: Dictionary = Game.year_state()
+	if not bool(st.get("on", false)):
+		return false
+	var m: int = int(st.get("month", 0))
+	if bool(st.get("done", false)):
+		if _hisaab_auto == m:
+			return false
+		var ui: Node = Refs.ui
+		if ui == null or not is_instance_valid(ui) or not ui.has_method("open_year"):
+			return false
+		if not bool(ui.call("open_year", "hisaab")):
+			return false
+		_hisaab_auto = m
+		_calm = 0.0
+		print("[munshi] hisaab card for month %d at %.1f" % [m, Refs.clock])
+		return true
+	var id: String = str(st.get("id", ""))
+	if id == "" or Game.note_seen("year_" + id) or not ScriptLines.has_line("year_" + id):
+		return false
+	Game.mark_note("year_" + id)
+	_calm = 0.0
+	var dlg: Node = Refs.dialogue
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("play"):
+		dlg.call("play", ScriptLines.lines(["year_" + id]))
+	print("[munshi] line year_%s at %.1f" % [id, Refs.clock])
+	return true
 
 
 func _chip_note(note: String, id: String) -> bool:

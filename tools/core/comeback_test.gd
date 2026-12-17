@@ -2,7 +2,9 @@ extends SceneTree
 ## 8 Dec 2026: the CHOWKIDAR (the away limit, module "watch") and the daily
 ## gift (module "gift"). Run in a QA slot only (never on the real project or
 ## the real save):
-##   build/tools/gdtest.sh SLOT tools/core/comeback_test.gd LOG 240
+##   build/tools/gdtest.sh SLOT tools/core/comeback_test.gd LOG 240 -- --gift
+## (--gift keeps the 12-month year off: with no game args a new game starts
+## April, which locks the CHOWKIDAR; the year has its own year_test.gd.)
 ## Part 1 checks the rules on Game alone; part 2 loads the scene, skips the
 ## tutorial and checks the GIFT button, the GIFT card and the BUILD row.
 

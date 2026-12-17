@@ -20,6 +20,16 @@ extends RefCounted
 ##    promotion resets the levels (Game.renovate / move_highway).
 ##  - Steps paid without a CLAIM (window close, settle) add up in auto_paid
 ##    (session only); the UI shows them with take_auto_paid().
+## Year one, Stage 1 (17 Dec 2026): the festival list. While the year runs
+## (module "year", Game.year_on()), the weekend baraat never opens; the
+## month's festival (Game.year_festival(): an economy "event" id such as
+## "baisakhi") runs instead, from its start_s of the month's play until the
+## month closes. Its window key is "y<month>:<id>" (never compared with the
+## weekend keys, never stored in last_week). Every key of economy
+## "event.<id>" overrides DEF; extra keys: title, info, button (the HUD
+## caption), goal_text, guests
+## ([[model ids], ...] in turn), bus, first_s. A festival has no Shaadi gate
+## (gate_step -1). wants_guests() stops its bus once the last step is done.
 
 const ID := "baraat"
 ## Defaults of economy "event.baraat" (used when the economy has no block).
@@ -27,11 +37,16 @@ const DEF := {
 	"days": [6, 0], "min_free_play_s": 600.0, "bus_interval_s": 120.0, "riders": 6, "min_room": 2,
 	"steps": [10, 25, 50], "reward_minutes": [2.0, 4.0, 6.0], "reward_min": [200.0, 400.0, 600.0], "gate_step": 1,
 }
+## Year one: defaults of the festival-only keys.
+const XDEF := {"title": "BARAAT", "button": "BARAAT", "info": "A wedding party is on the road! Serve the guests from the baraat bus.",
+		"goal_text": "Serve {n} guests", "guests": [], "bus": "bus_baraat", "first_s": 15.0, "start_s": 0.0}
 ## Seconds between the tick's window checks.
 const CHECK_S := 1.0
 const DAY_S := 86400
 
 var game: Node
+## Year one: the event the window runs ("baraat", a festival id, "" = none).
+var _id: String = ID
 
 ## Week key of the open window: the local date of that weekend's Saturday
 ## ("" = no window open).
@@ -70,6 +85,8 @@ func save_dict() -> Dictionary:
 
 func load_dict(d: Dictionary) -> void:
 	week = str(d.get("week", ""))
+	# Year one: a festival's key "y<month>:<id>" names its event.
+	_id = week.substr(week.find(":") + 1) if week.begins_with("y") and week.find(":") > 0 else ID
 	served = maxi(0, int(d.get("served", 0)))
 	claimed = _no_claims()
 	var cv: Variant = d.get("claimed", [])
@@ -84,6 +101,7 @@ func load_dict(d: Dictionary) -> void:
 
 ## A fresh game (wipe): no window, no guests, no gate.
 func reset() -> void:
+	_id = ID
 	week = ""
 	served = 0
 	claimed = _no_claims()
@@ -118,17 +136,39 @@ func active() -> bool:
 	return _in_window(_now())
 
 
-## {active, id "baraat", served, steps [{goal, reward, done, claimed}],
-## ends_in_s, gate_owned, week}. reward = what CLAIM pays now.
+## {active, id ("baraat" or the festival's), served, steps [{goal, reward,
+## done, claimed}], ends_in_s (-1 for a festival: it lasts the month),
+## gate_owned, week, title, info, festival}. reward = what CLAIM pays now.
 func state() -> Dictionary:
 	var now: int = _now()
+	# (an open window keeps its own event until _check_window closes it)
+	if week == "":
+		_id = _cur()
 	var steps: Array = []
 	var goals: Array = _steps()
 	for i in goals.size():
 		steps.append({"goal": int(goals[i]), "reward": _reward(i), "done": served >= int(goals[i]),
 				"claimed": bool(claimed[i]) if i < claimed.size() else false})
-	return {"active": _in_window(now), "id": ID, "served": served, "steps": steps,
-			"ends_in_s": _ends_in(now), "gate_owned": _gate, "week": week}
+	var fest: bool = _id != ID
+	return {"active": _in_window(now), "id": _id, "served": served, "steps": steps,
+			"ends_in_s": -1.0 if fest else _ends_in(now), "gate_owned": _gate, "week": week,
+			"title": str(_cfg("title")), "info": str(_cfg("info")), "button": str(_cfg("button")), "festival": fest}
+
+
+## Year one: the open event still wants guests (its last step is not done).
+func wants_guests() -> bool:
+	var goals: Array = _steps()
+	return week != "" and (goals.is_empty() or served < int(goals.back()))
+
+
+## Year one: the open event's bus keys for the Sim: {bus_interval_s,
+## riders, min_room, first_s, bus, guests}.
+func bus_cfg() -> Dictionary:
+	if week == "":
+		_id = _cur()
+	return {"bus_interval_s": float(_cfg("bus_interval_s")), "riders": int(_cfg("riders")),
+			"min_room": int(_cfg("min_room")), "first_s": float(_cfg("first_s")), "bus": str(_cfg("bus")),
+			"guests": _cfg("guests")}
 
 
 ## A baraat guest paid (the Sim, through Game.event_guest_served()).
@@ -138,11 +178,11 @@ func guest_served() -> void:
 		return
 	served += 1
 	var goals: Array = _steps()
-	var gs: int = int(_cfg("gate_step"))
+	var gs: int = int(_cfg("gate_step")) if _id == ID else -1
 	for i in goals.size():
 		if served == int(goals[i]):
 			print("[event] step %d done (%d guests)" % [i + 1, served])
-			Analytics.event("event_goal", {"id": ID, "step": i + 1})
+			Analytics.event("event_goal", {"id": _id, "step": i + 1})
 	if not _gate and gs >= 0 and gs < goals.size() and served >= int(goals[gs]):
 		_gate = true
 		print("[event] shaadi gate owned")
@@ -231,23 +271,26 @@ func _check_window() -> void:
 	if game == null:
 		return
 	var now: int = _now()
+	var cur: String = _cur()
 	if _in_window(now):
-		var wk: String = _week_key(now)
+		var wk: String = _key(now, cur)
 		if week != wk:
 			if week != "":
-				_close("new weekend")
+				_close("new weekend" if cur == ID else "new festival")
+			_id = cur
 			week = wk
-			if wk > _last_week:
+			if cur == ID and wk > _last_week:
 				_last_week = wk
 			served = 0
 			claimed = _no_claims()
-			print("[event] baraat on (week %s)" % wk)
-			Analytics.event("event_start", {"id": ID})
+			print("[event] %s on (%s %s)" % [cur, "week" if cur == ID else "key", wk])
+			Analytics.event("event_start", {"id": cur})
 			_emit_changed()
 			game.request_save()
 	elif week != "":
 		_close("window closed")
-		print("[event] baraat off")
+		print("[event] %s off" % _id)
+		_id = cur
 
 
 func _close(why: String) -> void:
@@ -268,7 +311,7 @@ func _pay(i: int) -> float:
 	var amount: float = _reward(i)
 	claimed[i] = true
 	game.add_reward(amount, "event")
-	Analytics.event("event_reward", {"id": ID, "step": i + 1})
+	Analytics.event("event_reward", {"id": _id, "step": i + 1})
 	return amount
 
 
@@ -287,7 +330,13 @@ func _in_window(now: int) -> bool:
 		return false
 	if _forced == "on":
 		return true
-	if not _allowed() or not game.is_tutorial_done():
+	if not game.is_tutorial_done():
+		return false
+	# Year one: the month's festival, never the weekend baraat (the year has
+	# its own debug switch, --year, so no --event is needed).
+	if _year_on():
+		return _cur() != "" and bool(game.call("year_festival_open"))
+	if not _allowed():
 		return false
 	var fp: Variant = game.get("free_play_s")
 	if fp == null or float(fp) < float(_cfg("min_free_play_s")):
@@ -319,6 +368,25 @@ func _ends_in(now: int) -> float:
 
 
 # ================================================================ helpers
+## Year one: the event that runs now: the month's festival while the year
+## is on ("" = none this month), else the weekend baraat.
+func _cur() -> String:
+	if _year_on():
+		return str(game.call("year_festival"))
+	return ID
+
+
+func _year_on() -> bool:
+	return game != null and game.has_method("year_on") and bool(game.call("year_on"))
+
+
+## The window key: the weekend's Saturday, or "y<month>:<id>" for a festival.
+func _key(now: int, cur: String) -> String:
+	if cur != ID:
+		return "y%d:%s" % [int(game.call("year_month")), cur]
+	return _week_key(now)
+
+
 func _steps() -> Array:
 	return _arr("steps")
 
@@ -347,10 +415,10 @@ func _cfg(key: String) -> Variant:
 	if e is Dictionary:
 		var ev: Variant = (e as Dictionary).get("event", null)
 		if ev is Dictionary:
-			var b: Variant = (ev as Dictionary).get(ID, null)
+			var b: Variant = (ev as Dictionary).get(_id if _id != "" else ID, null)
 			if b is Dictionary and (b as Dictionary).has(key):
 				return (b as Dictionary)[key]
-	return DEF[key]
+	return DEF[key] if DEF.has(key) else XDEF.get(key, null)
 
 
 func _arr(key: String) -> Array:

@@ -1,4 +1,4 @@
-// Port of scripts/v3/ui/daftar.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/daftar.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
 import {
   Control, Panel, ColorRect, RichTextLabel, HBoxContainer, VBoxContainer, BoxContainer,
   Color, Vector2, TextServer,
@@ -748,6 +748,10 @@ export class Daftar extends Control {
     if (r.begins_with('waiters:')) {
       return fmt(UiKit.t('NEEDS %d WAITERS'), int(r.substr(8)));
     }
+    // Year one: a later month opens it ("month:<NAME>", "" = past the data).
+    if (r.begins_with('month:')) {
+      return r.length > 6 ? fmt(UiKit.t('OPENS IN %s'), UiKit.t(r.substr(6))) : UiKit.t('OPENS LATER');
+    }
     if (r === 'disabled') {
       return UiKit.t('SOON');
     }
@@ -1267,7 +1271,14 @@ export class Daftar extends Control {
     lock.visible = !unlocked;
     soon.visible = !unlocked;
     if (!unlocked) {
-      const txt = UiKit.t('AFTER THE TUTORIAL');
+      let txt = UiKit.t('AFTER THE TUTORIAL');
+      // Year one: a later month sells it.
+      const op = str(dget(st, 'opens', ''));
+      if (op === 'LATER') {
+        txt = UiKit.t('OPENS LATER');
+      } else if (op !== '') {
+        txt = fmt(UiKit.t('OPENS IN %s'), UiKit.t(op));
+      }
       if (soon.text !== txt) {
         soon.text = txt;
         soon.add_theme_font_size_override('font_size', Daftar._fit_px(txt, REASON_PX, REASON_MAX_W));

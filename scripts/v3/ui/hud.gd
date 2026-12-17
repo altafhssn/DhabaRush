@@ -70,6 +70,10 @@ extends CanvasLayer
 ##  cream square with the chest glyph and a red "!"; it shows only while
 ##  Game.gift_ready() (polled, and on Game.gift_changed) and a tap opens the
 ##  GIFT card (UiRoot.open_gift(), button id "gift_button").
+## Year one, Stage 1 (17 Dec): the month chip (year_chip.gd, year_chip())
+##  under the meter at x 12 while Game.year_on() (after the tutorial); the
+##  festival button moves under it. A tap emits button_pressed("year_chip")
+##  after the gate allows "year_chip" (UiRoot opens the goals or hisaab card).
 ##  - Debug prints: "[hud] meter revealed at <t>", "[hud] rate <before> ->
 ##    <after> in <s> s (<what>)" for the first rise of the "/min" within
 ##    RATE_RISE_S after a hire, table or signboard (also the rate_rose
@@ -81,7 +85,7 @@ signal rate_rose(before: float, after: float, secs: float, what: String)
 
 const EXTRAS := ["task_bar", "manager_button", "medal_button", "stats_button",
 		"shop_button", "staff_button", "build_button", "settings_button", "home_button",
-		"bottleneck_meter", "event_button", "phone_button", "menu_button", "gift_button"]
+		"bottleneck_meter", "event_button", "phone_button", "menu_button", "gift_button", "year_chip"]
 ## Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL := {"task_bar": "tasks", "staff_button": "staff", "build_button": "build",
 		"stats_button": "stats", "settings_button": "gear", "bottleneck_meter": "meter",
@@ -90,6 +94,8 @@ const REVEAL_EL := {"task_bar": "tasks", "staff_button": "staff", "build_button"
 const METER_GAP := 16.0
 ## C6.4: the BARAAT button sits this far under the meter.
 const EVENT_GAP := 12.0
+## Year one: the month chip (no class_name, preloaded).
+const YearChipScript := preload("res://scripts/v3/ui/year_chip.gd")
 const EVENT_X := 15.0
 ## C6.1: HOME's hall stop needs the camera within this of the home point.
 const HOME_EPS := 0.3
@@ -183,6 +189,8 @@ var _home_wanted: bool = false
 ## Core and feel widgets.
 var _meter: BottleneckMeter
 var _event_btn: EventButton
+## Year one: the month chip.
+var _year_chip: Control
 var _rate_shown: float = 0.0
 var _rate_watch: Dictionary = {}    # {t0, before, what} while a hire is watched
 
@@ -245,6 +253,7 @@ func _ready() -> void:
 	# Story: Simran's messages.
 	UiKit.gconnect("phone_message", _on_phone_message)
 	UiKit.gconnect("gift_changed", _sync_gift)
+	UiKit.gconnect("year_changed", _sync_year)
 	refresh_phone()
 	set_process(true)
 
@@ -273,6 +282,22 @@ func event_button() -> Control:
 	return _event_btn
 
 
+## Year one: the month chip (null before it is built).
+func year_chip() -> Control:
+	return _year_chip
+
+
+## Year one: the month chip under the meter while it shows, then the festival
+## button under it (or under the meter).
+func _place_event() -> void:
+	var y: float = _meter.position.y + BottleneckMeter.SIZE.y + EVENT_GAP
+	if _year_chip != null:
+		_year_chip.position = Vector2(12.0, y)
+		if bool(_extra_on.get("year_chip", false)):
+			y += float(_year_chip.size.y) + EVENT_GAP
+	_event_btn.position = Vector2(EVENT_X, y)
+
+
 ## The screen rect the wall-ad bubble keeps clear of (the BARAAT button
 ## while it shows; Rect2() otherwise).
 func bubble_avoid_rect() -> Rect2:
@@ -295,6 +320,8 @@ func anchor(n: String) -> Control:
 			return _meter.road_control() if _meter != null else null
 		"event_button":
 			return _event_btn
+		"year_chip":
+			return _year_chip
 		"money_pill":
 			return _money_pill
 		"next_chip":
@@ -470,6 +497,13 @@ func _build_meter() -> void:
 	_event_btn.visible = false
 	_event_btn.modulate.a = 0.0
 	_root.add_child(_event_btn)
+	_year_chip = YearChipScript.new()
+	_year_chip.name = "year_chip"
+	_year_chip.set("gate", _allowed)
+	_year_chip.visible = false
+	_year_chip.modulate.a = 0.0
+	_year_chip.connect("pressed", func() -> void: button_pressed.emit("year_chip"))
+	_root.add_child(_year_chip)
 
 
 func _build_buttons() -> void:
@@ -653,7 +687,7 @@ func _layout() -> void:
 	_place_phone()
 	# Core and feel: the meter under the strip (left), BARAAT under the meter.
 	_meter.position = Vector2(12.0, _task_y + TaskBar.BAR_SIZE.y + METER_GAP)
-	_event_btn.position = Vector2(EVENT_X, _meter.position.y + BottleneckMeter.SIZE.y + EVENT_GAP)
+	_place_event()
 	(_buttons["shop_button"] as Control).position = Vector2(15, _bottom - 102.0)
 	(_buttons["staff_button"] as Control).position = Vector2(15, _bottom - 102.0 - 4.0)
 	(_buttons["menu_button"] as Control).position = Vector2(15 + STAFF_SIZE.x + MENU_GAP, _bottom - 102.0 - 4.0)
@@ -804,6 +838,8 @@ func _revealed(id: String) -> bool:
 			return Game.is_tutorial_done() and Game.event_active()
 		"gift_button":
 			return Game.is_tutorial_done() and UiKit.gbool("gift_ready", [], false)
+		"year_chip":
+			return Game.is_tutorial_done() and UiKit.gbool("year_on", [], false)
 	if REVEAL_EL.has(id):
 		return revealed(str(REVEAL_EL[id])) or _named_by_tutorial(id) or _pointed_at(id)
 	return _reveal >= 6
@@ -881,6 +917,8 @@ func _extra_node(id: String) -> Control:
 			return _meter
 		"event_button":
 			return _event_btn
+		"year_chip":
+			return _year_chip
 	return _buttons[id]
 
 
@@ -969,6 +1007,7 @@ func _process(delta: float) -> void:
 		_poll_reveal()
 		# Core and feel: BARAAT follows the event window; the meter follows
 		# the Director's lesson in dialogue mode (no signal for either).
+		_sync_year()
 		_set_extra("event_button", _wanted("event_button"), true, 0.0, 0.15)
 		_sync_gift()
 		if mode == "dialogue":
@@ -1331,6 +1370,20 @@ func _sync_gift(_v: Variant = null) -> void:
 		if OS.is_debug_build():
 			print("[hud] gift button shown")
 	_set_extra("gift_button", on, true, 0.0, 0.15)
+
+
+## Year one: the month chip follows Game.year_on() (polled with BARAAT, and on
+## Game.year_changed); the festival button moves under it.
+func _sync_year(_v: Variant = null) -> void:
+	if _year_chip == null:
+		return
+	var on: bool = _wanted("year_chip")
+	var was: bool = bool(_extra_on.get("year_chip", false))
+	_set_extra("year_chip", on, true, 0.0, 0.15)
+	if on != was:
+		_place_event()
+		if OS.is_debug_build():
+			print("[hud] month chip %s" % ("shown" if on else "hidden"))
 
 
 ## C6.4: the event window opened or closed, or its track moved.

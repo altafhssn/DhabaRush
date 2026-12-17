@@ -29,6 +29,8 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/core/gfx_quality.gd | web/src/game/v3/core/gfx_quality.js | GfxQuality | RefCounted | no class_name |
 | scripts/v3/core/haptics.gd | web/src/game/v3/core/haptics.js | Haptics | Node | no class_name |
 | scripts/v3/core/night_watch.gd | web/src/game/v3/core/night_watch.js | NightWatch | RefCounted | no class_name |
+| scripts/v3/core/staff_records.gd | web/src/game/v3/core/staff_records.js | StaffRecords | RefCounted | no class_name |
+| scripts/v3/core/year.gd | web/src/game/v3/core/year.js | Year | RefCounted | no class_name |
 | scripts/v3/core/offers.gd | web/src/game/v3/core/offers.js | Offers | RefCounted | no class_name |
 | scripts/v3/core/readout.gd | web/src/game/v3/core/readout.js | Readout | RefCounted | no class_name |
 | scripts/v3/core/story.gd | web/src/game/v3/core/story.js | Story | RefCounted | no class_name |
@@ -75,6 +77,8 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/ui/event_panel.gd | web/src/game/v3/ui/event_panel.js | EventPanel | UiFullPanel | no class_name |
 | scripts/v3/ui/galla_panel.gd | web/src/game/v3/ui/galla_panel.js | GallaPanel | StaffPanel |  |
 | scripts/v3/ui/gift_popup.gd | web/src/game/v3/ui/gift_popup.js | GiftPopup | Control | no class_name |
+| scripts/v3/ui/year_chip.gd | web/src/game/v3/ui/year_chip.js | YearChip | Control | no class_name |
+| scripts/v3/ui/year_popup.gd | web/src/game/v3/ui/year_popup.js | YearPopup | Control | no class_name |
 | scripts/v3/ui/hire_slot.gd | web/src/game/v3/ui/hire_slot.js | HireSlot | UiWorldTag |  |
 | scripts/v3/ui/hud.gd | web/src/game/v3/ui/hud.js | Hud | CanvasLayer |  |
 | scripts/v3/ui/menu_panel.gd | web/src/game/v3/ui/menu_panel.js | MenuPanel | UiFullPanel | no class_name |

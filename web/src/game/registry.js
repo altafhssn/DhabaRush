@@ -18,6 +18,8 @@ import { Funnel as C_v3_core_funnel } from './v3/core/funnel.js';
 import { GfxQuality as C_v3_core_gfx_quality } from './v3/core/gfx_quality.js';
 import { Haptics as C_v3_core_haptics } from './v3/core/haptics.js';
 import { NightWatch as C_v3_core_night_watch } from './v3/core/night_watch.js';
+import { StaffRecords as C_v3_core_staff_records } from './v3/core/staff_records.js';
+import { Year as C_v3_core_year } from './v3/core/year.js';
 import { Offers as C_v3_core_offers } from './v3/core/offers.js';
 import { Readout as C_v3_core_readout } from './v3/core/readout.js';
 import { Story as C_v3_core_story } from './v3/core/story.js';
@@ -64,6 +66,8 @@ import { EventButton as C_v3_ui_event_button } from './v3/ui/event_button.js';
 import { EventPanel as C_v3_ui_event_panel } from './v3/ui/event_panel.js';
 import { GallaPanel as C_v3_ui_galla_panel } from './v3/ui/galla_panel.js';
 import { GiftPopup as C_v3_ui_gift_popup } from './v3/ui/gift_popup.js';
+import { YearChip as C_v3_ui_year_chip } from './v3/ui/year_chip.js';
+import { YearPopup as C_v3_ui_year_popup } from './v3/ui/year_popup.js';
 import { HireSlot as C_v3_ui_hire_slot } from './v3/ui/hire_slot.js';
 import { Hud as C_v3_ui_hud } from './v3/ui/hud.js';
 import { MenuPanel as C_v3_ui_menu_panel } from './v3/ui/menu_panel.js';
@@ -142,6 +146,8 @@ const SCRIPTS = {
   'res://scripts/v3/core/gfx_quality.gd': [C_v3_core_gfx_quality, ''],
   'res://scripts/v3/core/haptics.gd': [C_v3_core_haptics, ''],
   'res://scripts/v3/core/night_watch.gd': [C_v3_core_night_watch, ''],
+  'res://scripts/v3/core/staff_records.gd': [C_v3_core_staff_records, ''],
+  'res://scripts/v3/core/year.gd': [C_v3_core_year, ''],
   'res://scripts/v3/core/offers.gd': [C_v3_core_offers, ''],
   'res://scripts/v3/core/readout.gd': [C_v3_core_readout, ''],
   'res://scripts/v3/core/story.gd': [C_v3_core_story, ''],
@@ -188,6 +194,8 @@ const SCRIPTS = {
   'res://scripts/v3/ui/event_panel.gd': [C_v3_ui_event_panel, ''],
   'res://scripts/v3/ui/galla_panel.gd': [C_v3_ui_galla_panel, 'GallaPanel'],
   'res://scripts/v3/ui/gift_popup.gd': [C_v3_ui_gift_popup, ''],
+  'res://scripts/v3/ui/year_chip.gd': [C_v3_ui_year_chip, ''],
+  'res://scripts/v3/ui/year_popup.gd': [C_v3_ui_year_popup, ''],
   'res://scripts/v3/ui/hire_slot.gd': [C_v3_ui_hire_slot, 'HireSlot'],
   'res://scripts/v3/ui/hud.gd': [C_v3_ui_hud, 'Hud'],
   'res://scripts/v3/ui/menu_panel.gd': [C_v3_ui_menu_panel, ''],
