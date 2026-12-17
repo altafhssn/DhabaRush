@@ -11,8 +11,16 @@ extends SceneTree
 ## Run in a QA slot only, at fixed fps (game time):
 ##   gdtest (with --fixed-fps 60) SLOT tools/core/year_pace.gd LOG 1800 -- --fresh --auto --seed=1 --year
 ## Prints one "[pace]" line a minute and "YEAR_PACE ..." at the end.
+## Stage 3 (17 Dec 2026): with --pace-months=N it plays N months in a row
+## (closing each month's books at once) and prints one "YEAR_PACE" line a
+## month. It saves for the month's purchase goals first (a counter, the
+## dhaba, the CHOWKIDAR, tables, waiters, cashiers, the signboard, the Family
+## Dhaba), then for its level goal. Moments: the first answer it can afford.
+##   ... LOG 12000 -- --fresh --auto --seed=1 --year --pace-months=6
 
 const MAX_MIN := 110.0
+var months_n: int = 1
+var gaps: Dictionary = {}     # month -> longest wait between buys (s)
 
 var game: Node
 var refs: Node
@@ -30,6 +38,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--pace-months="):
+			months_n = maxi(1, int(a.substr(14)))
 	game = root.get_node("Game")
 	refs = root.get_node("Refs")
 	change_scene_to_file("res://scenes/main3.tscn")
@@ -48,7 +59,10 @@ func _run() -> void:
 	t0 = 0.0
 	var minute: int = 0
 	var el := 0.0
-	while el < MAX_MIN * 60.0:
+	var month_no: int = int(st.get("month", 1))
+	var m_buys0: int = 0
+	var m_el0: float = 0.0
+	while el < MAX_MIN * 60.0 * float(months_n):
 		await create_timer(1.0).timeout
 		el += 1.0
 		_close_boxes()
@@ -69,12 +83,28 @@ func _run() -> void:
 					int(game.call("station_level", "tandoor")), int(ev.get("served", 0)), str(ev.get("active", false)),
 					buys, buys_min, str(sim.get("baraat_passed")) if sim != null else "-"])
 			buys_min = 0
-		if bool(st.get("done", false)) or int(st.get("month", 1)) != 1:
-			break
+		if bool(st.get("done", false)):
+			var mb: int = buys - m_buys0
+			var pm: float = float(st.get("play_s", 0.0)) / 60.0
+			print("YEAR_PACE %s (month %d) %.1f min, done true, buys %d (%.1f a minute), longest wait between buys %.1f s, goals at %s, wall %.1f min" % [
+					str(st.get("name", "")), month_no, pm, mb, float(mb) / maxf(1.0, pm), longest_gap, str(goal_t), (el - m_el0) / 60.0])
+			if month_no >= months_n:
+				break
+			game.call("year_close_month")
+			await create_timer(1.0).timeout
+			st = game.call("year_state")
+			month_no = int(st.get("month", month_no + 1))
+			print("[pace] month %d (%s) opens: cash %.0f, stage %d, renovations %d" % [month_no, str(st.get("name", "")),
+					float(game.get("cash")), int(game.call("stage")), int(game.call("renovations"))])
+			goal_t = {}
+			longest_gap = 0.0
+			last_buy_s = el
+			m_buys0 = buys
+			m_el0 = el
 	st = game.call("year_state")
-	print("YEAR_PACE month %.1f min, done %s, buys %d (%.1f a minute), longest wait between buys %.1f s, goals at %s" % [
-			float(st.get("play_s", 0.0)) / 60.0, str(st.get("done", false)), buys,
-			float(buys) / maxf(1.0, float(st.get("play_s", 0.0)) / 60.0), longest_gap, str(goal_t)])
+	if not bool(st.get("done", false)):
+		print("YEAR_PACE %s (month %d) %.1f min, done false, buys %d, goals %d/%d %s" % [str(st.get("name", "")), month_no,
+				float(st.get("play_s", 0.0)) / 60.0, buys - m_buys0, int(st.get("met", 0)), int(st.get("total", 0)), str(st.get("goals", []))])
 	printerr("YEAR_PACE done")
 	quit(0)
 
@@ -166,6 +196,10 @@ func _target() -> Array:
 	for g in (st.get("goals", []) as Array):
 		if str((g as Dictionary).get("kind", "")) == "levels":
 			lvl_goal = int((g as Dictionary).get("n", 0))
+	# Stage 3: the month's purchase goals come first.
+	var buy_goal: Array = _goal_buy(st)
+	if not buy_goal.is_empty():
+		return buy_goal
 	var best: Array = []
 	var best_any: Array = []
 	for sid in game.call("station_ids"):
@@ -179,6 +213,52 @@ func _target() -> Array:
 		if int(game.call("station_level", id)) < lvl_goal and (best.is_empty() or c < float(best[0])):
 			best = o
 	return best if not best.is_empty() else best_any
+
+
+## Stage 3: [cost, callable] for the first open purchase goal ([] = none or
+## not on sale yet).
+func _goal_buy(st: Dictionary) -> Array:
+	for g in (st.get("goals", []) as Array):
+		var gd: Dictionary = g
+		if bool(gd.get("done", false)):
+			continue
+		var n: int = int(gd.get("n", 0))
+		match str(gd.get("kind", "")):
+			"built":
+				var md: Dictionary = game.call("year_month_data")
+				for gg in (md.get("goals", []) as Array):
+					if str((gg as Dictionary).get("id", "")) == str(gd["id"]):
+						var bid: String = str((gg as Dictionary).get("station", ""))
+						if bool(game.call("can_build", bid)):
+							return [float(game.call("build_cost", bid)), func() -> bool: return bool(game.call("build", bid))]
+						# a counter that needs another waiter first (Rani says so in play)
+						if str(game.call("build_block_reason", bid)).begins_with("waiters:") and bool(game.call("can_hire_waiter")):
+							return [float(game.call("waiter_hire_cost")), func() -> bool: return bool(game.call("buy_waiter_hire"))]
+			"grow":
+				var gs: Dictionary = game.call("growth_state")
+				if bool(gs.get("unlocked", false)) and not bool(gs.get("building", false)):
+					return [float(gs.get("cost", 0.0)), func() -> bool: return bool(game.call("start_growth_build"))]
+			"watch":
+				var ws: Dictionary = game.call("watch_state")
+				if bool(ws.get("unlocked", false)) and not bool(ws.get("maxed", false)):
+					return [float(ws.get("cost", 0.0)), func() -> bool: return bool(game.call("buy_watch"))]
+			"tables":
+				if bool(game.call("can_buy_table")):
+					return [float(game.call("table_cost")), func() -> bool: return bool(game.call("buy_table"))]
+			"waiters":
+				if bool(game.call("can_hire_waiter")):
+					return [float(game.call("waiter_hire_cost")), func() -> bool: return bool(game.call("buy_waiter_hire"))]
+			"gallas":
+				if bool(game.call("can_hire_galla")):
+					return [float(game.call("galla_hire_cost")), func() -> bool: return bool(game.call("buy_galla_hire"))]
+			"sign":
+				if not bool(game.call("signboard_maxed")) and bool(game.call("signboard_unlocked")):
+					return [float(game.call("signboard_cost")), func() -> bool: return bool(game.call("buy_signboard"))]
+			"renovated":
+				var rs: Dictionary = game.call("renovation_state")
+				if bool(rs.get("unlocked", false)):
+					return [float(rs.get("cost", 0.0)), func() -> bool: return bool(game.call("renovate"))]
+	return []
 
 
 func _buy(o: Array, el: float) -> bool:

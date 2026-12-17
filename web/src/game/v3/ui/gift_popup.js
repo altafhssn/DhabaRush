@@ -188,6 +188,11 @@ export class GiftPopup extends Control {
       const note = new UiIcon('note', new Vector2(54, 36));
       note.position = new Vector2((w - 54.0) * 0.5, 46);
       p.add_child(note);
+      // Year one, Stage 3: the recipe-star day shows a star beside the note.
+      const star = new UiIcon('star', new Vector2(34, 34), UiKit.MARIGOLD);
+      star.position = new Vector2(w * 0.5 + 14.0, 30);
+      star.visible = false;
+      p.add_child(star);
       const tick = new UiIcon('check', new Vector2(44, 44), Color.WHITE, UiKit.GAIN);
       tick.pad = 0.22;
       tick.position = new Vector2((w - 44.0) * 0.5, 42);
@@ -196,7 +201,7 @@ export class GiftPopup extends Control {
       const amt = UiKit.label_in(p, '', new Vector2(4, 90), new Vector2(w - 8.0, 40), 22, UiKit.GAIN, HORIZONTAL_ALIGNMENT_CENTER);
       amt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       amt.clip_text = true;
-      this._tiles.append({ panel: p, sb: p.get_theme_stylebox('panel'), amount: amt, tick: tick, note: note });
+      this._tiles.append({ panel: p, sb: p.get_theme_stylebox('panel'), amount: amt, tick: tick, note: note, star: star });
     }
   }
 
@@ -226,6 +231,7 @@ export class GiftPopup extends Control {
       const is_next = k === day && !done;
       t['tick'].visible = done;
       t['note'].visible = !done;
+      t['star'].visible = !done && k === int(dget(st, 'star_day', -1));
       t['amount'].text = k < rewards.size() ? Fmt.money(float(rewards[k])) : '';
       t['amount'].add_theme_color_override('font_color', done ? UiKit.INK_SOFT : UiKit.GAIN);
       sb.bg_color = done ? DONE_FILL : (is_next ? UiKit.MARIGOLD_PALE : UiKit.CARD);

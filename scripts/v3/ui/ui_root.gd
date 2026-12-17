@@ -1058,9 +1058,9 @@ func _on_year_started(month: int) -> void:
 
 ## Stage 2: the month card's DECIDE (the festival bonus) swaps it for the
 ## TEAM card's bonus.
-func _on_year_decide(_kind: String) -> void:
+func _on_year_decide(kind: String) -> void:
 	_hide_popup()
-	open_team.call_deferred("bonus")
+	open_team.call_deferred("bonus" if kind == "bonus" else "team")
 
 
 ## Stage 2: the TEAM card; "bonus" shows the month's festival bonus first.

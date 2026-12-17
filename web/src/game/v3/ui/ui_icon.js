@@ -353,6 +353,7 @@ export class UiIcon extends Control {
       case 'check': U._check(ci, o, s, tint); break;
       case 'play': U.fill(ci, U._pts(o, s, [0.34, 0.2, 0.82, 0.5, 0.34, 0.8]), tint); break;
       case 'star4': U.fill(ci, U.star_pts(U._p(o, s, 0.5, 0.5), s * 0.48, s * 0.13, 4), tint); break;
+      case 'star': U.fill(ci, U.star_pts(U._p(o, s, 0.5, 0.54), s * 0.48, s * 0.2, 5), tint); break;
       case 'info': U._info(ci, o, s, tint); break;
       case 'income': U._income(ci, o, s, tint); break;
       case 'staff': U._staff(ci, o, s, tint); break;

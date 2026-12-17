@@ -342,6 +342,7 @@ static func paint(ci: CanvasItem, n: String, r: Rect2, tint: Color = Color.WHITE
 		"check": _check(ci, o, s, tint)
 		"play": fill(ci, _pts(o, s, [0.34, 0.2, 0.82, 0.5, 0.34, 0.8]), tint)
 		"star4": fill(ci, star_pts(_p(o, s, 0.5, 0.5), s * 0.48, s * 0.13, 4), tint)
+		"star": fill(ci, star_pts(_p(o, s, 0.5, 0.54), s * 0.48, s * 0.2, 5), tint)
 		"info": _info(ci, o, s, tint)
 		"income": _income(ci, o, s, tint)
 		"staff": _staff(ci, o, s, tint)

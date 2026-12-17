@@ -1804,8 +1804,9 @@
       ]
     },
     "loo": {
-      "_comment": "Year one, Stage 1: May's festival (numbers only until Stage 3 writes its story and rules).",
+      "_comment": "Year one, Stage 1: May's festival. Stage 3 (17 Dec): look loo (no bulb change; the loo blows by day).",
       "title": "LOO AFTERNOON",
+      "look": "loo",
       "button": "LOO",
       "info": "The hot loo wind is blowing. Thirsty travellers stop for a cold drink. Serve them!",
       "goal_text": "Serve {n} thirsty guests",
@@ -1840,12 +1841,181 @@
           "trav_techie"
         ]
       ]
+    },
+    "powercut": {
+      "_comment": "Year one, Stage 3 (17 Dec 2026): June's festival. Same guest track as April (Stage 0 numbers; owner, 17 Dec: a guest rush with its own name, look and lines). look: powercut: after dark the fairy lights are out (the power is cut) and only the fires glow.",
+      "title": "MONSOON NIGHTS",
+      "button": "RAIN",
+      "info": "The first monsoon storm! The power keeps going out at night, but truckers still need a hot meal. We don't close.",
+      "goal_text": "Feed {n} rain-soaked guests",
+      "look": "powercut",
+      "bulbs": [],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_trucker",
+          "trav_biker"
+        ],
+        [
+          "trav_biker",
+          "trav_trucker"
+        ]
+      ]
+    },
+    "teej": {
+      "_comment": "Year one, Stage 3 (17 Dec 2026): July's festival. Same guest track as April (Stage 0 numbers; owner, 17 Dec: a guest rush with its own name, look and lines). look: teej: green and gold bulbs.",
+      "title": "TEEJ",
+      "button": "TEEJ",
+      "info": "Sawan is here and families are out for Teej. Swings, green bangles and a full dhaba!",
+      "goal_text": "Serve {n} Teej families",
+      "look": "teej",
+      "bulbs": ["#3FBF4F", "#9BE36A", "#FFD34D"],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_family_f",
+          "trav_family_m"
+        ],
+        [
+          "trav_family_m",
+          "trav_family_f"
+        ]
+      ]
+    },
+    "tiranga": {
+      "_comment": "Year one, Stage 3 (17 Dec 2026): August's festival. Same guest track as April (Stage 0 numbers; owner, 17 Dec: a guest rush with its own name, look and lines). look: tiranga: saffron, white and green bulbs.",
+      "title": "TIRANGA RUSH",
+      "button": "TIRANGA",
+      "info": "Raksha Bandhan and Independence Day! Brothers and sisters on the road, flags on every car.",
+      "goal_text": "Serve {n} Tiranga guests",
+      "look": "tiranga",
+      "bulbs": ["#FF9933", "#FFFFFF", "#138808"],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_student",
+          "trav_family_f"
+        ],
+        [
+          "trav_family_m",
+          "trav_student"
+        ]
+      ]
+    },
+    "ganesh": {
+      "_comment": "Year one, Stage 3 (17 Dec 2026): September's festival. Same guest track as April (Stage 0 numbers; owner, 17 Dec: a guest rush with its own name, look and lines). look: ganesh: marigold bulbs.",
+      "title": "GANESH CHATURTHI",
+      "button": "GANESH",
+      "info": "Ganpati Bappa Morya! Pilgrims on the highway stop for modak and chai.",
+      "goal_text": "Serve {n} festival guests",
+      "look": "ganesh",
+      "bulbs": ["#FF8C1A", "#FFC233", "#FF5E1A"],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 150,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_elder",
+          "trav_baraati_f"
+        ],
+        [
+          "trav_baraati_m",
+          "trav_elder"
+        ]
+      ]
     }
   },
   "year": {
-    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Months 3 to 12 come in Stages 3 to 5; past the last month the year holds with no locks and the last month's prices.",
+    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Stage 3 (17 Dec): months 3 to 6, promo_cost (x the Family Dhaba's price, Stage 0: 12,000), stars; a month may also hold renovate (the Family Dhaba may be bought), stars, story_stay {name, station, from} (a scripted job offer, goal kind kept), and reset renovated with dial_pre, band_pre, level_cap_pre (prices until the Family Dhaba is bought). Months 7 to 12 come in Stages 4 and 5; past the last month the year holds with no locks and the last month's prices.",
     "steep": 1.03,
     "watch_levels": 2,
+    "promo_cost": {"renovation": 1.2},
+    "stars": {
+      "_comment": "Year one, Stage 3 (17 Dec 2026): recipe stars (scripts/v3/core/recipe_stars.gd; content-10h X3.1-X3.5 without Izzat or the set bonus). From the first month with stars: true, every dish on the menu earns a star at each tier of serves counted from that moment (tiers x the counter's factor x the recipe slot's factor); each star adds pct to that dish's price. salaam_day (1-based): the morning salaam's day that also fills the next star of the least-starred dish.",
+      "tiers": [40, 100, 200, 400, 650, 950, 1300, 1700, 2200, 2800],
+      "station_mult": {"chai": 1.0, "lassi": 1.15, "tandoor": 0.9, "kadai": 1.05},
+      "slot_mult": [0.85, 1.0, 1.15, 1.35],
+      "pct": 0.01,
+      "salaam_day": 4
+    },
     "staff": {
       "_comment": "Year one, Stage 2 (17 Dec 2026): staff careers (scripts/v3/core/staff_records.gd), prices in minutes of takings, Stage 0 numbers (owner, 17 Dec): hike 5, partner 20 plus 10 % of their counter, stay incentive 5, festival bonus none / standard 3 / generous 6, a generous bonus's gift box 2. Each partner adds 2 h and 10 % to away pay, up to 10 h and 55 %. watch_levels: the CHOWKIDAR stops after 2 levels (3 h, 4 h) in a year game.",
       "hike_minutes": 5.0,
@@ -1936,6 +2106,197 @@
           }
         ],
         "hisaab": "May is done, Bhaiya. Even the loo couldn't stop us. June next!"
+      },
+      {
+        "id": "june",
+        "name": "JUNE",
+        "festival": "powercut",
+        "dial": 6.431,
+        "band_from": 40,
+        "level_cap": 155,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi"
+        ],
+        "grow": 2,
+        "tables_max": 3,
+        "waiters_max": 2,
+        "gallas_max": 1,
+        "sign_max": 0,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "dhaba",
+            "kind": "grow",
+            "n": 2
+          },
+          {
+            "id": "watch2",
+            "kind": "watch",
+            "n": 2
+          },
+          {
+            "id": "lv55",
+            "kind": "levels",
+            "n": 55
+          },
+          {
+            "id": "rain",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "June is closed, Bhaiya. The storm cut the power six times and we never closed once. Truckers will remember that."
+      },
+      {
+        "id": "july",
+        "name": "JULY",
+        "festival": "teej",
+        "story_stay": {"name": "Pinky", "station": "chai", "from": "A big hotel in the city"},
+        "dial": 2.745,
+        "band_from": 55,
+        "level_cap": 170,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "tables_max": 3,
+        "waiters_max": 3,
+        "gallas_max": 1,
+        "sign_max": 1,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "kadai",
+            "kind": "built",
+            "station": "kadai"
+          },
+          {
+            "id": "sign1",
+            "kind": "sign",
+            "n": 1
+          },
+          {
+            "id": "waiters3",
+            "kind": "waiters",
+            "n": 3
+          },
+          {
+            "id": "keep_pinky",
+            "kind": "kept",
+            "text": "Keep Pinky at the dhaba"
+          },
+          {
+            "id": "lv70",
+            "kind": "levels",
+            "n": 70
+          },
+          {
+            "id": "teej",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "July's books are done. Pinky stayed, the kadai sizzles and the signboard shines. A real dhaba now, Bhaiya!"
+      },
+      {
+        "id": "august",
+        "name": "AUGUST",
+        "festival": "tiranga",
+        "bonus": "Raksha Bandhan",
+        "dial": 1.88,
+        "band_from": 70,
+        "level_cap": 200,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "tables_max": 5,
+        "waiters_max": 3,
+        "gallas_max": 2,
+        "sign_max": 4,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "tables5",
+            "kind": "tables",
+            "n": 5
+          },
+          {
+            "id": "gallas2",
+            "kind": "gallas",
+            "n": 2
+          },
+          {
+            "id": "lv100",
+            "kind": "levels",
+            "n": 100
+          },
+          {
+            "id": "rakhi_bonus",
+            "kind": "bonus",
+            "text": "Decide the Raksha Bandhan bonus"
+          },
+          {
+            "id": "tiranga",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "August is closed. Every counter at Lv 100, and I have a say in the business now. Next: the Family Dhaba!"
+      },
+      {
+        "id": "september",
+        "name": "SEPTEMBER",
+        "festival": "ganesh",
+        "renovate": true,
+        "stars": true,
+        "reset": "renovated",
+        "dial_pre": 1.88,
+        "band_pre": 100,
+        "level_cap_pre": 200,
+        "dial": 3.645,
+        "band_from": 0,
+        "level_cap": 150,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "tables_max": 5,
+        "waiters_max": 3,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "family",
+            "kind": "renovated",
+            "text": "Build the Family Dhaba"
+          },
+          {
+            "id": "papa_meal",
+            "kind": "father",
+            "n": 2,
+            "text": "Serve Papa-ji in the new hall"
+          },
+          {
+            "id": "lv50",
+            "kind": "levels",
+            "n": 50
+          },
+          {
+            "id": "ganesh",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "Half the year done, Bhaiya! Papa-ji ate in our new hall. He didn't pay, but he didn't say 'tea stall' either."
       }
     ]
   },

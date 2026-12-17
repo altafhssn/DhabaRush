@@ -22,7 +22,8 @@ extends Control
 
 signal close_pressed
 signal started(month: int)
-## Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus).
+## Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus);
+## Stage 3: TEAM on a "kept" goal (kind "kept": the TEAM card).
 signal decide(kind: String)
 
 const DESIGN := Vector2(600, 760)
@@ -30,6 +31,11 @@ const HEAD_H := 92.0
 const PAD := 30.0
 const ROW_H := 104.0
 const ROWS_Y := 176.0
+## Stage 3 (17 Dec): more than COMPACT_FROM goals use COMPACT_ROW_H rows, and
+## the card grows below its goals (July has six; May's four overlapped the foot).
+const COMPACT_FROM := 5
+const COMPACT_ROW_H := 88.0
+const ROW_GAP := 12.0
 const DONE_FILL := Color(0.86, 0.96, 0.82)
 const DONE_EDGE := Color(0.55, 0.78, 0.5)
 
@@ -90,6 +96,12 @@ static func _state() -> Dictionary:
 	return v if v is Dictionary else {}
 
 
+## Stage 3: the card's height now (DESIGN.y, or taller for many goals).
+var _h: float = DESIGN.y
+var _card: Panel = null
+var _row_h: float = ROW_H
+
+
 func _build() -> void:
 	_body = Control.new()
 	_body.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -98,6 +110,7 @@ func _build() -> void:
 	var card: Panel = UiKit.panel(UiKit.PAPER, 26.0, 4, UiKit.MAROON)
 	_body.add_child(card)
 	UiKit.place(card, Vector2.ZERO, DESIGN)
+	_card = card
 	var head := Panel.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hsb: StyleBoxFlat = UiKit.box(UiKit.MAROON, 0.0)
@@ -172,11 +185,32 @@ func _build_hisaab() -> void:
 		_his_vals.append(v)
 
 
+## Stage 3: the card's height, its foot and its button for `n` goal rows
+## (n < 0: the hisaab, always DESIGN.y).
+func _fit_height(n: int) -> void:
+	_row_h = COMPACT_ROW_H if n >= COMPACT_FROM else ROW_H
+	var h: float = DESIGN.y
+	var foot_y: float = DESIGN.y - 90.0 - 44.0 - 50.0
+	if n > 0:
+		var rows_end: float = ROWS_Y + float(n) * (_row_h + ROW_GAP) - ROW_GAP
+		foot_y = maxf(foot_y, rows_end + 16.0)
+		h = maxf(DESIGN.y, foot_y + 50.0 + 90.0 + 44.0)
+	_h = h
+	_body.size = Vector2(DESIGN.x, h)
+	if _card != null:
+		_card.size = Vector2(DESIGN.x, h)
+	_foot.position.y = foot_y
+	action_button.position.y = h - 90.0 - 44.0
+	_layout()
+
+
 ## One row per goal.
 func _build_rows(goals: Array) -> void:
 	for r in _rows:
 		((r as Dictionary)["panel"] as Node).queue_free()
 	_rows.clear()
+	_fit_height(goals.size())
+	var rh: float = _row_h
 	for k in goals.size():
 		var g: Dictionary = goals[k]
 		var w: float = DESIGN.x - PAD * 2.0
@@ -184,38 +218,40 @@ func _build_rows(goals: Array) -> void:
 		p.name = "Goal%d" % (k + 1)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_rows_root.add_child(p)
-		UiKit.place(p, Vector2(PAD, ROWS_Y + float(k) * (ROW_H + 12.0)), Vector2(w, ROW_H))
+		UiKit.place(p, Vector2(PAD, ROWS_Y + float(k) * (rh + ROW_GAP)), Vector2(w, rh))
 		var ring: Panel = UiKit.panel(Color.WHITE, 22.0, 4, UiKit.CARD.darkened(0.3))
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(ring)
-		UiKit.place(ring, Vector2(18, (ROW_H - 44.0) * 0.5), Vector2(44, 44))
+		UiKit.place(ring, Vector2(18, (rh - 44.0) * 0.5), Vector2(44, 44))
 		var tick := UiIcon.new("check", Vector2(44, 44), Color.WHITE, UiKit.GAIN)
 		tick.pad = 0.22
-		tick.position = Vector2(18, (ROW_H - 44.0) * 0.5)
+		tick.position = Vector2(18, (rh - 44.0) * 0.5)
 		tick.visible = false
 		p.add_child(tick)
-		var txt: Label = UiKit.label_in(p, "", Vector2(78, 8), Vector2(w - 78.0 - 170.0, ROW_H - 16.0), 23, UiKit.INK,
+		var txt: Label = UiKit.label_in(p, "", Vector2(78, 8), Vector2(w - 78.0 - 170.0, rh - 16.0), 23, UiKit.INK,
 				HORIZONTAL_ALIGNMENT_LEFT, 0, UiKit.INK, "body")
 		txt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var prog: Label = UiKit.label_in(p, "", Vector2(w - 170.0, 0), Vector2(150, ROW_H), 26, UiKit.MAROON,
+		var prog: Label = UiKit.label_in(p, "", Vector2(w - 170.0, 0), Vector2(150, rh), 26, UiKit.MAROON,
 				HORIZONTAL_ALIGNMENT_RIGHT)
 		prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var pay: UiButton = null
-		if str(g.get("kind", "")) == "bonus":
-			pay = UiButton.new("DECIDE", UiKit.SAFFRON, Vector2(150, 76))
-			pay.name = "Decide%d" % (k + 1)
+		if str(g.get("kind", "")) in ["bonus", "kept"]:
+			# Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer).
+			var gk: String = str(g.get("kind", ""))
+			pay = UiButton.new("DECIDE" if gk == "bonus" else "TEAM", UiKit.SAFFRON, Vector2(150, 76))
+			pay.name = ("Decide%d" if gk == "bonus" else "Team%d") % (k + 1)
 			pay.set_font_sizes(22)
-			pay.position = Vector2(w - 166.0, (ROW_H - 76.0) * 0.5)
-			pay.tapped.connect(func() -> void: decide.emit("bonus"))
+			pay.position = Vector2(w - 166.0, (rh - 76.0) * 0.5)
+			pay.tapped.connect(func() -> void: decide.emit(gk))
 			p.add_child(pay)
 		elif str(g.get("kind", "")) == "pay":
 			pay = UiButton.new("PAY", UiKit.SAFFRON, Vector2(150, 76))
 			pay.name = "Pay%d" % (k + 1)
 			pay.set_font_sizes(22)
-			pay.position = Vector2(w - 166.0, (ROW_H - 76.0) * 0.5)
+			pay.position = Vector2(w - 166.0, (rh - 76.0) * 0.5)
 			var gid: String = str(g.get("id", ""))
 			pay.tapped.connect(func() -> void: _on_pay(gid, pay))
 			p.add_child(pay)
@@ -236,6 +272,9 @@ func refresh() -> void:
 	_his_root.visible = hisaab
 	var nm: String = str(st.get("name", ""))
 	if hisaab:
+		if _h != DESIGN.y:
+			_sig = ""
+			_fit_height(-1)
 		_refresh_hisaab(st)
 		return
 	_title.text = nm if nm != "" else tr("THE YEAR")
@@ -264,7 +303,7 @@ func refresh() -> void:
 		sb.border_color = DONE_EDGE if done else UiKit.CARD.darkened(0.16)
 		var prog: Label = r["prog"]
 		var pay: UiButton = r["pay"]
-		if kind == "bonus":
+		if kind == "bonus" or kind == "kept":
 			prog.visible = done
 			prog.text = tr("DONE")
 			if pay != null:
@@ -305,9 +344,10 @@ func _refresh_hisaab(st: Dictionary) -> void:
 
 func _layout() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var s: float = UiKit.fit_scale(get_viewport(), DESIGN, Vector2(40, 80))
+	var sz := Vector2(DESIGN.x, _h)
+	var s: float = UiKit.fit_scale(get_viewport(), sz, Vector2(40, 80))
 	_body.scale = Vector2(s, s)
-	_body.position = ((vp - DESIGN * s) * 0.5).round()
+	_body.position = ((vp - sz * s) * 0.5).round()
 
 
 func _on_year_changed(_v: Variant = null) -> void:

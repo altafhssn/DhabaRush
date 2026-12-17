@@ -261,6 +261,9 @@ func _ready() -> void:
 	UiKit.gconnect("gift_changed", _sync_gift)
 	UiKit.gconnect("year_changed", _sync_year)
 	UiKit.gconnect("staff_changed", _sync_team)
+	# (directly: UiKit.gconnect drops a signal's arguments)
+	if Game.has_signal("star_earned"):
+		Game.star_earned.connect(_on_star_earned)
 	refresh_phone()
 	set_process(true)
 
@@ -1405,6 +1408,13 @@ func _sync_gift(_v: Variant = null) -> void:
 	# Stage 2: TEAM sits under SALAAM, so it moves when SALAAM comes or goes.
 	if on != was and _buttons.has("team_button"):
 		_place_phone()
+
+
+## Year one, Stage 3: a recipe star (Game.star_earned): a toast with the dish.
+func _on_star_earned(dish: String, n: int) -> void:
+	var nm: String = str(UiKit.gcall("dish_name", [dish.get_slice(".", 0), dish], dish))
+	var t: String = tr("Recipe star! {dish}: star {n}.") if n > 1 else tr("Recipe star! {dish} earned its first star.")
+	toast(t.replace("{dish}", nm).replace("{n}", str(n)))
 
 
 ## Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the

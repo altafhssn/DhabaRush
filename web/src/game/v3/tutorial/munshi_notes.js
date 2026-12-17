@@ -1014,7 +1014,13 @@ export class MunshiNotes extends Node {
     if (Game.staff_on()) {
       const so = Game.system("staff");
       const sm = Game.staff_moment();
-      if (!dempty(sm) && so != null) {
+      // Stage 3: the month's scripted job offer has its own chip, once a month.
+      if (bool(dget(sm, "story", false))) {
+        const sk = fmt("story_stay_%d", Game.year_month());
+        if (!Game.note_seen(sk)) {
+          return this._chip_note(sk, "moment_story");
+        }
+      } else if (!dempty(sm) && so != null) {
         const mk = fmt("staffm_%d", int(so.get("moment_day")));
         if (!Game.note_seen(mk)) {
           this._forget_notes("staffm_");
@@ -1027,6 +1033,10 @@ export class MunshiNotes extends Node {
           return this._chip_note(bk, "bonus_due");
         }
       }
+    }
+    // Year one, Stage 3: recipe stars open (September).
+    if (Game.year_stars_on() && !Game.note_seen("stars_on")) {
+      return this._chip_note("stars_on", "stars_on");
     }
     // Story (4 Nov): Rani points at Simran's first message once PHONE shows,
     // and answers it once the player has read it (the phone closed: calm).
@@ -1096,9 +1106,17 @@ export class MunshiNotes extends Node {
     }
     Game.mark_note("year_" + id);
     this._calm = 0.0;
+    // Stage 3: a month's opening may run on (year_<id>_2, _3: Rani's rakhi).
+    const ids = ["year_" + id];
+    for (let k = 2; k < 6; k++) {
+      if (!ScriptLines.has_line(fmt("year_%s_%d", id, k))) {
+        break;
+      }
+      ids.push(fmt("year_%s_%d", id, k));
+    }
     const dlg = Refs.dialogue;
     if (dlg != null && is_instance_valid(dlg) && dlg.has_method("play")) {
-      dlg.call("play", ScriptLines.lines(["year_" + id]));
+      dlg.call("play", ScriptLines.lines(ids));
     }
     print(fmt("[munshi] line year_%s at %.1f", id, Refs.clock));
     return true;

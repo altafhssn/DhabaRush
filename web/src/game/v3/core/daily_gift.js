@@ -20,7 +20,7 @@
 // {n, day}.
 import {
   RefCounted, OS, Time, print, fmt, dget, dhas, is_dict, is_array, str, int, float, bool, maxi, maxf, floorf, roundf,
-  pow, log,
+  pow, log, clampi,
 } from '../../../gd/index.js';
 import { Analytics } from '../../autoload.js';
 
@@ -44,6 +44,8 @@ export class DailyGift extends RefCounted {
   _check_t = 0.0;
   _quote = -1.0;          // today's amount as last shown (paid as shown)
   _quote_n = -1;
+  // Stage 3: the dish the last claim gave a recipe star to ("" = none; session only).
+  last_star = '';
 
   // ================================================================ module interface
   setup(g) {
@@ -152,7 +154,20 @@ export class DailyGift extends RefCounted {
       this._quote_n = this.claimed;
     }
     return { ready: r, day: this.day_index(), days: this.days(), claimed_today: this.claimed_today(), total: this.claimed,
-      rewards: rewards };
+      rewards: rewards, star_day: this.star_day() };
+  }
+
+  /** Year one, Stage 3: the card's day (0-based) that also brings a recipe star
+   *  while stars run (economy year.stars.salaam_day, 1-based), else -1. */
+  star_day() {
+    if (this.game === null || !this.game.has_method('year_stars_on') || !bool(this.game.call('year_stars_on'))) {
+      return -1;
+    }
+    const e = this.game.eco;
+    const y = is_dict(e) ? dget(e, 'year', {}) : {};
+    const st = is_dict(y) ? dget(y, 'stars', {}) : {};
+    const d = is_dict(st) ? int(dget(st, 'salaam_day', 4)) : 4;
+    return clampi(d - 1, 0, maxi(0, this.days() - 1));
   }
 
   /** Pays today's gift; 0 when none is ready. */
@@ -174,6 +189,11 @@ export class DailyGift extends RefCounted {
     // the card's last day also brings a staff gift (+STAFF_GIFT loyalty).
     if (k === this.days() - 1 && this.game.has_method('staff_gift')) {
       this.game.staff_gift(STAFF_GIFT);
+    }
+    // Stage 3: the star day also fills the next recipe star of the least-starred dish.
+    this.last_star = '';
+    if (k === this.star_day() && this.game.has_method('stars_gift')) {
+      this.last_star = str(this.game.stars_gift());
     }
     Analytics.event('daily_gift', { day: k + 1, total: this.claimed, amount: amt });
     print(fmt('[gift] claimed day %d of %d: %.2f (total %d)', k + 1, this.days(), amt, this.claimed));

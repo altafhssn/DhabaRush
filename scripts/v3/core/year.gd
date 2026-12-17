@@ -15,8 +15,17 @@ extends RefCounted
 ## (every built counter of `stations` at Lv n), "pay" id minutes (a one-off
 ## payment of `minutes` of takings), "bonus" (Stage 2: the month's festival
 ## bonus decided, any choice; the month names it in "bonus"), "built" id,
-## "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n.
+## "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n;
+## Stage 3 (17 Dec 2026): "renovated" (the Family Dhaba bought), "father" n
+## (Simran's father's visit n played), "kept" (the month's story_stay worker
+## kept: module "staff").
 ## ("built" names its counter in "station"; "id" is always the goal's own id.)
+## Stage 3 month keys: renovate (true: the Family Dhaba may be bought this
+## month; in a year game it is locked otherwise, as is the move to the next
+## highway while the month is in the data), stars (recipe stars switch on, and
+## stay on), story_stay (module "staff"), and reset "renovated" with dial_pre,
+## band_pre, level_cap_pre: the prices and level cap until the Family Dhaba is
+## bought (Stage 0: last month's prices carry on until the rebuild).
 ## Goals are checked only while the game is open (CHECK_S); all of them must
 ## hold at the same moment. Then the month is done: Rani's hisaab card
 ## (UiRoot) waits for "START <next month>" (close_month()). Past the last
@@ -160,9 +169,21 @@ func _price_md() -> Dictionary:
 	return v if v is Dictionary else {}
 
 
+## Stage 3: month key `key`, or its "<key>_pre" while the month waits for
+## its reset (the Family Dhaba not bought yet).
+func _pv(d: Dictionary, key: String, fallback: Variant) -> Variant:
+	if _pre(d) and d.has(key + "_pre"):
+		return d[key + "_pre"]
+	return d.get(key, fallback)
+
+
+func _pre(d: Dictionary) -> bool:
+	return str(d.get("reset", "")) == "renovated" and game != null and int(game.renovations()) < 1
+
+
 ## x every post-tutorial cost this month (1.0 when off).
 func cost_mult() -> float:
-	return maxf(0.01, float(_price_md().get("dial", 1.0))) if active() else 1.0
+	return maxf(0.01, float(_pv(_price_md(), "dial", 1.0))) if active() else 1.0
 
 
 ## Extra Level Up factor for a counter at `lvl`: steep^(lvl - band_from)
@@ -171,7 +192,7 @@ func level_mult(lvl: int) -> float:
 	var d: Dictionary = _price_md()
 	if d.is_empty():
 		return 1.0
-	var over: int = lvl - int(d.get("band_from", 0))
+	var over: int = lvl - int(_pv(d, "band", d.get("band_from", 0)))
 	var steep: float = float(_ydef().get("steep", 1.0))
 	if over <= 0 or steep == 1.0:
 		return 1.0
@@ -184,7 +205,41 @@ func cap(key: String, fallback: int) -> int:
 	var d: Dictionary = md()
 	if d.is_empty() or not d.has(key):
 		return fallback
-	return mini(fallback, int(d[key]))
+	return mini(fallback, int(_pv(d, key, d[key])))
+
+
+## Stage 3: the Family Dhaba may be bought now (always when off or past the data).
+func renovate_ok() -> bool:
+	var d: Dictionary = md()
+	return d.is_empty() or bool(d.get("renovate", false))
+
+
+## Stage 3: the move to the next highway may be bought now (locked while the
+## month is in the data; the move's month comes in Stage 5).
+func move_ok() -> bool:
+	return md().is_empty() or bool(md().get("move", false))
+
+
+## Stage 3: the first month (name) after this one with `flag` true ("" = none).
+func opens_flag(flag: String) -> String:
+	var ms: Array = _months()
+	for k in range(maxi(month, 1), ms.size()):
+		var d: Variant = ms[k]
+		if d is Dictionary and bool((d as Dictionary).get(flag, false)):
+			return str((d as Dictionary).get("name", ""))
+	return ""
+
+
+## Stage 3: recipe stars run: some month so far (this one included) has
+## stars: true. Past the data they stay on.
+func stars_on() -> bool:
+	if not active():
+		return false
+	var ms: Array = _months()
+	for k in mini(month, ms.size()):
+		if ms[k] is Dictionary and bool((ms[k] as Dictionary).get("stars", false)):
+			return true
+	return false
 
 
 ## Counter `id` may be built this month.
@@ -455,6 +510,18 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 			var ws: Dictionary = game.watch_state() if game.has_method("watch_state") else {}
 			have = int(ws.get("level", 0))
 			text = "CHOWKIDAR Lv {n}"
+		"renovated":
+			have = 1 if int(game.renovations()) > 0 else 0
+			need = 1
+			text = str(g.get("text", "Build the Family Dhaba"))
+		"father":
+			have = 1 if int(game.story_visits()) >= maxi(1, n) else 0
+			need = 1
+			text = str(g.get("text", "Papa-ji's visit"))
+		"kept":
+			have = 1 if (game.has_method("staff_kept") and bool(game.staff_kept())) else 0
+			need = 1
+			text = str(g.get("text", "Keep your worker"))
 		_:
 			text = kind
 	out["have"] = mini(have, need)

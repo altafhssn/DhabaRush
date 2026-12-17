@@ -838,7 +838,12 @@ func _chip_lines() -> bool:
 	if Game.staff_on():
 		var so: Object = Game.system("staff")
 		var sm: Dictionary = Game.staff_moment()
-		if not sm.is_empty() and so != null:
+		# Stage 3: the month's scripted job offer has its own chip, once a month.
+		if bool(sm.get("story", false)):
+			var sk: String = "story_stay_%d" % Game.year_month()
+			if not Game.note_seen(sk):
+				return _chip_note(sk, "moment_story")
+		elif not sm.is_empty() and so != null:
 			var mk: String = "staffm_%d" % int(so.get("moment_day"))
 			if not Game.note_seen(mk):
 				_forget_notes("staffm_")
@@ -847,6 +852,9 @@ func _chip_lines() -> bool:
 			var bk: String = "bonus_due_%d" % Game.year_month()
 			if not Game.note_seen(bk):
 				return _chip_note(bk, "bonus_due")
+	# Year one, Stage 3: recipe stars open (September).
+	if Game.year_stars_on() and not Game.note_seen("stars_on"):
+		return _chip_note("stars_on", "stars_on")
 	# Story (4 Nov): Rani points at Simran's first message once PHONE shows,
 	# and answers it once the player has read it (the phone closed: calm).
 	if not Game.note_seen("phone_first") and Game.phone_unread() > 0 and Game.hud_revealed("phone"):
@@ -903,9 +911,15 @@ func _year_lines() -> bool:
 		return false
 	Game.mark_note("year_" + id)
 	_calm = 0.0
+	# Stage 3: a month's opening may run on (year_<id>_2, _3: Rani's rakhi).
+	var ids: Array = ["year_" + id]
+	for k in range(2, 6):
+		if not ScriptLines.has_line("year_%s_%d" % [id, k]):
+			break
+		ids.append("year_%s_%d" % [id, k])
 	var dlg: Node = Refs.dialogue
 	if dlg != null and is_instance_valid(dlg) and dlg.has_method("play"):
-		dlg.call("play", ScriptLines.lines(["year_" + id]))
+		dlg.call("play", ScriptLines.lines(ids))
 	print("[munshi] line year_%s at %.1f" % [id, Refs.clock])
 	return true
 

@@ -521,7 +521,7 @@ Built on 17 Dec as Stage 1 of [the year-one plan](year-one/build-plan.md), in th
 | Price factor | ×16.6 on every post-tutorial cost | ×8.5 |
 | Level prices | each level costs a further 3 % (from Lv 0) | a further 3 % from Lv 25 |
 
-Caps never take away what is owned. Locked counters read "OPENS IN MAY" in BUILD; the dhaba build and the CHOWKIDAR read "OPENS LATER". The CHOWKIDAR keeps today's prices (the month factor leaves it out). Past the last month in the data the year holds: no goals, no locks, May's prices.
+Caps never take away what is owned. Locked counters read "OPENS IN MAY" in BUILD; the dhaba build and the CHOWKIDAR read "OPENS LATER" (since Stage 3, "Opens in JUNE"). The CHOWKIDAR keeps today's prices (the month factor leaves it out). Past the last month in the data the year holds: no goals, no locks, the last month's prices (September's since Stage 3).
 
 **The festival.** It opens 3 minutes into the month and lasts until the books close. The baraat bus stands in for a tractor (the tractor waits for an approved look); its riders are farmers. A bus every 150 s brings up to 6 guests; it stops once all 126 are served. Steps at 24, 60 and 126 guests pay 2, 3 and 5 minutes of takings. There is no Shaadi gate from a festival. The HUD button reads MELA.
 
@@ -565,7 +565,32 @@ Built on 17 Dec as Stage 2 of [the year-one plan](year-one/build-plan.md), in bo
 - A year game's CHOWKIDAR has two levels (3 h, 4 h); partners add the rest.
 - The clock guard: the game's clock never runs back (saved `max_seen`), so moving the phone's date back pays nothing (away pay, payday, hearts, salaam) until the real date passes it.
 
-Not built: phone notifications (they need a phone build), the "Galla full!" browser tab title (Stage 5), recipe stars.
+Not built: phone notifications (they need a phone build), the "Galla full!" browser tab title (Stage 5), recipe stars (built in Stage 3, below).
+
+### Months 2 to 6, May to September (Stage 3, 17 Dec)
+
+Built on 17 Dec as Stage 3 of [the year-one plan](year-one/build-plan.md), in both games. Owner's choices of 17 Dec: every festival keeps the tested guest rush (126 guests, steps at 24, 60 and 126) with its own name, look and lines, not its own rule; recipe stars in a simple form (no Izzat); Rani's rakhi is a story scene only; festival looks reuse what the game already has (no new models). Numbers from the Stage 0 paper test.
+
+| | May | June | July | August | September |
+|---|---|---|---|---|---|
+| Festival (HUD button) | Loo afternoon (LOO) | Monsoon nights (RAIN) | Teej (TEEJ) | Tiranga rush (TIRANGA) | Ganesh Chaturthi (GANESH) |
+| Look | none | after dark the fairy lights are out (power cut); the fires still glow | green and gold bulbs | saffron, white and green bulbs | marigold bulbs |
+| Goals | build the lassi; 3 tables; Lv 40; 126 guests | build the dhaba; CHOWKIDAR Lv 2; Lv 55; 126 guests | build the kadai; signboard Lv 1; 3 waiters; keep Pinky; Lv 70; 126 guests | 5 tables; 2 cashiers; Lv 100; decide the Raksha Bandhan bonus; 126 guests | build the Family Dhaba; serve Papa-ji in the new hall; Lv 50; 126 guests |
+| Opens | lassi | the dhaba, the CHOWKIDAR | kadai, signboard Lv 1, 3rd waiter | tables 4 and 5, 2nd cashier, signboard to Lv 4 | the Family Dhaba, signboard to Lv 6, recipe stars |
+| Price factor | ×8.5 | ×6.4 | ×2.7 | ×1.9 | ×1.9 until the Family Dhaba, then ×3.6 |
+| Level cap | 140 | 155 | 170 | 200 | 200, then 150 |
+
+The Family Dhaba costs 12,000 in a year game (×1.2, Stage 0) and is locked until September ("Opens in SEPTEMBER"). The move to NH 48 is locked while the month is in the data. Past September the year holds with no goals and no locks (months 7 to 12 come in Stages 4 and 5), so a tester could move to NH 48 there.
+
+**The story.** Rani opens each month: June "we don't close" in the storms; July the dhaba is open and a city hotel is after Pinky; August three lines, she ties the rakhi and asks for a say in the business, then sets the Lv 100 goal; September the Family Dhaba and Papa-ji's wish to eat in the new hall. Each festival has its own chip, and each month its hisaab line. Simran's father's visit 1 still comes at the third table set (April or May) and visit 2 after the Family Dhaba's welcome line; September's "serve Papa-ji" goal is met when visit 2 has played.
+
+**Keep Pinky (July).** Two minutes into July a scripted offer comes: "A big hotel in the city wants Pinky for its kitchen..." with PAY TO STAY (5 minutes of takings, +15) or RANI TALKS (free in this offer, +5); there is no LET GO and no time limit. It replaces a waiting thank-you; a payday or raise waiting goes first. The July card's goal has a TEAM button that opens it.
+
+**Recipe stars (from September).** Every dish on the menu earns stars as it is served, counted from the day stars open, so months of earlier serves do not land at once. Stars at 40, 100, 200, 400, 650, 950, 1,300, 1,700, 2,200 and 2,800 serves, × the counter's factor (chai 1.0, lassi 1.15, tandoor 0.9, kadai 1.05) × the dish's place on the menu (0.85, 1.0, 1.15, 1.35). Each star adds 1 % to that dish's price. A toast names each new star; a dish's menu chip shows a star and its count; a tap on the chip shows serves to the next star. The morning salaam's day 4 also gives a recipe star (to the dish with the fewest). Stars stay with the dish id; the move to NH 48 (Stage 5) will need them per menu place.
+
+**The month card** grows below its goals when a month has five or more (July has six); May's four goals no longer overlap the "played this month" line.
+
+Not built: new festival models (lanterns, flags, idols are deliberately absent), Izzat, the per-menu-place star tracks for the move.
 
 ### Friend visits
 

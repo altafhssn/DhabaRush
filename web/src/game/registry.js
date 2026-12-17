@@ -19,6 +19,7 @@ import { GfxQuality as C_v3_core_gfx_quality } from './v3/core/gfx_quality.js';
 import { Haptics as C_v3_core_haptics } from './v3/core/haptics.js';
 import { NightWatch as C_v3_core_night_watch } from './v3/core/night_watch.js';
 import { StaffRecords as C_v3_core_staff_records } from './v3/core/staff_records.js';
+import { RecipeStars as C_v3_core_recipe_stars } from './v3/core/recipe_stars.js';
 import { Year as C_v3_core_year } from './v3/core/year.js';
 import { Offers as C_v3_core_offers } from './v3/core/offers.js';
 import { Readout as C_v3_core_readout } from './v3/core/readout.js';
@@ -148,6 +149,7 @@ const SCRIPTS = {
   'res://scripts/v3/core/haptics.gd': [C_v3_core_haptics, ''],
   'res://scripts/v3/core/night_watch.gd': [C_v3_core_night_watch, ''],
   'res://scripts/v3/core/staff_records.gd': [C_v3_core_staff_records, ''],
+  'res://scripts/v3/core/recipe_stars.gd': [C_v3_core_recipe_stars, ''],
   'res://scripts/v3/core/year.gd': [C_v3_core_year, ''],
   'res://scripts/v3/core/offers.gd': [C_v3_core_offers, ''],
   'res://scripts/v3/core/readout.gd': [C_v3_core_readout, ''],

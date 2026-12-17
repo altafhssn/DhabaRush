@@ -66,6 +66,14 @@ var _fairy_low: Vector2 = Vector2(0.6, 0.75)
 var _applied_phase: float = -1.0
 ## Seconds spent in each band (logged with --stats).
 var band_time: Dictionary = {}
+## Year one, Stage 3 (17 Dec): the festival look (Game.event_look(), polled
+## every LOOK_POLL_S s): "powercut" keeps the fairy lights dark at night (the
+## power is out; the fires still glow, our lanterns), bulbs [hex] tint every
+## bulb in turn (Teej greens, Tiranga, Ganesh marigold). "" = the normal look.
+const LOOK_POLL_S := 1.0
+var _look: String = ""
+var _look_key: String = ""
+var _look_t: float = 0.0
 
 
 func setup(p_env: Environment, p_sun: DirectionalLight3D, p_sim: Sim, p_fairy: FairyLights) -> void:
@@ -140,7 +148,33 @@ func _process(_delta: float) -> void:
 		_band = b
 		band_changed.emit(b)
 	_attach_fires()
+	_look_t -= _delta
+	if _look_t <= 0.0:
+		_look_t = LOOK_POLL_S
+		if _poll_look():
+			_apply(true)
+			return
 	_apply(false)
+
+
+## Re-reads the festival look; true when it changed (the tint is set here).
+func _poll_look() -> bool:
+	var lk: Dictionary = Game.event_look()
+	var look: String = str(lk.get("look", ""))
+	var bulbs: Array = lk.get("bulbs", []) if lk.get("bulbs", []) is Array else []
+	var key: String = look + "|" + str(bulbs)
+	if key == _look_key:
+		return false
+	_look_key = key
+	_look = look
+	if fairy != null:
+		var cols: Array[Color] = []
+		for v in bulbs:
+			cols.append(Color.html(str(v)))
+		fairy.set_tint(cols)
+	if OS.is_debug_build():
+		print("[world] festival look '%s' (%d bulb colours)" % [look, bulbs.size()])
+	return true
 
 
 # ================================================================ apply
@@ -167,7 +201,7 @@ func _apply(force: bool) -> void:
 	if fairy != null:
 		fairy.set_brightness(lerpf(_fairy_low.x, _fairy_low.y, night), 1.0)
 		fairy.set_boost(lerpf(_fairy_boost.x, _fairy_boost.y, night))
-		fairy.set_lit(night > 0.02)
+		fairy.set_lit(night > 0.02 and _look != "powercut")
 	_glow_mat.set_shader_parameter("night", night)
 	var on: bool = night > 0.01
 	if on != _glow_on or force:

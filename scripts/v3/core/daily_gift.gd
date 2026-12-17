@@ -17,6 +17,8 @@ extends RefCounted
 ## gift_changed().
 ## No class_name: Game loads this by path. Saved under save["sys"]["gift"]:
 ## {n, day}.
+## Stage 3 (17 Dec 2026): while recipe stars run, the card's star_day() also
+## gives a recipe star (Game.stars_gift(); last_star names its dish).
 
 const DEF := {"rate_floor": 30.0, "after_free_play_s": 180.0}
 const CHECK_S := 1.0
@@ -34,6 +36,8 @@ var _was_ready: bool = false
 var _check_t: float = 0.0
 var _quote: float = -1.0        # today's amount as last shown (paid as shown)
 var _quote_n: int = -1
+## Stage 3: the dish the last claim gave a recipe star to ("" = none; session only).
+var last_star: String = ""
 
 
 # ================================================================ module interface
@@ -130,7 +134,18 @@ func state() -> Dictionary:
 		_quote = float(rewards[day_index()])
 		_quote_n = claimed
 	return {"ready": r, "day": day_index(), "days": days(), "claimed_today": claimed_today(), "total": claimed,
-			"rewards": rewards}
+			"rewards": rewards, "star_day": star_day()}
+
+
+## Year one, Stage 3: the card's day (0-based) that also brings a recipe star
+## while stars run (economy year.stars.salaam_day, 1-based), else -1.
+func star_day() -> int:
+	if game == null or not game.has_method("year_stars_on") or not bool(game.call("year_stars_on")):
+		return -1
+	var y: Variant = (game.get("eco") as Dictionary).get("year", {}) if game.get("eco") is Dictionary else {}
+	var st: Variant = (y as Dictionary).get("stars", {}) if y is Dictionary else {}
+	var d: int = int((st as Dictionary).get("salaam_day", 4)) if st is Dictionary else 4
+	return clampi(d - 1, 0, maxi(0, days() - 1))
 
 
 ## Pays today's gift; 0 when none is ready.
@@ -150,6 +165,10 @@ func claim() -> float:
 	# the card's last day also brings a staff gift (+STAFF_GIFT loyalty).
 	if k == days() - 1 and game.has_method("staff_gift"):
 		game.staff_gift(STAFF_GIFT)
+	# Stage 3: the star day also fills the next recipe star of the least-starred dish.
+	last_star = ""
+	if k == star_day() and game.has_method("stars_gift"):
+		last_star = str(game.stars_gift())
 	Analytics.event("daily_gift", {"day": k + 1, "total": claimed, "amount": amt})
 	print("[gift] claimed day %d of %d: %.2f (total %d)" % [k + 1, days(), amt, claimed])
 	_emit_changed()

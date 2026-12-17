@@ -333,6 +333,37 @@ const LINES = {
     "pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
   },
   "fest_loo": {"text": "The loo is blowing! Thirsty travellers are stopping. Tap [k]LOO[/k].", "pose": "worried", "chip": true},
+  // ---- Year one, Stage 3 (17 Dec): June to September (story turns, festivals)
+  "year_june": {
+    "text": "June, Bhaiya, and the monsoon is coming. Time to build the real [n]DHABA[/n]! When the storms cut the power, we don't close.",
+    "pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
+  },
+  "fest_powercut": {"text": "The power's gone again! Light the lanterns, the truckers are still hungry. Tap [k]RAIN[/k].", "pose": "worried", "chip": true},
+  "year_july": {
+    "text": "July! Our dhaba is open, Bhaiya. A [n]KADAI[/n], a signboard, a third waiter... and I heard a city hotel is sniffing around Pinky.",
+    "pose": "worried", "enter": "bottom", "chain": ["point"], "dim": true,
+  },
+  "fest_teej": {"text": "Teej! Families in green bangles on every bus. Tap [k]TEEJ[/k].", "pose": "cheer", "chip": true},
+  "moment_story": {"text": "A city hotel wants Pinky! Tap [k]TEAM[/k] before she decides.", "pose": "worried", "chip": true},
+  "year_august": {
+    "text": "Bhaiya, it's Raksha Bandhan. Hold out your wrist. There! Now, my gift...",
+    "pose": "namaste", "enter": "bottom", "chain": ["cheer"], "dim": true,
+  },
+  "year_august_2": {
+    "text": "I don't want money. I keep the books, I know every trucker by name. I want a say in this business.",
+    "pose": "ledger", "chain": [], "dim": true,
+  },
+  "year_august_3": {
+    "text": "You said yes? Then here's my first idea: every counter to [k]Lv 100[/k] before Papa-ji's next visit!",
+    "pose": "cheer", "chain": [], "dim": true,
+  },
+  "fest_tiranga": {"text": "Independence Day! Flags on every car. Tap [k]TIRANGA[/k].", "pose": "cheer", "chip": true},
+  "year_september": {
+    "text": "September, Bhaiya. The [n]FAMILY DHABA[/n] opens this month, and Simran says Papa-ji wants to eat in the new hall.",
+    "pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
+  },
+  "fest_ganesh": {"text": "Ganpati Bappa Morya! Pilgrims are stopping for chai. Tap [k]GANESH[/k].", "pose": "cheer", "chip": true},
+  "stars_on": {"text": "Recipe stars! Every dish earns stars as you serve it, and each star adds to its price.", "pose": "cheer", "chip": true},
   // ---- Year one, Stage 2 (17 Dec): staff moments and the festival bonus (chips)
   "moment_payday": {"text": "It's payday, Bhaiya! Tap [k]TEAM[/k] and pay everyone.", "pose": "ledger", "chip": true},
   "moment_waiting": {"text": "Someone on the staff wants a word, Bhaiya. Tap [k]TEAM[/k].", "pose": "point", "chip": true},

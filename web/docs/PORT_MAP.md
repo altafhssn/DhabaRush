@@ -30,6 +30,7 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/core/haptics.gd | web/src/game/v3/core/haptics.js | Haptics | Node | no class_name |
 | scripts/v3/core/night_watch.gd | web/src/game/v3/core/night_watch.js | NightWatch | RefCounted | no class_name |
 | scripts/v3/core/staff_records.gd | web/src/game/v3/core/staff_records.js | StaffRecords | RefCounted | no class_name |
+| scripts/v3/core/recipe_stars.gd | web/src/game/v3/core/recipe_stars.js | RecipeStars | RefCounted | no class_name |
 | scripts/v3/core/year.gd | web/src/game/v3/core/year.js | Year | RefCounted | no class_name |
 | scripts/v3/core/offers.gd | web/src/game/v3/core/offers.js | Offers | RefCounted | no class_name |
 | scripts/v3/core/readout.gd | web/src/game/v3/core/readout.js | Readout | RefCounted | no class_name |

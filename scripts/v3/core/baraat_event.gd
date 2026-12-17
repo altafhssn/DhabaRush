@@ -30,6 +30,7 @@ extends RefCounted
 ## caption), goal_text, guests
 ## ([[model ids], ...] in turn), bus, first_s. A festival has no Shaadi gate
 ## (gate_step -1). wants_guests() stops its bus once the last step is done.
+## Stage 3 (17 Dec): look and bulbs (look()) dress the world for a festival.
 
 const ID := "baraat"
 ## Defaults of economy "event.baraat" (used when the economy has no block).
@@ -39,7 +40,8 @@ const DEF := {
 }
 ## Year one: defaults of the festival-only keys.
 const XDEF := {"title": "BARAAT", "button": "BARAAT", "info": "A wedding party is on the road! Serve the guests from the baraat bus.",
-		"goal_text": "Serve {n} guests", "guests": [], "bus": "bus_baraat", "first_s": 15.0, "start_s": 0.0}
+		"goal_text": "Serve {n} guests", "guests": [], "bus": "bus_baraat", "first_s": 15.0, "start_s": 0.0,
+		"look": "", "bulbs": []}
 ## Seconds between the tick's window checks.
 const CHECK_S := 1.0
 const DAY_S := 86400
@@ -153,6 +155,15 @@ func state() -> Dictionary:
 	return {"active": _in_window(now), "id": _id, "served": served, "steps": steps,
 			"ends_in_s": -1.0 if fest else _ends_in(now), "gate_owned": _gate, "week": week,
 			"title": str(_cfg("title")), "info": str(_cfg("info")), "button": str(_cfg("button")), "festival": fest}
+
+
+## Year one, Stage 3: the open festival's look {look, bulbs [hex colours]}
+## for DayNight ({} = no festival window open, or the weekend baraat).
+func look() -> Dictionary:
+	if week == "" or _id == ID or _id == "":
+		return {}
+	var bv: Variant = _cfg("bulbs")
+	return {"look": str(_cfg("look") if _cfg("look") != null else ""), "bulbs": (bv as Array).duplicate() if bv is Array else []}
 
 
 ## Year one: the open event still wants guests (its last step is not done).

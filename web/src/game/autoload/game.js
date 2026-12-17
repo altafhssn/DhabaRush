@@ -391,6 +391,7 @@ const SYSTEM_PATHS = {
   "gift": "res://scripts/v3/core/daily_gift.gd",
   "year": "res://scripts/v3/core/year.gd",
   "staff": "res://scripts/v3/core/staff_records.gd",
+  "stars": "res://scripts/v3/core/recipe_stars.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
@@ -535,6 +536,9 @@ export class GameAutoload extends Node {
     // Year one, Stage 2 (17 Dec): a worker's hearts, the staff moment or the
     // festival bonus changed (module "staff").
     this.add_signals('staff_changed'); // ()
+    // Year one, Stage 3 (17 Dec): dish `dish_id` earned recipe star `stars`
+    // (module "stars").
+    this.add_signals('star_earned'); // (dish_id: String, stars: int)
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -1460,7 +1464,13 @@ export class GameAutoload extends Node {
   // What a plate of `dish` sells for (reference units; station price x the
   // effective price factor x the daily special's multiplier, C6.2).
   dish_price(id, dish) {
-    return snappedf(this.price(id) * this.dish_eff(id, dish).x * this.special_mult(GameAutoload._full_dish_id(id, dish)), 0.01);
+    const full = GameAutoload._full_dish_id(id, dish);
+    return snappedf(this.price(id) * this.dish_eff(id, dish).x * this.special_mult(full) * this.star_mult(full), 0.01);
+  }
+
+  // Year one, Stage 3: x a dish's price for its recipe stars (1.0 without).
+  star_mult(full_id) {
+    return this._sys_float("stars", "dish_mult", [full_id], 1.0);
   }
 
   // "chai" + "coffee" or "chai.coffee" -> "chai.coffee".
@@ -1473,6 +1483,18 @@ export class GameAutoload extends Node {
   // counter that holds today's special (w_k its mix weight), else price(id).
   price_mean(id) {
     let p = this.price(id);
+    // Year one, Stage 3: with recipe stars the mean is the mix-weighted sum of
+    // every unlocked dish's factors (today's formula when no dish has a star).
+    if (this._sys_bool("stars", "any", [id], false)) {
+      const n0 = this.dishes_unlocked(id);
+      const w0 = this._weights_for(n0);
+      let sum = 0.0;
+      for (let k = 0; k < n0; k++) {
+        const full = this.dish_at(id, k);
+        sum += w0[k] * this.dish_eff(id, full).x * this.star_mult(full) * this.special_mult(full);
+      }
+      return p * sum;
+    }
     let sp = this.special_dish();
     if (sp === "" || sp.get_slice(".", 0) !== id) {
       return p;
@@ -6446,7 +6468,7 @@ export class GameAutoload extends Node {
   }
 
   renovation_cost() {
-    return float(dget(this._rdef(), "cost", 10000.0));
+    return float(dget(this._rdef(), "cost", 10000.0)) * this.year_promo_cost("renovation");
   }
 
   // {shown, unlocked, done, cost, affordable, dishes, dishes_total, reason,
@@ -6456,7 +6478,9 @@ export class GameAutoload extends Node {
   // "Save {money}" with {money} = short, the cash still missing) or "".
   renovation_state() {
     let done = this._renovations > 0;
-    let unlocked = !done && !dempty(this._rdef()) && this._all_dishes_ready() && !this.build_job_active();
+    // Year one, Stage 3: the Family Dhaba waits for its month (September).
+    const month_ok = !this.year_on() || this._sys_bool("year", "renovate_ok", [], true);
+    let unlocked = !done && !dempty(this._rdef()) && this._all_dishes_ready() && !this.build_job_active() && month_ok;
     let cost = this.renovation_cost();
     let aff = unlocked && this.can_afford(cost);
     let reason = "";
@@ -6464,6 +6488,8 @@ export class GameAutoload extends Node {
       reason = "done";
     } else if (this.build_job_active()) {
       reason = "building"; // audit fix: not "dishes" while something is being built
+    } else if (!month_ok) {
+      reason = "month";
     } else if (!unlocked) {
       reason = "dishes";
     } else if (!aff) {
@@ -6471,7 +6497,15 @@ export class GameAutoload extends Node {
     }
     return {"shown": !done && !dempty(this._rdef()), "unlocked": unlocked, "done": done, "cost": cost,
         "affordable": aff, "dishes": this._dishes_on_menu(), "dishes_total": this._dishes_total(), "reason": reason,
-        "reason_text": str(dget(PROMO_REASON_TEXT, reason, "")), "short": maxf(0.0, cost - this.cash)};
+        "reason_text": reason === "month" ? this._month_reason("renovate") : str(dget(PROMO_REASON_TEXT, reason, "")),
+        "short": maxf(0.0, cost - this.cash)};
+  }
+
+  // Year one, Stage 3: "Opens in SEPTEMBER" for a promotion locked to a later
+  // month (`flag` "renovate" or "move"), "Opens later" past the data.
+  _month_reason(flag) {
+    const nm = this._sys_str("year", "opens_flag", [flag], "");
+    return nm !== "" ? this.tr("Opens in {name}").replaceAll("{name}", nm) : this.tr("Opens later");
   }
 
   // The carry-over popup's data (keeps / resets / adds are msgids).
@@ -6574,6 +6608,8 @@ export class GameAutoload extends Node {
       reason = "renovate";
     } else if (!this._all_dishes_ready()) {
       reason = "counters";
+    } else if (this.year_on() && !this._sys_bool("year", "move_ok", [], true)) {
+      reason = "month"; // Year one, Stage 3: the move waits for its month
     }
     if (reason === "" && this.build_job_active()) {
       reason = "building";
@@ -6584,7 +6620,8 @@ export class GameAutoload extends Node {
       reason = "cash";
     }
     return {"unlocked": unlocked, "done": done, "current": current, "cost": cost, "affordable": aff,
-        "reason": reason, "reason_text": str(dget(PROMO_REASON_TEXT, reason, "")), "short": maxf(0.0, cost - this.cash),
+        "reason": reason, "reason_text": reason === "month" ? this._month_reason("move") : str(dget(PROMO_REASON_TEXT, reason, "")),
+        "short": maxf(0.0, cost - this.cash),
         "mult_after": this._fame_for(id), "counters_at_100": this._counters_at_100()};
   }
 
@@ -7417,6 +7454,47 @@ export class GameAutoload extends Node {
     return this._sys_dict("year", "md", [], {});
   }
 
+  // Year one, Stage 3: x on a promotion's price in a year game (economy
+  // year.promo_cost; 1.0 while the year is off).
+  year_promo_cost(kind) {
+    if (!this.year_on()) {
+      return 1.0;
+    }
+    const y = GameAutoload._dict(this.eco, "year");
+    return maxf(0.01, float(dget(GameAutoload._dict(y, "promo_cost"), kind, 1.0)));
+  }
+
+  // Year one, Stage 3: recipe stars run (from September).
+  year_stars_on() {
+    return this._sys_bool("year", "stars_on", [], false);
+  }
+
+  // Year one, Stage 3: the month's festival look {look, bulbs} ({} = none).
+  event_look() {
+    return this._sys_dict("event", "look", [], {});
+  }
+
+  // ---------------------------------------------------------------- recipe stars (Stage 3, 17 Dec) -> module "stars"
+  // A dish's stars (0 while stars are off).
+  dish_stars(full_id) {
+    return int(this._sys_float("stars", "stars_of", [full_id], 0.0));
+  }
+
+  // {stars, have, need, next_at} for one dish: serves toward the next star.
+  dish_star_state(full_id) {
+    return this._sys_dict("stars", "dish_state", [full_id], {});
+  }
+
+  // Every star earned so far.
+  stars_total() {
+    return int(this._sys_float("stars", "total", [], 0.0));
+  }
+
+  // The salaam's star: fills the next star of the least-starred dish; returns its name ("" = none).
+  stars_gift() {
+    return this._sys_str("stars", "gift", [], "");
+  }
+
   // ---------------------------------------------------------------- staff careers (Stage 2, 17 Dec) -> module "staff"
   // Careers run (the year runs).
   staff_on() {
@@ -7451,6 +7529,12 @@ export class GameAutoload extends Node {
   // The salaam's day-7 staff gift.
   staff_gift(amount) {
     this._sys_call("staff", "gift", [amount]);
+  }
+
+  // Year one, Stage 3: the month's story_stay worker was kept (true when the
+  // month has none).
+  staff_kept() {
+    return this._sys_bool("staff", "kept", [], true);
   }
 
   // Rani's shift report on WELCOME BACK ("" without the year).

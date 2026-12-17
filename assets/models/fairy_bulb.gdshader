@@ -19,6 +19,12 @@ uniform float boost = 1.25;                           // reads a bit brighter th
 // Godot imports the glb's COLOR_0 bytes as sRGB values (checked 2026-10-20): convert to
 // linear so the bulbs show the colours ART picked (#FFD17F warm white, marigold, ...).
 uniform bool vertex_srgb = true;
+// Year one, Stage 3 (17 Dec 2026): festival colours (FairyLights.set_tint). tint > 0.5:
+// each bulb takes tint_a, tint_b or tint_c (linear) by its animation code.
+uniform float tint = 0.0;
+uniform vec3 tint_a = vec3(1.0);
+uniform vec3 tint_b = vec3(1.0);
+uniform vec3 tint_c = vec3(1.0);
 
 varying vec4 v_col;
 
@@ -41,6 +47,10 @@ void fragment() {
 	vec3 c = v_col.rgb;
 	if (vertex_srgb) {
 		c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+	}
+	if (tint > 0.5) {
+		float pick = floor(fract(code * 5.13 + 0.37) * 3.0);
+		c = pick < 0.5 ? tint_a : (pick < 1.5 ? tint_b : tint_c);
 	}
 	ALBEDO = c * b * boost;
 }

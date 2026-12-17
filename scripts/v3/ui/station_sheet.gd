@@ -671,8 +671,17 @@ func _menu_chip(parent: Control, pos: Vector2, sz: Vector2, k: int, tappable: bo
 	# on the sheet, its bottom edge in the "i" card (under the MENU caption).
 	var ty: float = -SPECIAL_TAG_SIZE.y * 0.5 if tappable else sz.y - SPECIAL_TAG_SIZE.y * 0.5 + 4.0
 	var tag: Dictionary = _special_pill(c, Vector2(sz.x - SPECIAL_TAG_SIZE.x - 4.0, ty))
+	# Year one, Stage 3: the dish's recipe stars (a star and the count), bottom right.
+	var star := UiIcon.new("star", Vector2(22, 22), UiKit.MARIGOLD)
+	star.position = Vector2(sz.x - 48.0, sz.y - 29.0)
+	star.visible = false
+	c.add_child(star)
+	var stars_l: Label = UiKit.label_in(c, "", Vector2(sz.x - 26.0, sz.y - 32.0), Vector2(24, 26), CHIP_SUB_PX, UiKit.MAROON,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	stars_l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	stars_l.visible = false
 	return {"panel": c, "sb": sb, "icon": icon, "lock": lock, "name": name_l, "sub": sub, "tag": tag["tag"],
-			"tag_text": tag["tag_text"], "name_y": name_l.position.y, "name_h": name_l.size.y}
+			"tag_text": tag["tag_text"], "name_y": name_l.position.y, "name_h": name_l.size.y, "star": star, "stars": stars_l}
 
 
 ## C6.2: a hidden "×2 TODAY" pill (maroon, marigold rim) at `pos` in
@@ -754,6 +763,10 @@ func _refresh_chips(chips: Array) -> void:
 			name_l.add_theme_color_override("font_color", UiKit.TEAL_DARK)
 			sub.text = Fmt.price(Game.dish_price(id, dish))
 			sub.add_theme_color_override("font_color", UiKit.GAIN)
+			var ns: int = Game.dish_stars(dish)
+			(ch["star"] as Control).visible = ns > 0
+			(ch["stars"] as Label).visible = ns > 0
+			(ch["stars"] as Label).text = str(ns)
 		else:
 			sb.bg_color = CHIP_LOCKED_FACE
 			sb.set_border_width_all(0)
@@ -763,6 +776,8 @@ func _refresh_chips(chips: Array) -> void:
 			lock.visible = true
 			name_l.add_theme_color_override("font_color", UiKit.INK_SOFT)
 			sub.text = tr("at {lv}").format({"lv": Fmt.level(Game.dish_unlock_level(id, dish))})
+			(ch["star"] as Control).visible = false
+			(ch["stars"] as Label).visible = false
 			sub.add_theme_color_override("font_color", UiKit.INK_SOFT)
 		sub.add_theme_font_size_override("font_size", CHIP_SUB_PX)
 
@@ -784,8 +799,17 @@ func _on_chip_input(event: InputEvent, k: int) -> void:
 	var head: String = Game.dish_name(station_id, dish) + (" / " + hi if hi != "" else "")
 	if UiKit.is_hindi():
 		head = tr(Game.dish_name(station_id, dish))
+	var body: String = tr(Game.dish_desc(station_id, dish))
+	# Year one, Stage 3: serves to the dish's next recipe star.
+	var ss: Dictionary = Game.dish_star_state(dish)
+	if bool(ss.get("on", false)) and k < Game.dishes_unlocked(station_id):
+		if int(ss.get("next_at", 0)) > 0:
+			body += "\n" + tr("Recipe stars {s}: {have} / {need} serves to the next.").format({"s": int(ss.get("stars", 0)),
+					"have": Fmt.count(int(ss.get("have", 0))), "need": Fmt.count(int(ss.get("next_at", 0)))})
+		else:
+			body += "\n" + tr("Every recipe star earned!")
 	if toast_fn.is_valid():
-		toast_fn.call(head + "\n" + tr(Game.dish_desc(station_id, dish)))
+		toast_fn.call(head + "\n" + body)
 
 
 ## C6.2: a chip's "×2 TODAY" tag (text re-read for a language change).

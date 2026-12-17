@@ -279,6 +279,9 @@ signal year_changed()
 ## Year one, Stage 2 (17 Dec): a worker's hearts, the staff moment or the
 ## festival bonus changed (module "staff").
 signal staff_changed()
+## Year one, Stage 3 (17 Dec): dish `dish_id` earned recipe star `stars`
+## (module "stars").
+signal star_earned(dish_id: String, stars: int)
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -454,6 +457,7 @@ const SYSTEM_PATHS := {
 	"gift": "res://scripts/v3/core/daily_gift.gd",
 	"year": "res://scripts/v3/core/year.gd",
 	"staff": "res://scripts/v3/core/staff_records.gd",
+	"stars": "res://scripts/v3/core/recipe_stars.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -1235,7 +1239,13 @@ func dish_eff(id: String, dish: String) -> Vector2:
 ## What a plate of `dish` sells for (reference units; station price x the
 ## effective price factor x the daily special's multiplier, C6.2).
 func dish_price(id: String, dish: String) -> float:
-	return snappedf(price(id) * dish_eff(id, dish).x * special_mult(_full_dish_id(id, dish)), 0.01)
+	var full: String = _full_dish_id(id, dish)
+	return snappedf(price(id) * dish_eff(id, dish).x * special_mult(full) * star_mult(full), 0.01)
+
+
+## Year one, Stage 3: x a dish's price for its recipe stars (1.0 without).
+func star_mult(full_id: String) -> float:
+	return _sys_float("stars", "dish_mult", [full_id], 1.0)
 
 
 ## "chai" + "coffee" or "chai.coffee" -> "chai.coffee".
@@ -1248,6 +1258,16 @@ static func _full_dish_id(id: String, dish: String) -> String:
 ## counter that holds today's special (w_k its mix weight), else price(id).
 func price_mean(id: String) -> float:
 	var p: float = price(id)
+	# Year one, Stage 3: with recipe stars the mean is the mix-weighted sum of
+	# every unlocked dish's factors (today's formula when no dish has a star).
+	if _sys_bool("stars", "any", [id], false):
+		var n0: int = dishes_unlocked(id)
+		var w0: PackedFloat64Array = _weights_for(n0)
+		var sum: float = 0.0
+		for k in n0:
+			var full: String = dish_at(id, k)
+			sum += w0[k] * dish_eff(id, full).x * star_mult(full) * special_mult(full)
+		return p * sum
 	var sp: String = special_dish()
 	if sp == "" or sp.get_slice(".", 0) != id:
 		return p
@@ -5645,7 +5665,7 @@ func _dishes_total() -> int:
 
 
 func renovation_cost() -> float:
-	return float(_rdef().get("cost", 10000.0))
+	return float(_rdef().get("cost", 10000.0)) * year_promo_cost("renovation")
 
 
 ## {shown, unlocked, done, cost, affordable, dishes, dishes_total, reason,
@@ -5655,7 +5675,9 @@ func renovation_cost() -> float:
 ## "Save {money}" with {money} = short, the cash still missing) or "".
 func renovation_state() -> Dictionary:
 	var done: bool = _renovations > 0
-	var unlocked: bool = not done and not _rdef().is_empty() and _all_dishes_ready() and not build_job_active()
+	# Year one, Stage 3: the Family Dhaba waits for its month (September).
+	var month_ok: bool = not year_on() or _sys_bool("year", "renovate_ok", [], true)
+	var unlocked: bool = not done and not _rdef().is_empty() and _all_dishes_ready() and not build_job_active() and month_ok
 	var cost: float = renovation_cost()
 	var aff: bool = unlocked and can_afford(cost)
 	var reason: String = ""
@@ -5663,13 +5685,23 @@ func renovation_state() -> Dictionary:
 		reason = "done"
 	elif build_job_active():
 		reason = "building"   # audit fix: not "dishes" while something is being built
+	elif not month_ok:
+		reason = "month"
 	elif not unlocked:
 		reason = "dishes"
 	elif not aff:
 		reason = "cash"
 	return {"shown": not done and not _rdef().is_empty(), "unlocked": unlocked, "done": done, "cost": cost,
 			"affordable": aff, "dishes": _dishes_on_menu(), "dishes_total": _dishes_total(), "reason": reason,
-			"reason_text": str(PROMO_REASON_TEXT.get(reason, "")), "short": maxf(0.0, cost - cash)}
+			"reason_text": _month_reason("renovate") if reason == "month" else str(PROMO_REASON_TEXT.get(reason, "")),
+			"short": maxf(0.0, cost - cash)}
+
+
+## Year one, Stage 3: "Opens in SEPTEMBER" for a promotion locked to a later
+## month (`flag` "renovate" or "move"), "Opens later" past the data.
+func _month_reason(flag: String) -> String:
+	var nm: String = _sys_str("year", "opens_flag", [flag], "")
+	return tr("Opens in {name}").replace("{name}", nm) if nm != "" else tr("Opens later")
 
 
 ## The carry-over popup's data (keeps / resets / adds are msgids).
@@ -5765,6 +5797,8 @@ func location_state(id: String) -> Dictionary:
 		reason = "renovate"
 	elif not _all_dishes_ready():
 		reason = "counters"
+	elif year_on() and not _sys_bool("year", "move_ok", [], true):
+		reason = "month"   # Year one, Stage 3: the move waits for its month
 	if reason == "" and build_job_active():
 		reason = "building"
 	var unlocked: bool = reason == ""
@@ -5772,7 +5806,8 @@ func location_state(id: String) -> Dictionary:
 	if unlocked and not aff:
 		reason = "cash"
 	return {"unlocked": unlocked, "done": done, "current": current, "cost": cost, "affordable": aff,
-			"reason": reason, "reason_text": str(PROMO_REASON_TEXT.get(reason, "")), "short": maxf(0.0, cost - cash),
+			"reason": reason, "reason_text": _month_reason("move") if reason == "month" else str(PROMO_REASON_TEXT.get(reason, "")),
+			"short": maxf(0.0, cost - cash),
 			"mult_after": _fame_for(id), "counters_at_100": _counters_at_100()}
 
 
@@ -6537,6 +6572,46 @@ func year_month_data() -> Dictionary:
 	return _sys_dict("year", "md", [], {})
 
 
+## Year one, Stage 3: x on a promotion's price in a year game (economy
+## year.promo_cost; 1.0 while the year is off).
+func year_promo_cost(kind: String) -> float:
+	if not year_on():
+		return 1.0
+	var y: Dictionary = _dict(eco, "year")
+	return maxf(0.01, float(_dict(y, "promo_cost").get(kind, 1.0)))
+
+
+## Year one, Stage 3: recipe stars run (from September).
+func year_stars_on() -> bool:
+	return _sys_bool("year", "stars_on", [], false)
+
+
+## Year one, Stage 3: the month's festival look {look, bulbs} ({} = none).
+func event_look() -> Dictionary:
+	return _sys_dict("event", "look", [], {})
+
+
+# ---------------------------------------------------------------- recipe stars (Stage 3, 17 Dec) -> module "stars"
+## A dish's stars (0 while stars are off).
+func dish_stars(full_id: String) -> int:
+	return int(_sys_float("stars", "stars_of", [full_id], 0.0))
+
+
+## {stars, have, need, next_at} for one dish: serves toward the next star.
+func dish_star_state(full_id: String) -> Dictionary:
+	return _sys_dict("stars", "dish_state", [full_id], {})
+
+
+## Every star earned so far.
+func stars_total() -> int:
+	return int(_sys_float("stars", "total", [], 0.0))
+
+
+## The salaam's star: fills the next star of the least-starred dish; returns its name ("" = none).
+func stars_gift() -> String:
+	return _sys_str("stars", "gift", [], "")
+
+
 # ---------------------------------------------------------------- staff careers (Stage 2, 17 Dec) -> module "staff"
 ## Careers run (the year runs).
 func staff_on() -> bool:
@@ -6571,6 +6646,12 @@ func staff_answer(kind: String, opt: String) -> bool:
 ## The salaam's day-7 staff gift.
 func staff_gift(amount: int) -> void:
 	_sys_call("staff", "gift", [amount])
+
+
+## Year one, Stage 3: the month's story_stay worker was kept (true when the
+## month has none).
+func staff_kept() -> bool:
+	return _sys_bool("staff", "kept", [], true)
 
 
 ## Rani's shift report on WELCOME BACK ("" without the year): roughly how

@@ -1,6 +1,6 @@
-// Port of scripts/v3/ui/station_sheet.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/ui/station_sheet.gd @ 4d42830+ (Stage 3, 17 Dec 2026, Godot 4.7.2). Keep in step.
 import {
-  Control, CanvasItem, Panel, Label, ColorRect, RichTextLabel, TextureRect, HBoxContainer, BoxContainer,
+  Node, Control, CanvasItem, Panel, Label, ColorRect, RichTextLabel, TextureRect, HBoxContainer, BoxContainer,
   Color, Vector2, Vector2i, Rect2, TextServer, Tween, InputEventMouseButton,
   HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, MOUSE_BUTTON_LEFT,
   NOTIFICATION_TRANSLATION_CHANGED,
@@ -760,8 +760,17 @@ export class StationSheet extends Control {
     // on the sheet, its bottom edge in the "i" card (under the MENU caption).
     const ty = tappable ? -SPECIAL_TAG_SIZE.y * 0.5 : sz.y - SPECIAL_TAG_SIZE.y * 0.5 + 4.0;
     const tag = this._special_pill(c, new Vector2(sz.x - SPECIAL_TAG_SIZE.x - 4.0, ty));
+    // Year one, Stage 3: the dish's recipe stars (a star and the count), bottom right.
+    const star = new UiIcon('star', new Vector2(22, 22), UiKit.MARIGOLD);
+    star.position = new Vector2(sz.x - 48.0, sz.y - 29.0);
+    star.visible = false;
+    c.add_child(star);
+    const stars_l = UiKit.label_in(c, '', new Vector2(sz.x - 26.0, sz.y - 32.0), new Vector2(24, 26), CHIP_SUB_PX, UiKit.MAROON,
+      HORIZONTAL_ALIGNMENT_LEFT);
+    stars_l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
+    stars_l.visible = false;
     return { 'panel': c, 'sb': sb, 'icon': icon, 'lock': lock, 'name': name_l, 'sub': sub, 'tag': tag['tag'],
-      'tag_text': tag['tag_text'], 'name_y': name_l.position.y, 'name_h': name_l.size.y };
+      'tag_text': tag['tag_text'], 'name_y': name_l.position.y, 'name_h': name_l.size.y, 'star': star, 'stars': stars_l };
   }
 
   /** C6.2: a hidden "×2 TODAY" pill (maroon, marigold rim) at `pos` in
@@ -847,6 +856,10 @@ export class StationSheet extends Control {
         name_l.add_theme_color_override('font_color', UiKit.TEAL_DARK);
         sub.text = Fmt.price(Game.dish_price(id, dish));
         sub.add_theme_color_override('font_color', UiKit.GAIN);
+        const ns = Game.dish_stars(dish);
+        ch['star'].visible = ns > 0;
+        ch['stars'].visible = ns > 0;
+        ch['stars'].text = str(ns);
       } else {
         sb.bg_color = CHIP_LOCKED_FACE;
         sb.set_border_width_all(0);
@@ -856,6 +869,8 @@ export class StationSheet extends Control {
         lock.visible = true;
         name_l.add_theme_color_override('font_color', UiKit.INK_SOFT);
         sub.text = this.tr('at {lv}').format({ 'lv': Fmt.level(Game.dish_unlock_level(id, dish)) });
+        ch['star'].visible = false;
+        ch['stars'].visible = false;
         sub.add_theme_color_override('font_color', UiKit.INK_SOFT);
       }
       sub.add_theme_font_size_override('font_size', CHIP_SUB_PX);
@@ -883,8 +898,19 @@ export class StationSheet extends Control {
     if (UiKit.is_hindi()) {
       head = this.tr(Game.dish_name(this.station_id, dish));
     }
+    let body = this.tr(Game.dish_desc(this.station_id, dish));
+    // Year one, Stage 3: serves to the dish's next recipe star.
+    const ss = Game.dish_star_state(dish);
+    if (bool(dget(ss, 'on', false)) && k < Game.dishes_unlocked(this.station_id)) {
+      if (int(dget(ss, 'next_at', 0)) > 0) {
+        body += '\n' + this.tr('Recipe stars {s}: {have} / {need} serves to the next.').format({ 's': int(dget(ss, 'stars', 0)),
+          'have': Fmt.count(int(dget(ss, 'have', 0))), 'need': Fmt.count(int(dget(ss, 'next_at', 0))) });
+      } else {
+        body += '\n' + this.tr('Every recipe star earned!');
+      }
+    }
     if (callable_valid(this.toast_fn)) {
-      this.toast_fn(head + '\n' + this.tr(Game.dish_desc(this.station_id, dish)));
+      this.toast_fn(head + '\n' + body);
     }
   }
 

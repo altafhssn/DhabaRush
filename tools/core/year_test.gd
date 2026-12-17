@@ -94,14 +94,14 @@ func _run() -> void:
 			str(game.call("build_block_reason", "lassi")))
 	ok("the kadai still needs the dhaba first", str(game.call("build_block_reason", "kadai")).begins_with("stage:"))
 	var gr: Dictionary = game.call("growth_state")
-	ok("the dhaba build opens later", str(gr.get("reason", "")) == "needs" and str(gr.get("needs", "")) == "Opens later", str(gr))
+	ok("the dhaba build opens in June (Stage 3)", str(gr.get("reason", "")) == "needs" and str(gr.get("needs_name", "")) == "JUNE", str(gr))
 	ok("April caps: 3 tables, 2 waiters, 1 cashier (never below what is owned)",
 			int(game.call("table_max")) == maxi(3, int(game.call("table_count")))
 			and int(game.call("waiter_max")) == maxi(2, int(game.call("waiter_count")))
 			and int(game.call("galla_max")) == maxi(1, int(game.call("galla_count"))),
 			"tables %d waiters %d gallas %d" % [game.call("table_max"), game.call("waiter_max"), game.call("galla_max")])
 	var ws: Dictionary = game.call("watch_state")
-	ok("the CHOWKIDAR is locked in April", not bool(ws["unlocked"]) and str(ws.get("opens", "")) == "LATER", str(ws))
+	ok("the CHOWKIDAR is locked in April (opens in June)", not bool(ws["unlocked"]) and str(ws.get("opens", "")) == "JUNE", str(ws))
 	ok("the level limit is April's", int(game.call("level_cap", "chai")) == int(april["level_cap"]))
 	ok("the next build skips month-locked counters", str(game.call("next_build_id")) != "lassi")
 
@@ -176,12 +176,18 @@ func _run() -> void:
 			and (year.get("history") as Array).size() == 1, str(st))
 
 	# ================================================================ past the data, old saves
+	# Stage 3: the data now runs to September; jump to its last month and close it.
+	var months_n: int = (eco["year"]["months"] as Array).size()
+	game.call("debug_year_start", months_n)
 	year.set("done", true)
 	game.call("year_close_month")
 	st = ys()
+	var last_m: Dictionary = (eco["year"]["months"] as Array)[months_n - 1]
+	var last_dial: float = float(last_m.get("dial_pre", last_m["dial"])) if int(game.call("renovations")) < 1 else float(last_m["dial"])
 	ok("past the last month: no goals, no locks, last month's prices", bool(st["on"]) and bool(st["past_data"])
 			and int(st["total"]) == 0 and str(game.call("build_block_reason", "lassi")) != "month:"
-			and rel(float(game.call("difficulty_cost_mult")), m_off * float(((eco["year"]["months"] as Array)[1])["dial"])))
+			and rel(float(game.call("difficulty_cost_mult")), m_off * last_dial), "%s dial %.3f want %.3f" % [str(st.get("month")),
+			float(game.call("difficulty_cost_mult")), m_off * last_dial])
 	year.call("load_dict", {})
 	year.call("tick", 1.0)
 	ok("an old save (tutorial done, no year block) never starts the year", not bool(game.call("year_on"))

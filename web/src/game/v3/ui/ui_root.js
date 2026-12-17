@@ -1211,9 +1211,9 @@ export class UiRoot extends CanvasLayer {
 
   /** Stage 2: the month card's DECIDE (the festival bonus) swaps it for the
    *  TEAM card's bonus. */
-  _on_year_decide(_kind) {
+  _on_year_decide(kind) {
     this._hide_popup();
-    this.call_deferred('open_team', 'bonus');
+    this.call_deferred('open_team', kind === 'bonus' ? 'bonus' : 'team');
   }
 
   /** Stage 2: the TEAM card; "bonus" shows the month's festival bonus first. */

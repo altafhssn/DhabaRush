@@ -163,6 +163,11 @@ func _build_tiles(n: int) -> void:
 		var note := UiIcon.new("note", Vector2(54, 36))
 		note.position = Vector2((w - 54.0) * 0.5, 46)
 		p.add_child(note)
+		# Year one, Stage 3: the recipe-star day shows a star beside the note.
+		var star := UiIcon.new("star", Vector2(34, 34), UiKit.MARIGOLD)
+		star.position = Vector2(w * 0.5 + 14.0, 30)
+		star.visible = false
+		p.add_child(star)
 		var tick := UiIcon.new("check", Vector2(44, 44), Color.WHITE, UiKit.GAIN)
 		tick.pad = 0.22
 		tick.position = Vector2((w - 44.0) * 0.5, 42)
@@ -171,7 +176,7 @@ func _build_tiles(n: int) -> void:
 		var amt: Label = UiKit.label_in(p, "", Vector2(4, 90), Vector2(w - 8.0, 40), 22, UiKit.GAIN, HORIZONTAL_ALIGNMENT_CENTER)
 		amt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		amt.clip_text = true
-		_tiles.append({"panel": p, "sb": p.get_theme_stylebox("panel"), "amount": amt, "tick": tick, "note": note})
+		_tiles.append({"panel": p, "sb": p.get_theme_stylebox("panel"), "amount": amt, "tick": tick, "note": note, "star": star})
 
 
 ## Re-reads Game.gift_state(): the tiles, CLAIM or the "tomorrow" line.
@@ -198,6 +203,7 @@ func refresh() -> void:
 		var is_next: bool = k == day and not done
 		(t["tick"] as Control).visible = done
 		(t["note"] as Control).visible = not done
+		(t["star"] as Control).visible = not done and k == int(st.get("star_day", -1))
 		(t["amount"] as Label).text = Fmt.money(float(rewards[k])) if k < rewards.size() else ""
 		(t["amount"] as Label).add_theme_color_override("font_color", UiKit.INK_SOFT if done else UiKit.GAIN)
 		sb.bg_color = DONE_FILL if done else (UiKit.MARIGOLD_PALE if is_next else UiKit.CARD)

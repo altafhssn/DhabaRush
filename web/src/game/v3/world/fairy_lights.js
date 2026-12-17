@@ -1,7 +1,7 @@
-// Port of scripts/v3/world/fairy_lights.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/fairy_lights.gd @ 4d42830+ (Stage 3, 17 Dec 2026, Godot 4.7.2). Keep in step.
 import {
-  Node, MeshInstance3D, GeometryInstance3D, Shader, ShaderMaterial, ResourceLoader, Vector2, load, str, maxf,
-  is_instance_valid,
+  Node, MeshInstance3D, GeometryInstance3D, Shader, ShaderMaterial, ResourceLoader, Vector2, Vector3, Color, load, str,
+  maxf, is_instance_valid,
 } from '../../../gd/index.js';
 
 /**
@@ -115,6 +115,29 @@ export class FairyLights extends Node {
   }
 
 
+  /** Year one, Stage 3 (17 Dec): festival bulb colours. Up to three colours,
+   *  each bulb takes one in turn (by its animation code); [] = ART's own colours. */
+  set_tint(cols) {
+    FairyLights._ensure_materials();
+    const on = cols.length > 0 ? 1.0 : 0.0;
+    const a = cols.length > 0 ? cols[0] : Color.WHITE;
+    const b = cols.length > 1 ? cols[1] : a;
+    const c = cols.length > 2 ? cols[2] : b;
+    for (const m of [FairyLights._mat_twinkle, FairyLights._mat_chase]) {
+      const sm = m;
+      sm.set_shader_parameter('tint', on);
+      sm.set_shader_parameter('tint_a', FairyLights._lin(a));
+      sm.set_shader_parameter('tint_b', FairyLights._lin(b));
+      sm.set_shader_parameter('tint_c', FairyLights._lin(c));
+    }
+  }
+
+  static _lin(c) {
+    const l = c.srgb_to_linear();
+    return new Vector3(l.r, l.g, l.b);
+  }
+
+
   /** Animation speed multiplier (1 = spec rates). */
   set_speed(mult) {
     FairyLights._ensure_materials();
@@ -170,6 +193,10 @@ uniform float hz_max = 3.0;
 uniform float chase_step = 0.18;
 uniform float chase_dim = 0.35;
 uniform float boost = 1.25;
+uniform float tint = 0.0;
+uniform vec3 tint_a = vec3(1.0);
+uniform vec3 tint_b = vec3(1.0);
+uniform vec3 tint_c = vec3(1.0);
 varying vec4 v_col;
 void vertex() { v_col = COLOR; }
 void fragment() {
@@ -185,6 +212,10 @@ void fragment() {
 		b = (abs(s - now) < 0.5) ? high : mix(chase_dim, high, 0.35);
 	}
 	vec3 c = mix(v_col.rgb / 12.92, pow((v_col.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, v_col.rgb));
+	if (tint > 0.5) {
+		float pick = floor(fract(code * 5.13 + 0.37) * 3.0);
+		c = pick < 0.5 ? tint_a : (pick < 1.5 ? tint_b : tint_c);
+	}
 	ALBEDO = c * b * boost;
 }
 `;

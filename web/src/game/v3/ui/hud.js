@@ -307,6 +307,10 @@ export class Hud extends CanvasLayer {
     UiKit.gconnect('gift_changed', this.cb('_sync_gift'));
     UiKit.gconnect('year_changed', this.cb('_sync_year'));
     UiKit.gconnect('staff_changed', this.cb('_sync_team'));
+    // (directly: UiKit.gconnect drops a signal's arguments)
+    if (Game.has_signal('star_earned')) {
+      Game.star_earned.connect(this.cb('_on_star_earned'));
+    }
     this.refresh_phone();
     this.set_process(true);
   }
@@ -1580,6 +1584,13 @@ export class Hud extends CanvasLayer {
     if (on !== was && dhas(this._buttons, 'team_button')) {
       this._place_phone();
     }
+  }
+
+  /** Year one, Stage 3: a recipe star (Game.star_earned): a toast with the dish. */
+  _on_star_earned(dish, n) {
+    const nm = str(UiKit.gcall('dish_name', [dish.get_slice('.', 0), dish], dish));
+    const t = n > 1 ? this.tr('Recipe star! {dish}: star {n}.') : this.tr('Recipe star! {dish} earned its first star.');
+    this.toast(t.replaceAll('{dish}', nm).replaceAll('{n}', str(n)));
   }
 
   /** Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the

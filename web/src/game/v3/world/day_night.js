@@ -1,7 +1,7 @@
-// Port of scripts/v3/world/day_night.gd @ 4d42830 (Godot 4.7.2). Keep in step.
+// Port of scripts/v3/world/day_night.gd @ 4d42830+ (Stage 3, 17 Dec 2026, Godot 4.7.2). Keep in step.
 import {
   Node, Vector2, Vector3, Color, is_instance_valid, dget, dhas, dkeys, is_dict, str, float, bool,
-  maxf, absf, clampf, lerpf, fposmod,
+  maxf, absf, clampf, lerpf, fposmod, OS, print, fmt,
 } from '../../../gd/index.js';
 import { Game, Refs } from '../../autoload.js';
 import { GfxQuality } from '../core/gfx_quality.js';
@@ -80,6 +80,14 @@ export class DayNight extends Node {
   _applied_phase = -1.0;
   /** Seconds spent in each band (logged with --stats). */
   band_time = {};
+  // Year one, Stage 3 (17 Dec): the festival look (Game.event_look(), polled
+  // every LOOK_POLL_S s): "powercut" keeps the fairy lights dark at night (the
+  // power is out; the fires still glow, our lanterns), bulbs [hex] tint every
+  // bulb in turn (Teej greens, Tiranga, Ganesh marigold). "" = the normal look.
+  static LOOK_POLL_S = 1.0;
+  _look = '';
+  _look_key = '';
+  _look_t = 0.0;
 
   constructor() {
     super();
@@ -173,7 +181,40 @@ export class DayNight extends Node {
       this.band_changed.emit(b);
     }
     this._attach_fires();
+    this._look_t -= _delta;
+    if (this._look_t <= 0.0) {
+      this._look_t = DayNight.LOOK_POLL_S;
+      if (this._poll_look()) {
+        this._apply(true);
+        return;
+      }
+    }
     this._apply(false);
+  }
+
+
+  /** Re-reads the festival look; true when it changed (the tint is set here). */
+  _poll_look() {
+    const lk = Game.event_look();
+    const look = str(dget(lk, 'look', ''));
+    const bulbs = Array.isArray(dget(lk, 'bulbs', [])) ? dget(lk, 'bulbs', []) : [];
+    const key = look + '|' + JSON.stringify(bulbs);
+    if (key === this._look_key) {
+      return false;
+    }
+    this._look_key = key;
+    this._look = look;
+    if (this.fairy != null) {
+      const cols = [];
+      for (const v of bulbs) {
+        cols.push(Color.html(str(v)));
+      }
+      this.fairy.set_tint(cols);
+    }
+    if (OS.is_debug_build()) {
+      print(fmt("[world] festival look '%s' (%d bulb colours)", look, bulbs.length));
+    }
+    return true;
   }
 
 
@@ -205,7 +246,7 @@ export class DayNight extends Node {
     if (this.fairy != null) {
       this.fairy.set_brightness(lerpf(this._fairy_low.x, this._fairy_low.y, this.night), 1.0);
       this.fairy.set_boost(lerpf(this._fairy_boost.x, this._fairy_boost.y, this.night));
-      this.fairy.set_lit(this.night > 0.02);
+      this.fairy.set_lit(this.night > 0.02 && this._look !== 'powercut');
     }
     this._glow_mat.set_shader_parameter('night', this.night);
     const on = this.night > 0.01;

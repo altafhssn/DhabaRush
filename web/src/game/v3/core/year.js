@@ -1,4 +1,4 @@
-// Port of scripts/v3/core/year.gd @ d9433ed+ (17 Dec 2026, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/year.gd @ 6463124+ (Stage 3, 17 Dec 2026, Godot 4.7.2). Keep in step.
 //
 // Module "year" (Stage 1 of docs/year-one/build-plan.md, 17 Dec 2026): the
 // month frame of the 12-month year. Economy "year": {steep, months: [...]};
@@ -16,8 +16,17 @@
 // (every built counter of `stations` at Lv n), "pay" id minutes (a one-off
 // payment of `minutes` of takings), "bonus" (Stage 2: the month's festival
 // bonus decided, any choice; the month names it in "bonus"), "built" id,
-// "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n.
+// "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n;
+// Stage 3 (17 Dec 2026): "renovated" (the Family Dhaba bought), "father" n
+// (Simran's father's visit n played), "kept" (the month's story_stay worker
+// kept: module "staff").
 // ("built" names its counter in "station"; "id" is always the goal's own id.)
+// Stage 3 month keys: renovate (true: the Family Dhaba may be bought this
+// month; in a year game it is locked otherwise, as is the move to the next
+// highway while the month is in the data), stars (recipe stars switch on, and
+// stay on), story_stay (module "staff"), and reset "renovated" with dial_pre,
+// band_pre, level_cap_pre: the prices and level cap until the Family Dhaba is
+// bought (Stage 0: last month's prices carry on until the rebuild).
 // Goals are checked only while the game is open (CHECK_S); all of them must
 // hold at the same moment. Then the month is done: Rani's hisaab card
 // (UiRoot) waits for "START <next month>" (close_month()). Past the last
@@ -185,9 +194,22 @@ export class Year extends RefCounted {
     return is_dict(v) ? v : {};
   }
 
+  /** Stage 3: month key `key`, or its "<key>_pre" while the month waits for
+   *  its reset (the Family Dhaba not bought yet). */
+  _pv(d, key, fallback) {
+    if (this._pre(d) && dhas(d, key + '_pre')) {
+      return d[key + '_pre'];
+    }
+    return dget(d, key, fallback);
+  }
+
+  _pre(d) {
+    return str(dget(d, 'reset', '')) === 'renovated' && this.game !== null && int(this.game.renovations()) < 1;
+  }
+
   /** x every post-tutorial cost this month (1.0 when off). */
   cost_mult() {
-    return this.active() ? maxf(0.01, float(dget(this._price_md(), 'dial', 1.0))) : 1.0;
+    return this.active() ? maxf(0.01, float(this._pv(this._price_md(), 'dial', 1.0))) : 1.0;
   }
 
   /** Extra Level Up factor for a counter at `lvl`: steep^(lvl - band_from)
@@ -197,7 +219,7 @@ export class Year extends RefCounted {
     if (dempty(d)) {
       return 1.0;
     }
-    const over = lvl - int(dget(d, 'band_from', 0));
+    const over = lvl - int(this._pv(d, 'band', dget(d, 'band_from', 0)));
     const steep = float(dget(this._ydef(), 'steep', 1.0));
     if (over <= 0 || steep === 1.0) {
       return 1.0;
@@ -212,7 +234,46 @@ export class Year extends RefCounted {
     if (dempty(d) || !dhas(d, key)) {
       return fallback;
     }
-    return mini(fallback, int(d[key]));
+    return mini(fallback, int(this._pv(d, key, d[key])));
+  }
+
+  /** Stage 3: the Family Dhaba may be bought now (always when off or past the data). */
+  renovate_ok() {
+    const d = this.md();
+    return dempty(d) || bool(dget(d, 'renovate', false));
+  }
+
+  /** Stage 3: the move to the next highway may be bought now (locked while the
+   *  month is in the data; the move's month comes in Stage 5). */
+  move_ok() {
+    return dempty(this.md()) || bool(dget(this.md(), 'move', false));
+  }
+
+  /** Stage 3: the first month (name) after this one with `flag` true ("" = none). */
+  opens_flag(flag) {
+    const ms = this._months();
+    for (let k = maxi(this.month, 1); k < ms.length; k++) {
+      const d = ms[k];
+      if (is_dict(d) && bool(dget(d, flag, false))) {
+        return str(dget(d, 'name', ''));
+      }
+    }
+    return '';
+  }
+
+  /** Stage 3: recipe stars run: some month so far (this one included) has
+   *  stars: true. Past the data they stay on. */
+  stars_on() {
+    if (!this.active()) {
+      return false;
+    }
+    const ms = this._months();
+    for (let k = 0; k < mini(this.month, ms.length); k++) {
+      if (is_dict(ms[k]) && bool(dget(ms[k], 'stars', false))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Counter `id` may be built this month. */
@@ -533,6 +594,21 @@ export class Year extends RefCounted {
         text = 'CHOWKIDAR Lv {n}';
         break;
       }
+      case 'renovated':
+        have = int(this.game.renovations()) > 0 ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', 'Build the Family Dhaba'));
+        break;
+      case 'father':
+        have = int(this.game.story_visits()) >= maxi(1, n) ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', "Papa-ji's visit"));
+        break;
+      case 'kept':
+        have = (this.game.has_method('staff_kept') && bool(this.game.staff_kept())) ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', 'Keep your worker'));
+        break;
       default:
         text = kind;
     }

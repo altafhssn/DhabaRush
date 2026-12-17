@@ -488,6 +488,7 @@ void main() { v_col = gd_color(); gl_Position = projectionMatrix * modelViewMatr
     fragment: `
 uniform float TIME; uniform float low; uniform float high; uniform float hz_min; uniform float hz_max;
 uniform float chase_step; uniform float chase_dim; uniform float boost; uniform bool vertex_srgb;
+uniform float tint; uniform vec3 tint_a; uniform vec3 tint_b; uniform vec3 tint_c;
 varying vec4 v_col;
 void main() {
   float code = v_col.a;
@@ -503,9 +504,13 @@ void main() {
   }
   vec3 c = v_col.rgb;
   if ( vertex_srgb ) c = mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), c ) );
+  if ( tint > 0.5 ) {
+    float pick = floor( fract( code * 5.13 + 0.37 ) * 3.0 );
+    c = pick < 0.5 ? tint_a : ( pick < 1.5 ? tint_b : tint_c );
+  }
   gl_FragColor = vec4( c * b * boost, 1.0 );${FRAG_OUT}
 }`,
-    extra_uniforms: { vertex_srgb: true },
+    extra_uniforms: { vertex_srgb: true, tint: 0.0 },
   },
   night_glow: {
     side: THREE.DoubleSide, vcol: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,

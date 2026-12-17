@@ -1,4 +1,11 @@
-// Port of scripts/v3/core/staff_records.gd @ 393558f+ (17 Dec 2026, Stage 2, Godot 4.7.2). Keep in step.
+// Port of scripts/v3/core/staff_records.gd @ 6463124+ (17 Dec 2026, Stage 3, Godot 4.7.2). Keep in step.
+//
+// Stage 3 (17 Dec 2026): a month's story_stay {name, station, from} (July:
+// a big city hotel wants Pinky) is a scripted stay offer, given STORY_AFTER_S
+// into the month's play whatever the day's moment, hearts or the weekly
+// limit: PAY TO STAY (+15) or RANI TALKS (free, always: the story's
+// answer, +5); no LET GO and no time limit. The answer is kept in "kept"
+// {month: opt}; the month's goal kind "kept" reads kept().
 //
 // Module "staff": a personal record for every worker (Stage 1, 17 Dec 2026)
 // and, from Stage 2 (17 Dec 2026, docs/year-one/build-plan.md; the agreed
@@ -49,6 +56,8 @@ const ASK_AGAIN_S = 3 * 86400;
 // A worker is never offered a job elsewhere before this many days on the floor.
 const STAY_MIN_DAYS = 3;
 const MOMENT_AFTER_S = 600.0;
+// Stage 3: a month's scripted stay offer comes this far into its play.
+const STORY_AFTER_S = 120.0;
 const RATE_FLOOR = 30.0;
 const DEF = {
   hike_minutes: 5.0, partner_minutes: 20.0, partner_cut: 0.1, stay_minutes: 5.0,
@@ -90,6 +99,7 @@ export class StaffRecords extends RefCounted {
   stay_day = -100000;     // local day of the last stay incentive
   bonus = {};             // year month (str) -> "none" | "standard" | "generous"
   gen_month = 0;          // the month a generous bonus speeds up (0 = none)
+  kept_m = {};            // Stage 3: year month (str) -> the story stay's answer
   _t = 0.0;
   _quote = {};            // option id -> price as last shown
 
@@ -103,7 +113,7 @@ export class StaffRecords extends RefCounted {
     }
     return {
       w: ddup(this.workers, true), m: ddup(this.moment, true), md: this.moment_day, stay_day: this.stay_day,
-      bonus: ddup(this.bonus), gen_m: this.gen_month,
+      bonus: ddup(this.bonus), gen_m: this.gen_month, kept: ddup(this.kept_m),
     };
   }
 
@@ -122,6 +132,8 @@ export class StaffRecords extends RefCounted {
     const bv = dget(d, 'bonus', {});
     this.bonus = is_dict(bv) ? ddup(bv) : {};
     this.gen_month = int(dget(d, 'gen_m', 0));
+    const kv = dget(d, 'kept', {});
+    this.kept_m = is_dict(kv) ? ddup(kv) : {};
     this._quote = {};
     this._t = SYNC_S;   // sync at the first tick
   }
@@ -133,6 +145,7 @@ export class StaffRecords extends RefCounted {
     this.stay_day = -100000;
     this.bonus = {};
     this.gen_month = 0;
+    this.kept_m = {};
     this._quote = {};
     this._t = SYNC_S;
   }
@@ -286,6 +299,14 @@ export class StaffRecords extends RefCounted {
     return dhas(this.bonus, str(this._month()));
   }
 
+  /** Stage 3: the month's story_stay worker was kept (true when the month has none). */
+  kept() {
+    if (dempty(this._story_def())) {
+      return true;
+    }
+    return dhas(this.kept_m, str(this._month()));
+  }
+
   /** Answers the moment (`kind` "bonus" answers the festival bonus) with
    *  option `opt`. False when the option cannot be taken. */
   answer(kind, opt) {
@@ -326,23 +347,32 @@ export class StaffRecords extends RefCounted {
         }
         break;
       }
-      case 'stay':
+      case 'stay': {
         if (dempty(r)) {
           return this._drop('no worker');
         }
+        const story = bool(dget(this.moment, 'story', false));
         if (opt === 'pay') {
           if (!this._spend('stay', 'stay:' + key)) {
             return false;
           }
           this._add(r, 15);
         } else if (opt === 'talk') {
-          if (StaffRecords.hearts_of(int(r['loy'])) < 2) {
+          if (story) {
+            this._add(r, 5);
+          } else if (StaffRecords.hearts_of(int(r['loy'])) < 2) {
             return false;
           }
+        } else if (story) {
+          return false;   // the story offer has no LET GO
         } else {
           r['leave_until'] = this._now() + LEAVE_S;
         }
+        if (story) {
+          this.kept_m[str(int(dget(this.moment, 'm', this._month())))] = opt;
+        }
         break;
+      }
       case 'partner':
         if (dempty(r)) {
           return this._drop('no worker');
@@ -541,7 +571,7 @@ export class StaffRecords extends RefCounted {
         print('[staff] payday missed');
         this.moment = {};
         changed = true;
-      } else if (kind === 'stay' && this._now() >= int(dget(this.moment, 'until', 0))) {
+      } else if (kind === 'stay' && !bool(dget(this.moment, 'story', false)) && this._now() >= int(dget(this.moment, 'until', 0))) {
         const r = dget(this.workers, str(dget(this.moment, 'key', '')), null);
         if (is_dict(r)) {
           r['leave_until'] = this._now() + LEAVE_S;
@@ -558,7 +588,15 @@ export class StaffRecords extends RefCounted {
   }
 
   _check_moment() {
-    if (!dempty(this.moment) || this._visiting() || dempty(this.workers)) {
+    if (this._visiting() || dempty(this.workers)) {
+      return;
+    }
+    // Stage 3: the month's story offer may replace a waiting thank-you (an
+    // unanswered thank-you must not hold up the month's goal).
+    if ((dempty(this.moment) || str(dget(this.moment, 'kind', '')) === 'thanks') && this._story_due()) {
+      return;
+    }
+    if (!dempty(this.moment)) {
       return;
     }
     const today = this._today();
@@ -707,6 +745,63 @@ export class StaffRecords extends RefCounted {
     return low;
   }
 
+  /** Stage 3: the month's story_stay {name, station, from} ({} = none). */
+  _story_def() {
+    const md = this.game !== null && this.game.has_method('year_month_data') ? this.game.call('year_month_data') : {};
+    const v = dget(md, 'story_stay', null);
+    return is_dict(v) ? v : {};
+  }
+
+  /** Stage 3: gives the month's scripted stay offer when it is due (true = given). */
+  _story_due() {
+    const sd = this._story_def();
+    if (dempty(sd) || dhas(this.kept_m, str(this._month()))) {
+      return false;
+    }
+    if (float(dget(this.game.call('year_state'), 'play_s', 0.0)) < STORY_AFTER_S) {
+      return false;
+    }
+    const key = this._story_worker(str(dget(sd, 'name', '')), str(dget(sd, 'station', '')));
+    if (key === '') {
+      return false;
+    }
+    const r = this.workers[key];
+    r['leave_until'] = 0;
+    this.moment = {kind: 'stay', key: key, story: true, m: this._month(), from: str(dget(sd, 'from', '')), until: 0};
+    print(fmt('[staff] story stay offer for %s (%s)', str(r['name']), key));
+    Analytics.event('staff_moment_new', {kind: 'story_stay', month: this._month()});
+    this._emit();
+    this.game.request_save();
+    return true;
+  }
+
+  /** The record of the worker called `nm` (on the floor; a cook of `station`
+   *  first), else the first cook of `station` ("" = none). */
+  _story_worker(nm, station) {
+    const keys = dkeys(this.workers);
+    keys.gsort();
+    let fallback = '';
+    for (const k of keys) {
+      const r = this.workers[k];
+      if (!bool(dget(r, 'on', false))) {
+        continue;
+      }
+      if (str(dget(r, 'name', '')) === nm && (station === '' || str(dget(r, 'station', '')) === station)) {
+        return str(k);
+      }
+      if (fallback === '' && str(k).begins_with(fmt('cook:%s:', station))) {
+        fallback = str(k);
+      }
+    }
+    for (const k of keys) {
+      const r2 = this.workers[k];
+      if (bool(dget(r2, 'on', false)) && str(dget(r2, 'name', '')) === nm) {
+        return str(k);
+      }
+    }
+    return fallback;
+  }
+
   /** The moment as the card shows it. */
   _present(m) {
     const kind = str(dget(m, 'kind', ''));
@@ -716,6 +811,7 @@ export class StaffRecords extends RefCounted {
     const out = {
       kind: kind, key: key, name: nm, role: str(dget(ROLE_NAMES, str(dget(r, 'role', '')), '')),
       hearts: !dempty(r) ? StaffRecords.hearts_of(int(dget(r, 'loy', 0))) : -1, title: '', text: '', options: [],
+      story: bool(dget(m, 'story', false)),
     };
     let opts = [];
     switch (kind) {
@@ -731,9 +827,16 @@ export class StaffRecords extends RefCounted {
         break;
       case 'stay':
         out['title'] = nm.to_upper();
-        out['text'] = fmt('A hotel up the highway offered %s a job. Keep %s?', nm, nm);
-        opts = [this._opt('pay', 'PAY TO STAY', 'stay'), this._opt('talk', 'RANI TALKS', ''), this._opt('go', 'LET GO', '')];
-        opts[1]['can'] = StaffRecords.hearts_of(int(dget(r, 'loy', 0))) >= 2;
+        if (bool(dget(m, 'story', false))) {
+          // Stage 3: the month's story offer (no LET GO, no time limit).
+          out['text'] = fmt('%s wants %s for its kitchen, and %s is thinking about it. Keep %s, Bhaiya?',
+              str(dget(m, 'from', 'A big hotel in the city')), nm, nm, nm);
+          opts = [this._opt('pay', 'PAY TO STAY', 'stay'), this._opt('talk', 'RANI TALKS', '')];
+        } else {
+          out['text'] = fmt('A hotel up the highway offered %s a job. Keep %s?', nm, nm);
+          opts = [this._opt('pay', 'PAY TO STAY', 'stay'), this._opt('talk', 'RANI TALKS', ''), this._opt('go', 'LET GO', '')];
+          opts[1]['can'] = StaffRecords.hearts_of(int(dget(r, 'loy', 0))) >= 2;
+        }
         break;
       case 'partner':
         out['title'] = nm.to_upper();

@@ -47,6 +47,7 @@ const DEF = {
 const XDEF = {
   title: 'BARAAT', button: 'BARAAT', info: 'A wedding party is on the road! Serve the guests from the baraat bus.',
   goal_text: 'Serve {n} guests', guests: [], bus: 'bus_baraat', first_s: 15.0, start_s: 0.0,
+  look: '', bulbs: [],
 };
 // Seconds between the tick's window checks.
 const CHECK_S = 1.0;
@@ -182,6 +183,17 @@ export class BaraatEvent extends RefCounted {
       ends_in_s: fest ? -1.0 : this._ends_in(now), gate_owned: this._gate, week: this.week,
       title: str(this._cfg('title')), info: str(this._cfg('info')), button: str(this._cfg('button')), festival: fest,
     };
+  }
+
+  /** Year one, Stage 3: the open festival's look {look, bulbs [hex colours]}
+   *  for DayNight ({} = no festival window open, or the weekend baraat). */
+  look() {
+    if (this.week === '' || this._id === ID || this._id === '') {
+      return {};
+    }
+    const bv = this._cfg('bulbs');
+    const lk = this._cfg('look');
+    return {look: str(lk !== null && lk !== undefined ? lk : ''), bulbs: Array.isArray(bv) ? bv.slice() : []};
   }
 
   /** Year one: the open event still wants guests (its last step is not done). */

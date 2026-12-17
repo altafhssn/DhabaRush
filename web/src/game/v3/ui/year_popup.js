@@ -23,7 +23,7 @@
 import {
   Control, Panel, Node, Vector2, Color, OS, TextServer, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_LEFT,
   HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_CENTER, print, fmt, str, int, float, bool, roundf, dget, dempty,
-  is_dict, mini,
+  is_dict, mini, maxf,
 } from '../../../gd/index.js';
 import { UiKit } from './ui_kit.js';
 import { UiIcon } from './ui_icon.js';
@@ -36,6 +36,11 @@ const HEAD_H = 92.0;
 const PAD = 30.0;
 const ROW_H = 104.0;
 const ROWS_Y = 176.0;
+// Stage 3 (17 Dec): more than COMPACT_FROM goals use COMPACT_ROW_H rows, and
+// the card grows below its goals (July has six; May's four overlapped the foot).
+const COMPACT_FROM = 5;
+const COMPACT_ROW_H = 88.0;
+const ROW_GAP = 12.0;
 const DONE_FILL = new Color(0.86, 0.96, 0.82);
 const DONE_EDGE = new Color(0.55, 0.78, 0.5);
 
@@ -58,6 +63,10 @@ export class YearPopup extends Control {
   _rows_root = null;
   _rows = [];        // [{panel, sb, tick, ring, text, prog, pay, id}]
   _foot = null;
+  // Stage 3: the card's height now (DESIGN.y, or taller for many goals).
+  _h = DESIGN.y;
+  _card = null;
+  _row_h = ROW_H;
   _his_root = null;
   _his_line = null;
   _his_vals = [];    // [Label] x 4
@@ -119,6 +128,7 @@ export class YearPopup extends Control {
     const card = UiKit.panel(UiKit.PAPER, 26.0, 4, UiKit.MAROON);
     this._body.add_child(card);
     UiKit.place(card, Vector2.ZERO, DESIGN);
+    this._card = card;
     const head = new Panel();
     head.mouse_filter = Control.MOUSE_FILTER_IGNORE;
     const hsb = UiKit.box(UiKit.MAROON, 0.0);
@@ -194,12 +204,35 @@ export class YearPopup extends Control {
     }
   }
 
+  /** Stage 3: the card's height, its foot and its button for `n` goal rows
+   *  (n < 0: the hisaab, always DESIGN.y). */
+  _fit_height(n) {
+    this._row_h = n >= COMPACT_FROM ? COMPACT_ROW_H : ROW_H;
+    let h = DESIGN.y;
+    let foot_y = DESIGN.y - 90.0 - 44.0 - 50.0;
+    if (n > 0) {
+      const rows_end = ROWS_Y + float(n) * (this._row_h + ROW_GAP) - ROW_GAP;
+      foot_y = maxf(foot_y, rows_end + 16.0);
+      h = maxf(DESIGN.y, foot_y + 50.0 + 90.0 + 44.0);
+    }
+    this._h = h;
+    this._body.size = new Vector2(DESIGN.x, h);
+    if (this._card !== null) {
+      this._card.size = new Vector2(DESIGN.x, h);
+    }
+    this._foot.position = new Vector2(this._foot.position.x, foot_y);
+    this.action_button.position = new Vector2(this.action_button.position.x, h - 90.0 - 44.0);
+    this._layout();
+  }
+
   /** One row per goal. */
   _build_rows(goals) {
     for (const r of this._rows) {
       r['panel'].queue_free();
     }
     this._rows.clear();
+    this._fit_height(goals.size());
+    const rh = this._row_h;
     for (let k = 0; k < goals.size(); k++) {
       const g = goals[k];
       const w = DESIGN.x - PAD * 2.0;
@@ -207,38 +240,40 @@ export class YearPopup extends Control {
       p.name = fmt('Goal%d', k + 1);
       p.mouse_filter = Control.MOUSE_FILTER_IGNORE;
       this._rows_root.add_child(p);
-      UiKit.place(p, new Vector2(PAD, ROWS_Y + float(k) * (ROW_H + 12.0)), new Vector2(w, ROW_H));
+      UiKit.place(p, new Vector2(PAD, ROWS_Y + float(k) * (rh + ROW_GAP)), new Vector2(w, rh));
       const ring = UiKit.panel(Color.WHITE, 22.0, 4, UiKit.CARD.darkened(0.3));
       ring.mouse_filter = Control.MOUSE_FILTER_IGNORE;
       p.add_child(ring);
-      UiKit.place(ring, new Vector2(18, (ROW_H - 44.0) * 0.5), new Vector2(44, 44));
+      UiKit.place(ring, new Vector2(18, (rh - 44.0) * 0.5), new Vector2(44, 44));
       const tick = new UiIcon('check', new Vector2(44, 44), Color.WHITE, UiKit.GAIN);
       tick.pad = 0.22;
-      tick.position = new Vector2(18, (ROW_H - 44.0) * 0.5);
+      tick.position = new Vector2(18, (rh - 44.0) * 0.5);
       tick.visible = false;
       p.add_child(tick);
-      const txt = UiKit.label_in(p, '', new Vector2(78, 8), new Vector2(w - 78.0 - 170.0, ROW_H - 16.0), 23, UiKit.INK,
+      const txt = UiKit.label_in(p, '', new Vector2(78, 8), new Vector2(w - 78.0 - 170.0, rh - 16.0), 23, UiKit.INK,
         HORIZONTAL_ALIGNMENT_LEFT, 0, UiKit.INK, 'body');
       txt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;
       txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
-      const prog = UiKit.label_in(p, '', new Vector2(w - 170.0, 0), new Vector2(150, ROW_H), 26, UiKit.MAROON,
+      const prog = UiKit.label_in(p, '', new Vector2(w - 170.0, 0), new Vector2(150, rh), 26, UiKit.MAROON,
         HORIZONTAL_ALIGNMENT_RIGHT);
       prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
       prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       let pay = null;
-      if (str(dget(g, 'kind', '')) === 'bonus') {
-        pay = new UiButton('DECIDE', UiKit.SAFFRON, new Vector2(150, 76));
-        pay.name = fmt('Decide%d', k + 1);
+      if (['bonus', 'kept'].includes(str(dget(g, 'kind', '')))) {
+        // Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer).
+        const gk = str(dget(g, 'kind', ''));
+        pay = new UiButton(gk === 'bonus' ? 'DECIDE' : 'TEAM', UiKit.SAFFRON, new Vector2(150, 76));
+        pay.name = fmt(gk === 'bonus' ? 'Decide%d' : 'Team%d', k + 1);
         pay.set_font_sizes(22);
-        pay.position = new Vector2(w - 166.0, (ROW_H - 76.0) * 0.5);
-        pay.tapped.connect(() => this.decide.emit('bonus'));
+        pay.position = new Vector2(w - 166.0, (rh - 76.0) * 0.5);
+        pay.tapped.connect(() => this.decide.emit(gk));
         p.add_child(pay);
       } else if (str(dget(g, 'kind', '')) === 'pay') {
         pay = new UiButton('PAY', UiKit.SAFFRON, new Vector2(150, 76));
         pay.name = fmt('Pay%d', k + 1);
         pay.set_font_sizes(22);
-        pay.position = new Vector2(w - 166.0, (ROW_H - 76.0) * 0.5);
+        pay.position = new Vector2(w - 166.0, (rh - 76.0) * 0.5);
         const gid = str(dget(g, 'id', ''));
         const pb = pay;
         pay.tapped.connect(() => this._on_pay(gid, pb));
@@ -265,6 +300,10 @@ export class YearPopup extends Control {
     this._his_root.visible = hisaab;
     const nm = str(dget(st, 'name', ''));
     if (hisaab) {
+      if (this._h !== DESIGN.y) {
+        this._sig = '';
+        this._fit_height(-1);
+      }
       this._refresh_hisaab(st);
       return;
     }
@@ -297,7 +336,7 @@ export class YearPopup extends Control {
       sb.border_color = done ? DONE_EDGE : UiKit.CARD.darkened(0.16);
       const prog = r['prog'];
       const pay = r['pay'];
-      if (kind === 'bonus') {
+      if (kind === 'bonus' || kind === 'kept') {
         prog.visible = done;
         prog.text = this.tr('DONE');
         if (pay != null) {
@@ -342,9 +381,10 @@ export class YearPopup extends Control {
 
   _layout() {
     const vp = this.get_viewport().get_visible_rect().size;
-    const s = UiKit.fit_scale(this.get_viewport(), DESIGN, new Vector2(40, 80));
+    const sz = new Vector2(DESIGN.x, this._h);
+    const s = UiKit.fit_scale(this.get_viewport(), sz, new Vector2(40, 80));
     this._body.scale = new Vector2(s, s);
-    this._body.position = vp.sub(DESIGN.mul(s)).mul(0.5).round();
+    this._body.position = vp.sub(sz.mul(s)).mul(0.5).round();
   }
 
   _on_year_changed(_v = null) {

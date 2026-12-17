@@ -88,6 +88,27 @@ func set_lit(on: bool) -> void:
 			mi.visible = on
 
 
+## Year one, Stage 3 (17 Dec): festival bulb colours. Up to three colours,
+## each bulb takes one in turn (by its animation code); [] = ART's own colours.
+func set_tint(cols: Array[Color]) -> void:
+	_ensure_materials()
+	var on: float = 1.0 if not cols.is_empty() else 0.0
+	var a: Color = cols[0] if cols.size() > 0 else Color.WHITE
+	var b: Color = cols[1] if cols.size() > 1 else a
+	var c: Color = cols[2] if cols.size() > 2 else b
+	for m in [_mat_twinkle, _mat_chase]:
+		var sm: ShaderMaterial = m
+		sm.set_shader_parameter("tint", on)
+		sm.set_shader_parameter("tint_a", _lin(a))
+		sm.set_shader_parameter("tint_b", _lin(b))
+		sm.set_shader_parameter("tint_c", _lin(c))
+
+
+static func _lin(c: Color) -> Vector3:
+	var l: Color = c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)
+
+
 ## Animation speed multiplier (1 = spec rates).
 func set_speed(mult: float) -> void:
 	_ensure_materials()
@@ -133,6 +154,10 @@ uniform float hz_max = 3.0;
 uniform float chase_step = 0.18;
 uniform float chase_dim = 0.35;
 uniform float boost = 1.25;
+uniform float tint = 0.0;
+uniform vec3 tint_a = vec3(1.0);
+uniform vec3 tint_b = vec3(1.0);
+uniform vec3 tint_c = vec3(1.0);
 varying vec4 v_col;
 void vertex() { v_col = COLOR; }
 void fragment() {
@@ -148,6 +173,10 @@ void fragment() {
 		b = (abs(s - now) < 0.5) ? high : mix(chase_dim, high, 0.35);
 	}
 	vec3 c = mix(v_col.rgb / 12.92, pow((v_col.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, v_col.rgb));
+	if (tint > 0.5) {
+		float pick = floor(fract(code * 5.13 + 0.37) * 3.0);
+		c = pick < 0.5 ? tint_a : (pick < 1.5 ? tint_b : tint_c);
+	}
 	ALBEDO = c * b * boost;
 }
 """

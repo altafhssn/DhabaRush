@@ -42,8 +42,14 @@ extends RefCounted
 ## The clock is Game.now_unix() (Stage 2's clock guard: it never runs back).
 ## Prices in minutes of Game.reward_rate_per_min() (at least RATE_FLOOR a
 ## minute), economy "year.staff" (Stage 0 numbers: hike 5, partner 20).
+## Stage 3 (17 Dec 2026): a month's story_stay {name, station, from} (July:
+## a big city hotel wants Pinky) is a scripted stay offer, given STORY_AFTER_S
+## into the month's play whatever the day's moment, hearts or the weekly
+## limit: PAY TO STAY (+15) or RANI TALKS (free, always: the story's
+## answer, +5); no LET GO and no time limit. The answer is kept in "kept"
+## {month: opt}; the month's goal kind "kept" reads kept().
 ## Saved under save["sys"]["staff"]: {w, m (the moment), md (its day),
-## stay_day, bonus {month: choice}, gen_m}.
+## stay_day, bonus {month: choice}, gen_m, kept {month: opt}}.
 ## No class_name: Game loads this by path.
 
 const SYNC_S := 2.0
@@ -58,6 +64,8 @@ const ASK_AGAIN_S := 3 * 86400
 ## A worker is never offered a job elsewhere before this many days on the floor.
 const STAY_MIN_DAYS := 3
 const MOMENT_AFTER_S := 600.0
+## Stage 3: a month's scripted stay offer comes this far into its play.
+const STORY_AFTER_S := 120.0
 const RATE_FLOOR := 30.0
 const DEF := {"hike_minutes": 5.0, "partner_minutes": 20.0, "partner_cut": 0.1, "stay_minutes": 5.0,
 		"bonus_minutes": [0.0, 3.0, 6.0], "gift_box_minutes": 2.0, "partner_hours": 2.0, "partner_rate": 0.1,
@@ -80,6 +88,7 @@ var moment_day: int = -1         # local day of the last moment given
 var stay_day: int = -100000      # local day of the last stay incentive
 var bonus: Dictionary = {}       # year month (str) -> "none" | "standard" | "generous"
 var gen_month: int = 0           # the month a generous bonus speeds up (0 = none)
+var kept_m: Dictionary = {}        # Stage 3: year month (str) -> the story stay's answer
 var _t: float = 0.0
 var _quote: Dictionary = {}      # option id -> price as last shown
 
@@ -92,7 +101,7 @@ func save_dict() -> Dictionary:
 	if workers.is_empty() and moment.is_empty() and bonus.is_empty():
 		return {}
 	return {"w": workers.duplicate(true), "m": moment.duplicate(true), "md": moment_day, "stay_day": stay_day,
-			"bonus": bonus.duplicate(), "gen_m": gen_month}
+			"bonus": bonus.duplicate(), "gen_m": gen_month, "kept": kept_m.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -108,6 +117,8 @@ func load_dict(d: Dictionary) -> void:
 	var bv: Variant = d.get("bonus", {})
 	bonus = (bv as Dictionary).duplicate() if bv is Dictionary else {}
 	gen_month = int(d.get("gen_m", 0))
+	var kv: Variant = d.get("kept", {})
+	kept_m = (kv as Dictionary).duplicate() if kv is Dictionary else {}
 	_quote = {}
 	_t = SYNC_S   # sync at the first tick
 
@@ -119,6 +130,7 @@ func reset() -> void:
 	stay_day = -100000
 	bonus = {}
 	gen_month = 0
+	kept_m = {}
 	_quote = {}
 	_t = SYNC_S
 
@@ -243,6 +255,13 @@ func bonus_decided() -> bool:
 	return bonus.has(str(_month()))
 
 
+## Stage 3: the month's story_stay worker was kept (true when the month has none).
+func kept() -> bool:
+	if _story_def().is_empty():
+		return true
+	return kept_m.has(str(_month()))
+
+
 ## Answers the moment (`kind` "bonus" answers the festival bonus) with
 ## option `opt`. False when the option cannot be taken (not affordable,
 ## RANI TALKS without 2 hearts).
@@ -276,15 +295,22 @@ func answer(kind: String, opt: String) -> bool:
 		"stay":
 			if r.is_empty():
 				return _drop("no worker")
+			var story: bool = bool(moment.get("story", false))
 			if opt == "pay":
 				if not _spend("stay", "stay:" + key):
 					return false
 				_add(r, 15)
 			elif opt == "talk":
-				if hearts_of(int(r["loy"])) < 2:
+				if story:
+					_add(r, 5)
+				elif hearts_of(int(r["loy"])) < 2:
 					return false
+			elif story:
+				return false   # the story offer has no LET GO
 			else:
 				r["leave_until"] = _now() + LEAVE_S
+			if story:
+				kept_m[str(int(moment.get("m", _month())))] = opt
 		"partner":
 			if r.is_empty():
 				return _drop("no worker")
@@ -450,7 +476,7 @@ func _days() -> void:
 			print("[staff] payday missed")
 			moment = {}
 			changed = true
-		elif kind == "stay" and _now() >= int(moment.get("until", 0)):
+		elif kind == "stay" and not bool(moment.get("story", false)) and _now() >= int(moment.get("until", 0)):
 			var r: Variant = workers.get(str(moment.get("key", "")), null)
 			if r is Dictionary:
 				(r as Dictionary)["leave_until"] = _now() + LEAVE_S
@@ -463,7 +489,13 @@ func _days() -> void:
 
 
 func _check_moment() -> void:
-	if not moment.is_empty() or _visiting() or workers.is_empty():
+	if _visiting() or workers.is_empty():
+		return
+	# Stage 3: the month's story offer may replace a waiting thank-you (an
+	# unanswered thank-you must not hold up the month's goal).
+	if (moment.is_empty() or str(moment.get("kind", "")) == "thanks") and _story_due():
+		return
+	if not moment.is_empty():
 		return
 	var today: int = _today()
 	if today <= moment_day:
@@ -581,6 +613,54 @@ func _stay_pick() -> String:
 	return low
 
 
+## Stage 3: the month's story_stay {name, station, from} ({} = none).
+func _story_def() -> Dictionary:
+	var md: Dictionary = game.call("year_month_data") if game != null and game.has_method("year_month_data") else {}
+	var v: Variant = md.get("story_stay", null)
+	return v if v is Dictionary else {}
+
+
+## Stage 3: gives the month's scripted stay offer when it is due (true = given).
+func _story_due() -> bool:
+	var sd: Dictionary = _story_def()
+	if sd.is_empty() or kept_m.has(str(_month())):
+		return false
+	if float(game.call("year_state").get("play_s", 0.0)) < STORY_AFTER_S:
+		return false
+	var key: String = _story_worker(str(sd.get("name", "")), str(sd.get("station", "")))
+	if key == "":
+		return false
+	var r: Dictionary = workers[key]
+	r["leave_until"] = 0
+	moment = {"kind": "stay", "key": key, "story": true, "m": _month(), "from": str(sd.get("from", "")), "until": 0}
+	print("[staff] story stay offer for %s (%s)" % [str(r["name"]), key])
+	Analytics.event("staff_moment_new", {"kind": "story_stay", "month": _month()})
+	_emit()
+	game.request_save()
+	return true
+
+
+## The record of the worker called `nm` (on the floor; a cook of `station`
+## first), else the first cook of `station` ("" = none).
+func _story_worker(nm: String, station: String) -> String:
+	var keys: Array = workers.keys()
+	keys.sort()
+	var fallback: String = ""
+	for k in keys:
+		var r: Dictionary = workers[k]
+		if not bool(r.get("on", false)):
+			continue
+		if str(r.get("name", "")) == nm and (station == "" or str(r.get("station", "")) == station):
+			return str(k)
+		if fallback == "" and str(k).begins_with("cook:%s:" % station):
+			fallback = str(k)
+	for k in keys:
+		var r2: Dictionary = workers[k]
+		if bool(r2.get("on", false)) and str(r2.get("name", "")) == nm:
+			return str(k)
+	return fallback
+
+
 ## The moment as the card shows it.
 func _present(m: Dictionary) -> Dictionary:
 	var kind: String = str(m.get("kind", ""))
@@ -588,7 +668,8 @@ func _present(m: Dictionary) -> Dictionary:
 	var r: Dictionary = workers.get(key, {}) if workers.get(key) is Dictionary else {}
 	var nm: String = str(r.get("name", ""))
 	var out: Dictionary = {"kind": kind, "key": key, "name": nm, "role": str(ROLE_NAMES.get(str(r.get("role", "")), "")),
-			"hearts": hearts_of(int(r.get("loy", 0))) if not r.is_empty() else -1, "title": "", "text": "", "options": []}
+			"hearts": hearts_of(int(r.get("loy", 0))) if not r.is_empty() else -1, "title": "", "text": "", "options": [],
+			"story": bool(m.get("story", false))}
 	var opts: Array = []
 	match kind:
 		"payday":
@@ -601,9 +682,15 @@ func _present(m: Dictionary) -> Dictionary:
 			opts = [_opt("pay", "PAY RAISE", "hike"), _opt("no", "NOT NOW", "")]
 		"stay":
 			out["title"] = nm.to_upper()
-			out["text"] = "A hotel up the highway offered %s a job. Keep %s?" % [nm, nm]
-			opts = [_opt("pay", "PAY TO STAY", "stay"), _opt("talk", "RANI TALKS", ""), _opt("go", "LET GO", "")]
-			(opts[1] as Dictionary)["can"] = hearts_of(int(r.get("loy", 0))) >= 2
+			if bool(m.get("story", false)):
+				# Stage 3: the month's story offer (no LET GO, no time limit).
+				out["text"] = "%s wants %s for its kitchen, and %s is thinking about it. Keep %s, Bhaiya?" % [
+						str(m.get("from", "A big hotel in the city")), nm, nm, nm]
+				opts = [_opt("pay", "PAY TO STAY", "stay"), _opt("talk", "RANI TALKS", "")]
+			else:
+				out["text"] = "A hotel up the highway offered %s a job. Keep %s?" % [nm, nm]
+				opts = [_opt("pay", "PAY TO STAY", "stay"), _opt("talk", "RANI TALKS", ""), _opt("go", "LET GO", "")]
+				(opts[1] as Dictionary)["can"] = hearts_of(int(r.get("loy", 0))) >= 2
 		"partner":
 			out["title"] = nm.to_upper()
 			out["text"] = "%s has run %s for six months. Make %s a junior partner?" % [nm, _place_text(key, false), nm]

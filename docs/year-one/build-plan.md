@@ -83,7 +83,7 @@ No change to the game.
 
 ### Stage 1: month one, playable
 
-**Built 17 Dec 2026 (not committed).** April plays from the tutorial's end to
+**Built 17 Dec 2026, pushed 393558f.** April plays from the tutorial's end to
 Rani's hisaab card and START MAY, in the phone game and the web game. A test
 player finished April in 61 minutes in the real game (paper: 55). What was
 built and measured: [GDD-v3.md, "The 12-month year"](../GDD-v3.md). Owner's
@@ -106,7 +106,7 @@ April, Baisakhi: the chai cart and the shack.
 
 ### Stage 2: staff careers and coming back
 
-**Built 17 Dec 2026 (not committed).** Hearts, payday, raises, stay offers,
+**Built 17 Dec 2026, pushed 6463124.** Hearts, payday, raises, stay offers,
 the festival bonus, junior partners (built, open from month 7), one staff
 moment a day under TEAM, the morning salaam, Simran's daily note, Rani's
 shift report, the galla-full line and the clock guard, in both games. What
@@ -134,6 +134,14 @@ This is point 3 of your list, complete.
   to open the game.
 
 ### Stage 3: months 2 to 6, the first half-year
+
+**Built and pushed 17 Dec 2026.** May to September play in both games:
+five festivals with their own names, looks and lines on the tested guest
+rush, the month locks below, Pinky's July job offer, Rani's rakhi scene,
+recipe stars from September, the Family Dhaba at 12,000 and locked to
+September. What was built: [GDD-v3.md, "Months 2 to 6"](../GDD-v3.md).
+Owner's choices of 17 Dec: guest rush with a new look (not new rules);
+simple stars (no Izzat); Rani's say is story only; reuse existing art.
 
 May to September: the shack, the dhaba, Lv 100, the Family Dhaba.
 
