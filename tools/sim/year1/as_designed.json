@@ -1,0 +1,743 @@
+{
+ "_comment": "Year one, as_designed. Made for docs/year-one (Stage 0). Read by tools/sim/year1.py only.",
+ "offline": {
+  "watch_hours": [
+   3.0,
+   4.0
+  ],
+  "watch_costs": [
+   250.0,
+   1500.0
+  ]
+ },
+ "content": {
+  "hotel": {
+   "phase": null,
+   "enabled": true,
+   "unlock": "renovated+counters_level:50",
+   "cost": 3000.0,
+   "scale_with_mult": true,
+   "rooms_start": 1,
+   "rooms_max": 4,
+   "room_costs": [
+    200.0,
+    300.0,
+    450.0,
+    650.0,
+    900.0,
+    1200.0
+   ],
+   "room_cost_growth": 1.5,
+   "room_level_max": 5,
+   "level_cost_base": 250.0,
+   "level_cost_growth": 1.6,
+   "rate_base": 150.0,
+   "rate_growth": 1.5,
+   "occupancy": 0.85,
+   "guests_per_tpm": 0.35,
+   "night_s": null,
+   "pay": "dawn",
+   "done": "rooms_all",
+   "offline_share": 0.25,
+   "offline_cap_hours": 2.0,
+   "offline_x2": true,
+   "in_rewards": false,
+   "tier_new": true,
+   "tier_levels": null,
+   "bias": 1.0
+  },
+  "mastery": {
+   "enabled": false,
+   "thresholds": [
+    40,
+    100,
+    200,
+    400,
+    650,
+    950,
+    1300,
+    1700,
+    2200,
+    2800
+   ],
+   "scope": "slot",
+   "dish_price_per_star": 0.01,
+   "set_bonus": 0.005,
+   "global_per_stars": 0,
+   "global_mult": 0.0,
+   "station_mult": {
+    "chai": 1.0,
+    "lassi": 1.15,
+    "tandoor": 0.9,
+    "kadai": 1.05
+   },
+   "slot_mult": [
+    0.85,
+    1.0,
+    1.15,
+    1.35
+   ],
+   "count_tutorial": true
+  },
+  "year": {
+   "months": [
+    {
+     "name": "April",
+     "festival": "Baisakhi",
+     "stations": [
+      "chai",
+      "tandoor"
+     ],
+     "grow": 1,
+     "tables_max": 3,
+     "waiters_max": 2,
+     "galla_max": 1,
+     "sign_max": 0,
+     "promo": [],
+     "watch_max": 0,
+     "partners": 0,
+     "goals": [
+      "level:chai:25",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "Baisakhi bonus",
+       "minutes": 3.0
+      }
+     ],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "May",
+     "festival": "Loo afternoon",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi"
+     ],
+     "grow": 1,
+     "tables_max": 3,
+     "waiters_max": 2,
+     "galla_max": 1,
+     "sign_max": 0,
+     "promo": [],
+     "watch_max": 0,
+     "partners": 0,
+     "goals": [
+      "built:lassi",
+      "tables:3",
+      "event"
+     ],
+     "sinks": [],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "June",
+     "festival": "Monsoon power cut",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi"
+     ],
+     "grow": 2,
+     "tables_max": 3,
+     "waiters_max": 2,
+     "galla_max": 1,
+     "sign_max": 0,
+     "promo": [],
+     "watch_max": 2,
+     "partners": 0,
+     "goals": [
+      "grow:2",
+      "watch:2",
+      "event"
+     ],
+     "sinks": [],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "July",
+     "festival": "Teej",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 3,
+     "waiters_max": 3,
+     "galla_max": 1,
+     "sign_max": 1,
+     "promo": [],
+     "watch_max": 2,
+     "partners": 0,
+     "goals": [
+      "built:kadai",
+      "sign:1",
+      "waiters:3",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "stay incentive",
+       "minutes": 5.0
+      }
+     ],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "August",
+     "festival": "Raksha Bandhan, 15 August",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 5,
+     "waiters_max": 3,
+     "galla_max": 2,
+     "sign_max": 4,
+     "promo": [],
+     "watch_max": 2,
+     "partners": 0,
+     "goals": [
+      "tables:5",
+      "gallas:2",
+      "all_dishes",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "Raksha Bandhan bonus",
+       "minutes": 3.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "September",
+     "festival": "Ganesh Chaturthi",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 5,
+     "waiters_max": 3,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation"
+     ],
+     "watch_max": 2,
+     "partners": 0,
+     "goals": [
+      "renovated",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "stars": true,
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "October",
+     "festival": "Navratri",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation"
+     ],
+     "watch_max": 2,
+     "partners": 1,
+     "goals": [
+      "tables:8",
+      "waiters:4",
+      "partners:1",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "rooms_max": 0,
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "November",
+     "festival": "Diwali",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation",
+      "hotel"
+     ],
+     "rooms_max": 1,
+     "watch_max": 2,
+     "partners": 1,
+     "goals": [
+      "hotel",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "Diwali bonus",
+       "minutes": 6.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "December",
+     "festival": "Fog night",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation",
+      "hotel"
+     ],
+     "rooms_max": 4,
+     "watch_max": 2,
+     "partners": 2,
+     "goals": [
+      "rooms:4",
+      "partners:2",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "January",
+     "festival": "Lohri",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation",
+      "hotel",
+      "move"
+     ],
+     "rooms_max": 4,
+     "watch_max": 2,
+     "partners": 2,
+     "goals": [
+      "at:nh48",
+      "built:kadai",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "February",
+     "festival": "Basant Panchami",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation",
+      "hotel",
+      "move"
+     ],
+     "rooms_max": 4,
+     "watch_max": 2,
+     "partners": 3,
+     "goals": [
+      "at:nh48",
+      "tables:8",
+      "partners:3",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    },
+    {
+     "name": "March",
+     "festival": "Holi",
+     "stations": [
+      "chai",
+      "tandoor",
+      "lassi",
+      "kadai"
+     ],
+     "grow": 2,
+     "tables_max": 8,
+     "waiters_max": 4,
+     "galla_max": 2,
+     "sign_max": 6,
+     "promo": [
+      "renovation",
+      "hotel",
+      "move"
+     ],
+     "rooms_max": 4,
+     "watch_max": 2,
+     "partners": 3,
+     "goals": [
+      "at:nh48",
+      "all_dishes",
+      "paid",
+      "event"
+     ],
+     "sinks": [
+      {
+       "name": "Holi bonus",
+       "minutes": 3.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      },
+      {
+       "name": "salary hike",
+       "minutes": 10.0
+      }
+     ],
+     "dial": 1.0,
+     "level_cap": 300,
+     "event": {
+      "steps": [
+       12,
+       24,
+       36
+      ],
+      "rate": 2.4,
+      "start_min": 5.0,
+      "reward_minutes": [
+       2.0,
+       3.0,
+       5.0
+      ]
+     }
+    }
+   ],
+   "galla": {
+    "cap_hours": 2.0,
+    "rate": 0.25,
+    "partner_hours": 2.0,
+    "partner_rate": 0.1,
+    "cap_max": 10.0,
+    "rate_max": 0.55
+   },
+   "partner": {
+    "minutes": 60.0,
+    "cut": 0.1,
+    "counters": [
+     "chai",
+     "tandoor",
+     "lassi"
+    ]
+   },
+   "branch": {
+    "month": 11,
+    "share": 0.25
+   },
+   "gift": {
+    "minutes": [
+     1.0,
+     1.5,
+     2.0,
+     2.5,
+     3.0,
+     4.0,
+     6.0
+    ]
+   },
+   "promo_cost": {}
+  }
+ }
+}

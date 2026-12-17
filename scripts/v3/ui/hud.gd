@@ -66,6 +66,10 @@ extends CanvasLayer
 ##  (Game.phone_unread()); a new message (Game.phone_message) buzzes it: a
 ##  short wiggle and the "phone_buzz" sound. A tap opens the PHONE popup
 ##  (UiRoot.open_phone(), button id "phone_button").
+## Daily gift (8 Dec): GIFT (gift_button) under PHONE at the right edge, a
+##  cream square with the chest glyph and a red "!"; it shows only while
+##  Game.gift_ready() (polled, and on Game.gift_changed) and a tap opens the
+##  GIFT card (UiRoot.open_gift(), button id "gift_button").
 ##  - Debug prints: "[hud] meter revealed at <t>", "[hud] rate <before> ->
 ##    <after> in <s> s (<what>)" for the first rise of the "/min" within
 ##    RATE_RISE_S after a hire, table or signboard (also the rate_rose
@@ -77,7 +81,7 @@ signal rate_rose(before: float, after: float, secs: float, what: String)
 
 const EXTRAS := ["task_bar", "manager_button", "medal_button", "stats_button",
 		"shop_button", "staff_button", "build_button", "settings_button", "home_button",
-		"bottleneck_meter", "event_button", "phone_button", "menu_button"]
+		"bottleneck_meter", "event_button", "phone_button", "menu_button", "gift_button"]
 ## Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL := {"task_bar": "tasks", "staff_button": "staff", "build_button": "build",
 		"stats_button": "stats", "settings_button": "gear", "bottleneck_meter": "meter",
@@ -240,6 +244,7 @@ func _ready() -> void:
 	_show_event_auto_paid.call_deferred(false)
 	# Story: Simran's messages.
 	UiKit.gconnect("phone_message", _on_phone_message)
+	UiKit.gconnect("gift_changed", _sync_gift)
 	refresh_phone()
 	set_process(true)
 
@@ -494,6 +499,7 @@ func _build_buttons() -> void:
 	# A5: one-word captions inside the button nodes (they fade with them).
 	_caption(_buttons["stats_button"], "STATS", Rect2(-10, 70, 88, 26))
 	_build_phone_button()
+	_build_gift_button()
 	_caption(bb, "BUILD", Rect2(0, 100, 104, 26))
 	_build_staff_button()
 	_build_menu_button()
@@ -569,6 +575,18 @@ func _build_phone_button() -> void:
 	_phone_count = UiKit.label_in(_phone_badge, "1", Vector2.ZERO, Vector2(30, 28), 19, Color.WHITE,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	_phone_badge.visible = false
+
+
+## Daily gift (8 Dec): GIFT, a cream square like PHONE with the chest glyph,
+## caption GIFT and a red "!" (it only shows while a gift waits).
+func _build_gift_button() -> void:
+	var b: UiButton = _square("gift_button", "peti", UiKit.CREAM_BTN, Vector2(68, 68), Vector2(54, 54))
+	b.pivot_offset = b.size * 0.5
+	_caption(b, "GIFT", Rect2(-10, 70, 88, 26))
+	var badge := UiIcon.new("excl", Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED)
+	badge.pad = 0.25
+	badge.position = Vector2(-7, -7)
+	b.add_child(badge)
 
 
 func _caption(b: Control, text: String, r: Rect2) -> Label:
@@ -707,6 +725,11 @@ func _place_phone() -> void:
 	if _revealed("stats_button"):
 		y += 68.0 + 26.0 + PHONE_GAP
 	(_buttons["phone_button"] as Control).position = Vector2(st.position.x, y)
+	# Daily gift: GIFT under PHONE, or in its place while PHONE is hidden.
+	if _buttons.has("gift_button"):
+		if _revealed("phone_button"):
+			y += 68.0 + 26.0 + PHONE_GAP
+		(_buttons["gift_button"] as Control).position = Vector2(st.position.x, y)
 
 
 func _place_side_buttons(animate: bool) -> void:
@@ -779,6 +802,8 @@ func _revealed(id: String) -> bool:
 			return (revealed("staff") or Game.is_tutorial_done()) and _home_wanted
 		"event_button":
 			return Game.is_tutorial_done() and Game.event_active()
+		"gift_button":
+			return Game.is_tutorial_done() and UiKit.gbool("gift_ready", [], false)
 	if REVEAL_EL.has(id):
 		return revealed(str(REVEAL_EL[id])) or _named_by_tutorial(id) or _pointed_at(id)
 	return _reveal >= 6
@@ -945,6 +970,7 @@ func _process(delta: float) -> void:
 		# Core and feel: BARAAT follows the event window; the meter follows
 		# the Director's lesson in dialogue mode (no signal for either).
 		_set_extra("event_button", _wanted("event_button"), true, 0.0, 0.15)
+		_sync_gift()
 		if mode == "dialogue":
 			_set_extra("bottleneck_meter", _wanted("bottleneck_meter"), true, 0.0, 0.15)
 		_check_rate_watch(_rate_shown)
@@ -1292,6 +1318,19 @@ func _on_task_auto_claimed(slot: int, reward: float) -> void:
 	Sfx.play("claim", 0.0)
 	play_reward_burst(burst_center(), reward)
 	toast(tr("Rani claimed it for you"))
+
+
+## Daily gift: GIFT follows Game.gift_ready() (polled with BARAAT, and on
+## Game.gift_changed), under PHONE wherever PHONE is now.
+func _sync_gift(_v: Variant = null) -> void:
+	if not _buttons.has("gift_button"):
+		return
+	var on: bool = _wanted("gift_button")
+	if on and not bool(_extra_on.get("gift_button", false)):
+		_place_phone()
+		if OS.is_debug_build():
+			print("[hud] gift button shown")
+	_set_extra("gift_button", on, true, 0.0, 0.15)
 
 
 ## C6.4: the event window opened or closed, or its track moved.

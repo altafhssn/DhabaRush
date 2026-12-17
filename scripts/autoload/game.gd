@@ -269,6 +269,10 @@ signal starter_paid(amount: float)
 ## Emitted by the special / event / delegation modules.
 signal special_changed(dish_id: String)
 signal event_changed()
+## 8 Dec: the CHOWKIDAR's level changed (module "watch": the away limit).
+signal watch_changed(level: int)
+## 8 Dec: the daily gift became ready or was claimed (module "gift").
+signal gift_changed()
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -440,6 +444,8 @@ const SYSTEM_PATHS := {
 	"offers": "res://scripts/v3/core/offers.gd",
 	"story": "res://scripts/v3/core/story.gd",
 	"visits": "res://scripts/v3/core/visits.gd",
+	"watch": "res://scripts/v3/core/night_watch.gd",
+	"gift": "res://scripts/v3/core/daily_gift.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -4811,6 +4817,12 @@ func _ad_wait_after_return() -> void:
 	_ad_next_in = maxf(_ad_next_in, float(_adef().get("first_delay_s", 90.0)))
 
 
+## Seconds the dhaba earns while away: offline.cap_hours (2 h), more with
+## the CHOWKIDAR (module "watch", 8 Dec).
+func offline_cap_s() -> float:
+	return _sys_float("watch", "cap_s", [], float(_odef().get("cap_hours", 2.0)) * 3600.0)
+
+
 func _offline_allowed() -> bool:
 	return hud_reveal >= HUD_FULL or is_tutorial_done()
 
@@ -4818,7 +4830,7 @@ func _offline_allowed() -> bool:
 func _grant_offline(away: float) -> void:
 	var od: Dictionary = _odef()
 	if away >= float(od.get("min_away_s", 60.0)) and _offline_allowed():
-		var cap: float = float(od.get("cap_hours", 2.0)) * 3600.0
+		var cap: float = offline_cap_s()
 		var per_s: float = offline_rate_per_min() / 60.0
 		var gain: float = per_s * minf(away, cap)
 		pending_offline = minf(pending_offline + gain, maxf(per_s * cap, pending_offline))
@@ -6383,6 +6395,33 @@ func debug_set_special(dish_id: String) -> bool:
 		print("[special] debug dish %s not on the menu: ignored" % dish_id)
 		return false
 	return _sys_bool("special", "debug_set", [dish_id], false)
+
+
+# ---------------------------------------------------------------- chowkidar: the away limit (8 Dec) -> module "watch"
+## {level, max, hours, next_hours, cost, unlocked, maxed}; max 0 when the
+## module or its economy lists are missing (the BUILD row hides).
+func watch_state() -> Dictionary:
+	return _sys_dict("watch", "state", [], {"level": 0, "max": 0, "hours": float(_odef().get("cap_hours", 2.0)),
+			"next_hours": 0.0, "cost": 0.0, "unlocked": false, "maxed": true})
+
+
+func buy_watch() -> bool:
+	return _sys_bool("watch", "buy", [], false)
+
+
+# ---------------------------------------------------------------- daily gift (8 Dec) -> module "gift"
+func gift_ready() -> bool:
+	return _sys_bool("gift", "ready", [], false)
+
+
+## {ready, day, days, claimed_today, total, rewards}.
+func gift_state() -> Dictionary:
+	return _sys_dict("gift", "state", [], {})
+
+
+## Pays today's gift (0 when none is ready).
+func claim_gift() -> float:
+	return _sys_float("gift", "claim", [], 0.0)
 
 
 # ---------------------------------------------------------------- weekend baraat (C6.4) -> module "event"

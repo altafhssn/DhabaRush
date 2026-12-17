@@ -4,14 +4,34 @@
     {
       "name": "dhaba-web",
       "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
-      "runtimeArgs": ["/Users/almeer/Documents/HighwayDhaba/tools/web/serve.py", "8700"],
+      "runtimeArgs": [
+        "/Users/almeer/Documents/HighwayDhaba/tools/web/serve.py",
+        "8700"
+      ],
       "port": 8700
     },
     {
       "name": "visits-test-server",
       "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
-      "runtimeArgs": ["/Users/almeer/Documents/HighwayDhaba/tools/visits/local_server.py", "8710"],
+      "runtimeArgs": [
+        "/Users/almeer/Documents/HighwayDhaba/tools/visits/local_server.py",
+        "8710"
+      ],
       "port": 8710
+    },
+    {
+      "name": "dhaba-onefile",
+      "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8720",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/almeer/Documents/HighwayDhaba/export/web"
+      ],
+      "port": 8720
     }
   ]
 }

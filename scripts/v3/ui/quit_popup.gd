@@ -19,6 +19,8 @@ const DESIGN := Vector2(560, 384)
 const BTN := Vector2(230, 84)
 const DIM_ALPHA := 0.5
 const MSG_EARN := "Your staff keep earning while you are away (from 10 min, up to 2 h)."
+## 8 Dec (CHOWKIDAR): the same line once the away limit is raised.
+const MSG_EARN_H := "Your staff keep earning while you are away (from 10 min, up to {h})."
 const MSG_SAVED := "Your progress is saved. See you soon!"
 
 var stay_button: UiButton
@@ -47,12 +49,21 @@ func is_open() -> bool:
 	return _open
 
 
+## MSG_EARN at the economy's own limit (2 h), MSG_EARN_H with the hours once
+## the CHOWKIDAR has raised it.
+static func _earn_text() -> String:
+	var cap_s: float = float(UiKit.gcall("offline_cap_s", [], 7200.0))
+	if absf(cap_s - 7200.0) < 1.0:
+		return MSG_EARN
+	return UiKit.t(MSG_EARN_H).replace("{h}", Daftar.hours_text(cap_s / 3600.0))
+
+
 func open() -> void:
 	if _open:
 		return
 	_open = true
 	visible = true
-	_msg.text = MSG_EARN if Game.is_tutorial_done() else MSG_SAVED
+	_msg.text = _earn_text() if Game.is_tutorial_done() else MSG_SAVED
 	_layout()
 	if _tw != null and _tw.is_valid():
 		_tw.kill()

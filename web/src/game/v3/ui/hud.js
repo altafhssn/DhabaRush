@@ -94,7 +94,7 @@ import { Main3 } from '../main3.js';
 
 const EXTRAS = ['task_bar', 'manager_button', 'medal_button', 'stats_button',
   'shop_button', 'staff_button', 'build_button', 'settings_button', 'home_button',
-  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button'];
+  'bottleneck_meter', 'event_button', 'phone_button', 'menu_button', 'gift_button'];
 // Round 2 step 2: HUD control -> reveal element (revealed()).
 const REVEAL_EL = {
   task_bar: 'tasks', staff_button: 'staff', build_button: 'build',
@@ -291,6 +291,7 @@ export class Hud extends CanvasLayer {
     this.call_deferred('_show_event_auto_paid', false);
     // Story: Simran's messages.
     UiKit.gconnect('phone_message', this.cb('_on_phone_message'));
+    UiKit.gconnect('gift_changed', this.cb('_sync_gift'));
     this.refresh_phone();
     this.set_process(true);
   }
@@ -556,6 +557,7 @@ export class Hud extends CanvasLayer {
     // A5: one-word captions inside the button nodes (they fade with them).
     this._caption(this._buttons['stats_button'], 'STATS', new Rect2(-10, 70, 88, 26));
     this._build_phone_button();
+    this._build_gift_button();
     this._caption(bb, 'BUILD', new Rect2(0, 100, 104, 26));
     this._build_staff_button();
     this._build_menu_button();
@@ -631,6 +633,18 @@ export class Hud extends CanvasLayer {
     this._phone_count = UiKit.label_in(this._phone_badge, '1', Vector2.ZERO, new Vector2(30, 28), 19, Color.WHITE,
       HORIZONTAL_ALIGNMENT_CENTER);
     this._phone_badge.visible = false;
+  }
+
+  /** Daily gift (8 Dec): GIFT, a cream square like PHONE with the chest glyph,
+   *  caption GIFT and a red "!" (it only shows while a gift waits). */
+  _build_gift_button() {
+    const b = this._square('gift_button', 'peti', UiKit.CREAM_BTN, new Vector2(68, 68), new Vector2(54, 54));
+    b.pivot_offset = b.size.mul(0.5);
+    this._caption(b, 'GIFT', new Rect2(-10, 70, 88, 26));
+    const badge = new UiIcon('excl', new Vector2(26, 26), Color.WHITE, UiKit.BADGE_RED);
+    badge.pad = 0.25;
+    badge.position = new Vector2(-7, -7);
+    b.add_child(badge);
   }
 
   _caption(b, text, r) {
@@ -775,6 +789,13 @@ export class Hud extends CanvasLayer {
       y += 68.0 + 26.0 + PHONE_GAP;
     }
     this._buttons['phone_button'].position = new Vector2(st.position.x, y);
+    // Daily gift: GIFT under PHONE, or in its place while PHONE is hidden.
+    if (dhas(this._buttons, 'gift_button')) {
+      if (this._revealed('phone_button')) {
+        y += 68.0 + 26.0 + PHONE_GAP;
+      }
+      this._buttons['gift_button'].position = new Vector2(st.position.x, y);
+    }
   }
 
   _place_side_buttons(animate) {
@@ -856,6 +877,8 @@ export class Hud extends CanvasLayer {
         return (Hud.revealed('staff') || Game.is_tutorial_done()) && this._home_wanted;
       case 'event_button':
         return Game.is_tutorial_done() && Game.event_active();
+      case 'gift_button':
+        return Game.is_tutorial_done() && UiKit.gbool('gift_ready', [], false);
     }
     if (dhas(REVEAL_EL, id)) {
       return Hud.revealed(str(REVEAL_EL[id])) || Hud._named_by_tutorial(id) || this._pointed_at(id);
@@ -1056,6 +1079,7 @@ export class Hud extends CanvasLayer {
       // Core and feel: BARAAT follows the event window; the meter follows
       // the Director's lesson in dialogue mode (no signal for either).
       this._set_extra('event_button', this._wanted('event_button'), true, 0.0, 0.15);
+      this._sync_gift();
       if (this.mode === 'dialogue') {
         this._set_extra('bottleneck_meter', this._wanted('bottleneck_meter'), true, 0.0, 0.15);
       }
@@ -1462,6 +1486,22 @@ export class Hud extends CanvasLayer {
     Sfx.play('claim', 0.0);
     this.play_reward_burst(this.burst_center(), reward);
     this.toast(this.tr('Rani claimed it for you'));
+  }
+
+  /** Daily gift: GIFT follows Game.gift_ready() (polled with BARAAT, and on
+   *  Game.gift_changed), under PHONE wherever PHONE is now. */
+  _sync_gift(_v = null) {
+    if (!dhas(this._buttons, 'gift_button')) {
+      return;
+    }
+    const on = this._wanted('gift_button');
+    if (on && !bool(dget(this._extra_on, 'gift_button', false))) {
+      this._place_phone();
+      if (OS.is_debug_build()) {
+        print('[hud] gift button shown');
+      }
+    }
+    this._set_extra('gift_button', on, true, 0.0, 0.15);
   }
 
   /** C6.4: the event window opened or closed, or its track moved. */

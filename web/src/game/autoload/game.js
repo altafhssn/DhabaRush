@@ -387,6 +387,8 @@ const SYSTEM_PATHS = {
   "offers": "res://scripts/v3/core/offers.gd",
   "story": "res://scripts/v3/core/story.gd",
   "visits": "res://scripts/v3/core/visits.gd",
+  "watch": "res://scripts/v3/core/night_watch.gd",
+  "gift": "res://scripts/v3/core/daily_gift.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
@@ -521,6 +523,10 @@ export class GameAutoload extends Node {
     // Emitted by the special / event / delegation modules.
     this.add_signals('special_changed'); // (dish_id: String)
     this.add_signals('event_changed'); // ()
+    // 8 Dec: the CHOWKIDAR's level changed (module "watch": the away limit).
+    this.add_signals('watch_changed'); // (level: int)
+    // 8 Dec: the daily gift became ready or was claimed (module "gift").
+    this.add_signals('gift_changed'); // ()
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -5538,6 +5544,12 @@ export class GameAutoload extends Node {
     this._ad_next_in = maxf(this._ad_next_in, float(dget(this._adef(), "first_delay_s", 90.0)));
   }
 
+  // Seconds the dhaba earns while away: offline.cap_hours (2 h), more with
+  // the CHOWKIDAR (module "watch", 8 Dec).
+  offline_cap_s() {
+    return this._sys_float("watch", "cap_s", [], float(dget(this._odef(), "cap_hours", 2.0)) * 3600.0);
+  }
+
   _offline_allowed() {
     return this.hud_reveal >= HUD_FULL || this.is_tutorial_done();
   }
@@ -5545,7 +5557,7 @@ export class GameAutoload extends Node {
   _grant_offline(away) {
     let od = this._odef();
     if (away >= float(dget(od, "min_away_s", 60.0)) && this._offline_allowed()) {
-      let cap = float(dget(od, "cap_hours", 2.0)) * 3600.0;
+      let cap = this.offline_cap_s();
       let per_s = this.offline_rate_per_min() / 60.0;
       let gain = per_s * minf(away, cap);
       this.pending_offline = minf(this.pending_offline + gain, maxf(per_s * cap, this.pending_offline));
@@ -7262,6 +7274,33 @@ export class GameAutoload extends Node {
       return false;
     }
     return this._sys_bool("special", "debug_set", [dish_id], false);
+  }
+
+  // ---------------------------------------------------------------- chowkidar: the away limit (8 Dec) -> module "watch"
+  // {level, max, hours, next_hours, cost, unlocked, maxed}; max 0 when the
+  // module or its economy lists are missing (the BUILD row hides).
+  watch_state() {
+    return this._sys_dict("watch", "state", [], {"level": 0, "max": 0, "hours": float(dget(this._odef(), "cap_hours", 2.0)),
+        "next_hours": 0.0, "cost": 0.0, "unlocked": false, "maxed": true});
+  }
+
+  buy_watch() {
+    return this._sys_bool("watch", "buy", [], false);
+  }
+
+  // ---------------------------------------------------------------- daily gift (8 Dec) -> module "gift"
+  gift_ready() {
+    return this._sys_bool("gift", "ready", [], false);
+  }
+
+  // {ready, day, days, claimed_today, total, rewards}.
+  gift_state() {
+    return this._sys_dict("gift", "state", [], {});
+  }
+
+  // Pays today's gift (0 when none is ready).
+  claim_gift() {
+    return this._sys_float("gift", "claim", [], 0.0);
   }
 
   // ---------------------------------------------------------------- weekend baraat (C6.4) -> module "event"

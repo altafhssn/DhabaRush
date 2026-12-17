@@ -224,6 +224,7 @@ export class Daftar extends Control {
     Game.menu_unlocked.connect(this.cb('_on_menu_unlocked'));
     UiKit.gconnect('seating_changed', this.cb('_on_seating_changed'));
     Game.signboard_changed.connect(this.cb('_on_signboard_changed'));
+    UiKit.gconnect('watch_changed', this.cb('_on_watch_changed'));
     this.set_process(false);
   }
 
@@ -486,6 +487,10 @@ export class Daftar extends Control {
     // Core and feel: after the counters, the signboard, then the next promotion
     // (rows below the tandoor's, so the tutorial's BUILD beat is unchanged).
     this._scroll.content.add_child(this._signboard_row());
+    // 8 Dec: the CHOWKIDAR (the away limit), when the economy sells it.
+    if (int(dget(Daftar._watch_state(), 'max', 0)) > 0) {
+      this._scroll.content.add_child(this._watch_row());
+    }
     const pk = Daftar.promo_kind();
     if (pk !== '') {
       this._scroll.content.add_child(this._promo_row(pk));
@@ -983,6 +988,11 @@ export class Daftar extends Control {
     this._refresh_rows_visible();
   }
 
+  /** The CHOWKIDAR's level (8 Dec) changes its row. */
+  _on_watch_changed() {
+    this._refresh_rows_visible();
+  }
+
   /** Waiter hires change "NEEDS <n> WAITERS" rows (and the badge) too. */
   _on_waiters_changed() {
     this._refresh_rows_visible();
@@ -1208,6 +1218,97 @@ export class Daftar extends Control {
     return card;
   }
 
+  /** 8 Dec (owner): CHOWKIDAR, the night watchman. Each level lets the dhaba
+   *  earn for longer while the player is away (Game.watch_state(): "Earns
+   *  while you are away: 2 h", then "→ 3 h" in green). HIRE at level 0,
+   *  UPGRADE after, a lock and "AFTER THE TUTORIAL" before the tutorial ends,
+   *  "WATCHES ALL NIGHT" when maxed. Action and gate id "watch_buy". */
+  _watch_row() {
+    const d = this._extra_card('watch', 'clock', UiKit.TEAL_LIGHT, 'CHOWKIDAR',
+      'A night watchman. The dhaba earns for longer while you are away.');
+    const card = d['card'];
+    const btn = new UiButton('HIRE', UiKit.SAFFRON, new Vector2(196, 72));
+    btn.name = 'WatchButton';
+    btn.set_font_sizes(20, 24);
+    btn.big_ring = true;
+    btn.press_sound = 'build_done';
+    card.add_child(btn);
+    btn.position = new Vector2(690.0 - 196.0 - 18.0, 28.0);
+    btn.tapped.connect(this.cb('_on_watch'));
+    d['btn'] = btn;
+    this._refresh_watch_row();
+    return card;
+  }
+
+  static _watch_state() {
+    const v = UiKit.gcall('watch_state', [], {});
+    return is_dict(v) ? v : {};
+  }
+
+  /** "2 h", "2.5 h" (no trailing zeros). */
+  static hours_text(h) {
+    return UiKit.t('{n} h').replaceAll('{n}', Daftar._mult_text(h));
+  }
+
+  _refresh_watch_row() {
+    if (!dhas(this._extra_rows, 'watch')) {
+      return;
+    }
+    const d = this._extra_rows['watch'];
+    const st = Daftar._watch_state();
+    const btn = d['btn'];
+    const lock = d['lock'];
+    const soon = d['soon'];
+    const line = d['line'];
+    const gain = d['gain'];
+    const unlocked = bool(dget(st, 'unlocked', false));
+    const maxed = bool(dget(st, 'maxed', true));
+    btn.visible = unlocked && !maxed;
+    lock.visible = !unlocked;
+    soon.visible = !unlocked;
+    if (!unlocked) {
+      const txt = UiKit.t('AFTER THE TUTORIAL');
+      if (soon.text !== txt) {
+        soon.text = txt;
+        soon.add_theme_font_size_override('font_size', Daftar._fit_px(txt, REASON_PX, REASON_MAX_W));
+      }
+    }
+    line.text = UiKit.t('Earns while you are away: {h}').replaceAll('{h}', Daftar.hours_text(float(dget(st, 'hours', 2.0))));
+    if (maxed) {
+      gain.text = UiKit.t('WATCHES ALL NIGHT');
+      gain.add_theme_color_override('font_color', UiKit.MAROON);
+    } else {
+      gain.text = '→ ' + Daftar.hours_text(float(dget(st, 'next_hours', 0.0)));
+      gain.add_theme_color_override('font_color', UiKit.GAIN);
+    }
+    if (btn.visible) {
+      btn.set_caption(int(dget(st, 'level', 0)) === 0 ? 'HIRE' : 'UPGRADE');
+      const c = float(dget(st, 'cost', 0.0));
+      btn.set_cost(Fmt.price(c));
+      btn.set_affordable(Game.can_afford(c));
+    }
+    this._mark_ready(d, false);
+  }
+
+  _on_watch() {
+    if (!this._allowed('watch_buy')) {
+      return;
+    }
+    const b = this.row_button('watch');
+    if (b == null) {
+      return;
+    }
+    if (!Game.can_afford(float(dget(Daftar._watch_state(), 'cost', 0.0)))) {
+      b.deny();
+      return;
+    }
+    b.juice();
+    if (bool(UiKit.gcall('buy_watch', [], false))) {
+      this._refresh_extra_rows();
+      this.action.emit('watch_buy');
+    }
+  }
+
   /** Dhaba growth step 3: THE SHACK (on the cart) or THE DHABA (in the shack).
    *  BUILD with the price when its needs are met, the need ("CHAI AT LV 10")
    *  with a lock before, "BUILDING · m:ss" while it is being built. */
@@ -1318,6 +1419,7 @@ export class Daftar extends Control {
   _refresh_extra_rows() {
     this._refresh_grow_row();
     this._refresh_signboard_row();
+    this._refresh_watch_row();
     for (const k of ['renovation', 'move']) {
       this._refresh_promo_row(k);
     }

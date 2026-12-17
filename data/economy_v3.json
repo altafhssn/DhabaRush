@@ -942,7 +942,16 @@
     "rate": 0.25,
     "min_away_s": 600.0,
     "ad_mult": 2.0,
-    "ad_min_away_s": 1800.0
+    "ad_min_away_s": 1800.0,
+    "watch_comment": "CHOWKIDAR (8 Dec 2026, owner): a night watchman bought in BUILD raises cap_hours. Level n (1..) gives watch_hours[n-1] hours and costs watch_costs[n-1] (reference units, x the difficulty dial). Level 0 = cap_hours. Kept for good: a renovation or a move never resets it. Empty lists switch it off. NOTE: every extra hour adds away money, and away money is already most of a player's income (docs/content-10h/report.md section 9, Night Shift): tune here first if the game runs too fast.",
+    "watch_hours": [3.0, 4.0, 6.0, 8.0],
+    "watch_costs": [250.0, 1500.0, 8000.0, 30000.0]
+  },
+  "daily_gift": {
+    "_comment": "DAILY GIFT (8 Dec 2026, owner): one gift per local calendar day after the tutorial, on a 7-day card that loops. Day k pays minutes[k] minutes of Game.reward_rate_per_min() (at least rate_floor a minute), rounded to 2 figures. A missed day loses nothing: the card waits at the same day. The GIFT button shows once free play has run after_free_play_s. An empty minutes list switches it off.",
+    "minutes": [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0],
+    "rate_floor": 30.0,
+    "after_free_play_s": 180.0
   },
   "hisaab": {
     "_comment": "Colour thresholds for the HISAAB rows (spec 3.13), matched to the reference stats screen (88 s): a 5 s average galla wait reads RED, 72% parking and a line of 2 read BLUE (a value >= warn turns orange, >= bad red). design 2026-10-19: AVG FOOD WAIT (seat -> served, s), LOST (tone from travellers lost in the last minute), SEATS FULL (share 0..1 of the last minute with every seat busy).",

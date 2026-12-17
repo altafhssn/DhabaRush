@@ -1,11 +1,12 @@
 // Port of scripts/v3/ui/quit_popup.gd @ 4d42830 (Godot 4.7.2). Keep in step.
 import {
   Control, Panel, ColorRect, Tween, InputEventMouseButton, MOUSE_BUTTON_LEFT, Vector2, Color,
-  HORIZONTAL_ALIGNMENT_CENTER,
+  HORIZONTAL_ALIGNMENT_CENTER, float, absf,
 } from '../../../gd/index.js';
 import { Game, Sfx } from '../../autoload.js';
 import { UiKit } from './ui_kit.js';
 import { UiButton } from './ui_button.js';
+import { Daftar } from './daftar.js';
 
 // (No class_name: UiRoot preloads it, so a run without an editor rescan of
 // the global class cache still finds it.)
@@ -25,6 +26,8 @@ const DESIGN = new Vector2(560, 384);
 const BTN = new Vector2(230, 84);
 const DIM_ALPHA = 0.5;
 const MSG_EARN = 'Your staff keep earning while you are away (from 10 min, up to 2 h).';
+// 8 Dec (CHOWKIDAR): the same line once the away limit is raised.
+const MSG_EARN_H = 'Your staff keep earning while you are away (from 10 min, up to {h}).';
 const MSG_SAVED = 'Your progress is saved. See you soon!';
 
 export class QuitPopup extends Control {
@@ -32,6 +35,7 @@ export class QuitPopup extends Control {
   static BTN = BTN;
   static DIM_ALPHA = DIM_ALPHA;
   static MSG_EARN = MSG_EARN;
+  static MSG_EARN_H = MSG_EARN_H;
   static MSG_SAVED = MSG_SAVED;
 
   stay_button = null;
@@ -62,13 +66,23 @@ export class QuitPopup extends Control {
     return this._open;
   }
 
+  /** MSG_EARN at the economy's own limit (2 h), MSG_EARN_H with the hours once
+   *  the CHOWKIDAR has raised it. */
+  static _earn_text() {
+    const cap_s = float(UiKit.gcall('offline_cap_s', [], 7200.0));
+    if (absf(cap_s - 7200.0) < 1.0) {
+      return MSG_EARN;
+    }
+    return UiKit.t(MSG_EARN_H).replaceAll('{h}', Daftar.hours_text(cap_s / 3600.0));
+  }
+
   open() {
     if (this._open) {
       return;
     }
     this._open = true;
     this.visible = true;
-    this._msg.text = Game.is_tutorial_done() ? MSG_EARN : MSG_SAVED;
+    this._msg.text = Game.is_tutorial_done() ? QuitPopup._earn_text() : MSG_SAVED;
     this._layout();
     if (this._tw != null && this._tw.is_valid()) {
       this._tw.kill();

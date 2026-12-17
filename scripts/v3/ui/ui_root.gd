@@ -193,6 +193,8 @@ const CONSENT_MIN_CHAI := 10
 const Funnel := preload("res://scripts/v3/core/funnel.gd")
 ## Android back's "LEAVE THE DHABA?" (FLOW track).
 const QuitPopupScript := preload("res://scripts/v3/ui/quit_popup.gd")
+## Daily gift (8 Dec): the GIFT card (no class_name, like QuitPopup).
+const GiftPopupScript := preload("res://scripts/v3/ui/gift_popup.gd")
 const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
 const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
 const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")
@@ -248,6 +250,8 @@ var rack_tag_unlocked: bool = false
 var offline_popup: OfflinePopup
 var settings_popup: SettingsPopup
 var phone_popup: PhonePopup
+## Daily gift (8 Dec): popup "gift", opened by the HUD's GIFT (open_gift()).
+var gift_popup: GiftPopupScript
 var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
 ## scripts/v3/ui/quit_popup.gd).
@@ -510,6 +514,13 @@ func _ready() -> void:
 	phone_popup.name = "PhonePopup"
 	_popup_root.add_child(phone_popup)
 	phone_popup.close_pressed.connect(_on_popup_x)
+
+	gift_popup = GiftPopupScript.new()
+	gift_popup.name = "GiftPopup"
+	_popup_root.add_child(gift_popup)
+	gift_popup.hud = hud
+	gift_popup.close_pressed.connect(_on_popup_x)
+	gift_popup.claimed.connect(_on_gift_claimed)
 
 	# C5.2 / C6.1 / C6.3: the promotion carry-over popup.
 	promo_popup = PromoPopupScript.new()
@@ -990,6 +1001,18 @@ func open_phone() -> void:
 	Analytics.event("phone_open", {"unread": unread, "visits": Game.story_visits()})
 
 
+## Daily gift (8 Dec): the 7-day GIFT card.
+func open_gift() -> void:
+	if current_popup != "":
+		return
+	gift_popup.open()
+	_show_popup("gift")
+
+
+func _on_gift_claimed(_amount: float) -> void:
+	button_pressed.emit("gift_claim")
+
+
 func open_settings() -> void:
 	if current_popup != "":
 		return
@@ -1334,6 +1357,8 @@ func _hide_popup() -> void:
 		"phone":
 			phone_popup.close()
 			hud.refresh_phone()
+		"gift":
+			gift_popup.close()
 		"promo":
 			promo_popup.close()
 	if _dim_tw != null and _dim_tw.is_valid():
@@ -1792,6 +1817,8 @@ func _on_hud_button(id: String) -> void:
 			open_settings()
 		"phone_button":
 			open_phone()
+		"gift_button":
+			open_gift()
 		"menu_button":
 			open_menu()
 		"home_button":
@@ -1846,7 +1873,7 @@ func _on_dim_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_popup_dim.accept_event()
 			# Only settings and the phone close on an outside tap; offers need their X.
-			if current_popup in ["settings", "phone"] and not lock_close:
+			if current_popup in ["settings", "phone", "gift"] and not lock_close:
 				_hide_popup()
 
 

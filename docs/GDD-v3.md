@@ -304,6 +304,18 @@ Offline pay is a quarter of the realistic takings rate for each minute away, for
 
 From 30 minutes away, WELCOME BACK also offers ×2 for a rewarded ad. So 2 hours away pays at most 30 minutes of takings, or 60 with the ad. In the bot run at 0:30:00, that is ₹3.42 L, or ₹6.85 L with the ad.
 
+Since 8 Dec the 2-hour limit can be raised: BUILD › CHOWKIDAR (a night watchman) has 4 levels, open from the end of the tutorial and kept for good across the renovation and the move.
+
+| Level | Away limit | Cost (₹) |
+|---|---|---|
+| 0 | 2 h | - |
+| 1 | 3 h | 2,500 |
+| 2 | 4 h | 15,000 |
+| 3 | 6 h | 80,000 |
+| 4 | 8 h | 3.00 L |
+
+At level 4 a full return pays 2 hours of takings, or 4 with the ad, which is 4 times today's. The content plan rejected a smaller version of this (Night Shift, +1 hour: 76 % more offline money; section 13 source, report §9), and the owner chose to build it anyway on 8 Dec. No pacing run has been made with it. The hours and costs are the lists `offline.watch_hours` and `offline.watch_costs`; empty lists switch it off. When a return was cut at the limit, WELCOME BACK says "Limit reached: 3 h. The CHOWKIDAR in BUILD raises it."
+
 ### Rewards
 
 Rewards made up 37 % of all money by 0:30:00 in the bot run with ads (₹1.04 L of ₹2.82 L). Most are sized in minutes of takings, meaning the HUD's rate without VIP. Each size is set when the bubble or card appears, or the chest opens, and rounded to two significant figures.
@@ -429,6 +441,7 @@ In play two goals stay on screen: a task card and the NEXT chip. Behind them run
 | Rani's card claiming | From the 20th claim | Finished cards claimed 4 s after they finish |
 | Aaj ka special | From the day after the tutorial; 24 hours each | One dish sells at ×2 |
 | Baraat | Local Saturday and Sunday | Three steps (below) |
+| Daily gift (8 Dec) | One per calendar day, from 3 minutes after the tutorial | Cash, on a 7-day card (below) |
 
 ### Tasks
 
@@ -462,6 +475,18 @@ Rani's card claiming is on by default, with an off switch in STAFF › WAITERS; 
 At a launch or return, the special goes to a dish worth 3 to 15 % of the bill, picked from the date. Failing that band, the smallest share up to 22 % is used, else none.
 
 It is announced once: a band on WELCOME BACK, or an "AAJ KA SPECIAL" card over its counter for 4 s. Then the counter's next 8 tickets are that dish, a tag stays over it, and its menu chip reads "×2 TODAY".
+
+### The daily gift
+
+Built on 8 Dec. A GIFT button with a red "!" shows under PHONE while today's gift waits; it opens a card of 7 days and CLAIM pays the day's cash. The button goes once the gift is claimed, and no pop-up opens by itself.
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Minutes of takings | 1 | 1.5 | 2 | 2.5 | 3 | 4 | 6 |
+
+Sizes use the reward rate (section 5) with a floor of ₹300 a minute, so a new dhaba's card runs from ₹300 to ₹1,800. After day 7 the card starts again. A missed day loses nothing: the card waits at the same day. The first gift comes after 3 minutes of free play, on the tutorial's own day.
+
+Each calendar day pays once. Moving the phone's clock ahead takes days early but never twice, and after moving it back nothing pays until the real date passes the last claimed day. This is not the planned morning salaam (X5.2), which pays Izzat and is still not built.
 
 ### The weekend baraat
 
@@ -710,7 +735,7 @@ The interface is a 720 × 1280 portrait layout of HUD, one full-screen panel, bo
 
 ### The HUD
 
-The HUD has 12 controls, each appearing the first time the player needs it. Times are from the cart baseline of 7 Nov.
+The HUD has 13 controls, each appearing the first time the player needs it. Times are from the cart baseline of 7 Nov.
 
 | Control | Where | First shown (m:ss on the QA tutorial bot) |
 |---|---|---|
@@ -721,6 +746,7 @@ The HUD has 12 controls, each appearing the first time the player needs it. Time
 | BARAAT | Under the meter | Only during the weekend baraat |
 | STATS | Right, under the strip | When the kadai is built |
 | PHONE | Right, under STATS | One minute after the tutorial, with Simran's first message; a red count for unread messages |
+| GIFT (8 Dec) | Right, under PHONE | Only while today's daily gift waits (section 7) |
 | STAFF | Bottom left | Tutorial cashier beat (1:33) |
 | MENU | Bottom, right of STAFF | With BUILD |
 | BUILD | Bottom right | Rani's "Tap BUILD" for the shack (1:09) |

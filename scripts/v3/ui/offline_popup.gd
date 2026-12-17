@@ -35,6 +35,13 @@ extends Control
 
 signal closed
 
+## 8 Dec (CHOWKIDAR): the line with the away limit. MSG at the economy's own
+## limit (2 h, its Hindi exists), MSG_H with the hours once it is raised.
+const MSG := "Your staff kept the dhaba open while you were away (up to 2 h)."
+const MSG_H := "Your staff kept the dhaba open while you were away (up to {h})."
+## Shown in place of "You were away for ..." when the limit cut the pay and
+## the CHOWKIDAR can still raise it.
+const MSG_LIMIT := "Limit reached: {h}. The CHOWKIDAR in BUILD raises it."
 const DESIGN := Vector2(600, 560)
 ## Card height without the x2 button.
 const SHORT_H := 462.0
@@ -53,6 +60,7 @@ var _body: Control
 var _card: Panel
 var _amount: Label
 var _away: Label
+var _msg: Label
 var _busy: bool = false
 var _poll_t: float = 0.0
 ## Open (between open() and close()); the fade-out does not count.
@@ -121,6 +129,7 @@ func open(p_amount: float, p_seconds: float) -> void:
 	seconds = p_seconds
 	_amount.text = Fmt.money(amount)
 	_away.text = tr("You were away for %s.") % _duration(seconds)
+	_apply_limit()
 	_busy = false
 	double_button.set_affordable(true)
 	collect_button.set_affordable(true)
@@ -135,6 +144,18 @@ func open(p_amount: float, p_seconds: float) -> void:
 		_showing = true
 		# After UiRoot's offline_return for this open (same frame).
 		_note_offer.call_deferred()
+
+
+## 8 Dec: the limit in the top line; when the pay was cut at the limit and a
+## CHOWKIDAR level is still on sale, the away line says so.
+func _apply_limit() -> void:
+	var cap_s: float = float(UiKit.gcall("offline_cap_s", [], 7200.0))
+	var h: String = Daftar.hours_text(cap_s / 3600.0)
+	_msg.text = MSG if absf(cap_s - 7200.0) < 1.0 else tr(MSG_H).replace("{h}", h)
+	var wv: Variant = UiKit.gcall("watch_state", [], {})
+	var ws: Dictionary = wv if wv is Dictionary else {}
+	if seconds >= cap_s - 1.0 and bool(ws.get("unlocked", false)) and not bool(ws.get("maxed", true)):
+		_away.text = tr(MSG_LIMIT).replace("{h}", h)
 
 
 func close() -> void:
@@ -239,8 +260,9 @@ func _build() -> void:
 	kettle.pad = 0.2
 	kettle.position = Vector2(30, 112)
 	_lower.add_child(kettle)
-	var msg: Label = UiKit.para(_lower, "Your staff kept the dhaba open while you were away (up to 2 h).", Vector2(134, 112), 430.0, 21, UiKit.INK_SOFT, 3)
+	var msg: Label = UiKit.para(_lower, MSG, Vector2(134, 112), 430.0, 21, UiKit.INK_SOFT, 3)
 	msg.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_msg = msg
 	_away = UiKit.label_in(_lower, "", Vector2(0, 204), Vector2(DESIGN.x, 34), 19, UiKit.INK_SOFT,
 			HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, "body")
 	var row := HBoxContainer.new()

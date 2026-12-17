@@ -182,6 +182,7 @@ func _ready() -> void:
 	Game.menu_unlocked.connect(_on_menu_unlocked)
 	UiKit.gconnect("seating_changed", _on_seating_changed)
 	Game.signboard_changed.connect(_on_signboard_changed)
+	UiKit.gconnect("watch_changed", _on_watch_changed)
 	set_process(false)
 
 
@@ -422,6 +423,9 @@ func _build_tab_content() -> void:
 	# Core and feel: after the counters, the signboard, then the next promotion
 	# (rows below the tandoor's, so the tutorial's BUILD beat is unchanged).
 	_scroll.content.add_child(_signboard_row())
+	# 8 Dec: the CHOWKIDAR (the away limit), when the economy sells it.
+	if int(_watch_state().get("max", 0)) > 0:
+		_scroll.content.add_child(_watch_row())
 	var pk: String = promo_kind()
 	if pk != "":
 		_scroll.content.add_child(_promo_row(pk))
@@ -868,6 +872,11 @@ func _on_signboard_changed(_level: int) -> void:
 	_refresh_rows_visible()
 
 
+## The CHOWKIDAR's level (8 Dec) changes its row.
+func _on_watch_changed() -> void:
+	_refresh_rows_visible()
+
+
 ## Waiter hires change "NEEDS <n> WAITERS" rows (and the badge) too.
 func _on_waiters_changed() -> void:
 	_refresh_rows_visible()
@@ -1068,6 +1077,88 @@ func _signboard_row() -> Panel:
 	return card
 
 
+## 8 Dec (owner): CHOWKIDAR, the night watchman. Each level lets the dhaba
+## earn for longer while the player is away (Game.watch_state(): "Earns
+## while you are away: 2 h", then "→ 3 h" in green). HIRE at level 0,
+## UPGRADE after, a lock and "AFTER THE TUTORIAL" before the tutorial ends,
+## "WATCHES ALL NIGHT" when maxed. Action and gate id "watch_buy".
+func _watch_row() -> Panel:
+	var d: Dictionary = _extra_card("watch", "clock", UiKit.TEAL_LIGHT, "CHOWKIDAR",
+			"A night watchman. The dhaba earns for longer while you are away.")
+	var card: Panel = d["card"]
+	var btn := UiButton.new("HIRE", UiKit.SAFFRON, Vector2(196, 72))
+	btn.name = "WatchButton"
+	btn.set_font_sizes(20, 24)
+	btn.big_ring = true
+	btn.press_sound = "build_done"
+	card.add_child(btn)
+	btn.position = Vector2(690.0 - 196.0 - 18.0, 28.0)
+	btn.tapped.connect(_on_watch)
+	d["btn"] = btn
+	_refresh_watch_row()
+	return card
+
+
+static func _watch_state() -> Dictionary:
+	var v: Variant = UiKit.gcall("watch_state", [], {})
+	return v if v is Dictionary else {}
+
+
+## "2 h", "2.5 h" (no trailing zeros).
+static func hours_text(h: float) -> String:
+	return UiKit.t("{n} h").replace("{n}", _mult_text(h))
+
+
+func _refresh_watch_row() -> void:
+	if not _extra_rows.has("watch"):
+		return
+	var d: Dictionary = _extra_rows["watch"]
+	var st: Dictionary = _watch_state()
+	var btn: UiButton = d["btn"]
+	var lock: Control = d["lock"]
+	var soon: Label = d["soon"]
+	var line: Label = d["line"]
+	var gain: Label = d["gain"]
+	var unlocked: bool = bool(st.get("unlocked", false))
+	var maxed: bool = bool(st.get("maxed", true))
+	btn.visible = unlocked and not maxed
+	lock.visible = not unlocked
+	soon.visible = not unlocked
+	if not unlocked:
+		var txt: String = UiKit.t("AFTER THE TUTORIAL")
+		if soon.text != txt:
+			soon.text = txt
+			soon.add_theme_font_size_override("font_size", _fit_px(txt, REASON_PX, REASON_MAX_W))
+	line.text = UiKit.t("Earns while you are away: {h}").replace("{h}", hours_text(float(st.get("hours", 2.0))))
+	if maxed:
+		gain.text = UiKit.t("WATCHES ALL NIGHT")
+		gain.add_theme_color_override("font_color", UiKit.MAROON)
+	else:
+		gain.text = "→ " + hours_text(float(st.get("next_hours", 0.0)))
+		gain.add_theme_color_override("font_color", UiKit.GAIN)
+	if btn.visible:
+		btn.set_caption("HIRE" if int(st.get("level", 0)) == 0 else "UPGRADE")
+		var c: float = float(st.get("cost", 0.0))
+		btn.set_cost(Fmt.price(c))
+		btn.set_affordable(Game.can_afford(c))
+	_mark_ready(d, false)
+
+
+func _on_watch() -> void:
+	if not _allowed("watch_buy"):
+		return
+	var b: UiButton = row_button("watch")
+	if b == null:
+		return
+	if not Game.can_afford(float(_watch_state().get("cost", 0.0))):
+		b.deny()
+		return
+	b.juice()
+	if bool(UiKit.gcall("buy_watch", [], false)):
+		_refresh_extra_rows()
+		action.emit("watch_buy")
+
+
 ## Dhaba growth step 3: THE SHACK (on the cart) or THE DHABA (in the shack).
 ## BUILD with the price when its needs are met, the need ("CHAI AT LV 10")
 ## with a lock before, "BUILDING · m:ss" while it is being built.
@@ -1168,6 +1259,7 @@ func _promo_row(kind: String) -> Panel:
 func _refresh_extra_rows() -> void:
 	_refresh_grow_row()
 	_refresh_signboard_row()
+	_refresh_watch_row()
 	for k in ["renovation", "move"]:
 		_refresh_promo_row(k)
 

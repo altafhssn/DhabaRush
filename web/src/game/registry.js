@@ -10,12 +10,14 @@ import { LocAutoload as C_autoload_loc } from './autoload/loc.js';
 import { RefsAutoload as C_autoload_refs } from './autoload/refs.js';
 import { SfxAutoload as C_autoload_sfx } from './autoload/sfx.js';
 import { BaraatEvent as C_v3_core_baraat_event } from './v3/core/baraat_event.js';
+import { DailyGift as C_v3_core_daily_gift } from './v3/core/daily_gift.js';
 import { DailySpecial as C_v3_core_daily_special } from './v3/core/daily_special.js';
 import { Delegation as C_v3_core_delegation } from './v3/core/delegation.js';
 import { Fmt as C_v3_core_fmt } from './v3/core/fmt.js';
 import { Funnel as C_v3_core_funnel } from './v3/core/funnel.js';
 import { GfxQuality as C_v3_core_gfx_quality } from './v3/core/gfx_quality.js';
 import { Haptics as C_v3_core_haptics } from './v3/core/haptics.js';
+import { NightWatch as C_v3_core_night_watch } from './v3/core/night_watch.js';
 import { Offers as C_v3_core_offers } from './v3/core/offers.js';
 import { Readout as C_v3_core_readout } from './v3/core/readout.js';
 import { Story as C_v3_core_story } from './v3/core/story.js';
@@ -61,6 +63,7 @@ import { Daftar as C_v3_ui_daftar } from './v3/ui/daftar.js';
 import { EventButton as C_v3_ui_event_button } from './v3/ui/event_button.js';
 import { EventPanel as C_v3_ui_event_panel } from './v3/ui/event_panel.js';
 import { GallaPanel as C_v3_ui_galla_panel } from './v3/ui/galla_panel.js';
+import { GiftPopup as C_v3_ui_gift_popup } from './v3/ui/gift_popup.js';
 import { HireSlot as C_v3_ui_hire_slot } from './v3/ui/hire_slot.js';
 import { Hud as C_v3_ui_hud } from './v3/ui/hud.js';
 import { MenuPanel as C_v3_ui_menu_panel } from './v3/ui/menu_panel.js';
@@ -131,12 +134,14 @@ const SCRIPTS = {
   'res://scripts/autoload/refs.gd': [C_autoload_refs, ''],
   'res://scripts/autoload/sfx.gd': [C_autoload_sfx, ''],
   'res://scripts/v3/core/baraat_event.gd': [C_v3_core_baraat_event, ''],
+  'res://scripts/v3/core/daily_gift.gd': [C_v3_core_daily_gift, ''],
   'res://scripts/v3/core/daily_special.gd': [C_v3_core_daily_special, ''],
   'res://scripts/v3/core/delegation.gd': [C_v3_core_delegation, ''],
   'res://scripts/v3/core/fmt.gd': [C_v3_core_fmt, 'Fmt'],
   'res://scripts/v3/core/funnel.gd': [C_v3_core_funnel, ''],
   'res://scripts/v3/core/gfx_quality.gd': [C_v3_core_gfx_quality, ''],
   'res://scripts/v3/core/haptics.gd': [C_v3_core_haptics, ''],
+  'res://scripts/v3/core/night_watch.gd': [C_v3_core_night_watch, ''],
   'res://scripts/v3/core/offers.gd': [C_v3_core_offers, ''],
   'res://scripts/v3/core/readout.gd': [C_v3_core_readout, ''],
   'res://scripts/v3/core/story.gd': [C_v3_core_story, ''],
@@ -182,6 +187,7 @@ const SCRIPTS = {
   'res://scripts/v3/ui/event_button.gd': [C_v3_ui_event_button, 'EventButton'],
   'res://scripts/v3/ui/event_panel.gd': [C_v3_ui_event_panel, ''],
   'res://scripts/v3/ui/galla_panel.gd': [C_v3_ui_galla_panel, 'GallaPanel'],
+  'res://scripts/v3/ui/gift_popup.gd': [C_v3_ui_gift_popup, ''],
   'res://scripts/v3/ui/hire_slot.gd': [C_v3_ui_hire_slot, 'HireSlot'],
   'res://scripts/v3/ui/hud.gd': [C_v3_ui_hud, 'Hud'],
   'res://scripts/v3/ui/menu_panel.gd': [C_v3_ui_menu_panel, ''],

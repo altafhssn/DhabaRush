@@ -27,6 +27,7 @@ import { SettingsPopup } from './settings_popup.js';
 import { PhonePopup } from './phone_popup.js';
 import { MenuPop } from './menu_pop.js';
 import { QuitPopup } from './quit_popup.js';
+import { GiftPopup } from './gift_popup.js';
 import { VisitCard } from './visit_card.js';
 import { VisitHud } from './visit_hud.js';
 import { NeighboursPopup } from './neighbours_popup.js';
@@ -280,6 +281,8 @@ export class UiRoot extends CanvasLayer {
   static CONSENT_MIN_CHAI = CONSENT_MIN_CHAI;
   static get Funnel() { return Funnel; }
   static get QuitPopupScript() { return QuitPopup; }
+  // Daily gift (8 Dec): the GIFT card (no class_name, like QuitPopup).
+  static get GiftPopupScript() { return GiftPopup; }
   static get VisitCardScript() { return VisitCard; }
   static get VisitHudScript() { return VisitHud; }
   static get NeighboursScript() { return NeighboursPopup; }
@@ -323,6 +326,8 @@ export class UiRoot extends CanvasLayer {
   offline_popup = null;
   settings_popup = null;
   phone_popup = null;
+  // Daily gift (8 Dec): popup "gift", opened by the HUD's GIFT (open_gift()).
+  gift_popup = null;
   menu_pop = null;
   /** "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
    *  scripts/v3/ui/quit_popup.gd). */
@@ -591,6 +596,13 @@ export class UiRoot extends CanvasLayer {
     this.phone_popup.name = 'PhonePopup';
     this._popup_root.add_child(this.phone_popup);
     this.phone_popup.close_pressed.connect(this.cb('_on_popup_x'));
+
+    this.gift_popup = new GiftPopup();
+    this.gift_popup.name = 'GiftPopup';
+    this._popup_root.add_child(this.gift_popup);
+    this.gift_popup.hud = this.hud;
+    this.gift_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.gift_popup.claimed.connect(this.cb('_on_gift_claimed'));
 
     // C5.2 / C6.1 / C6.3: the promotion carry-over popup.
     this.promo_popup = new PromoPopup();
@@ -1137,6 +1149,19 @@ export class UiRoot extends CanvasLayer {
     Analytics.event('phone_open', { unread: unread, visits: Game.story_visits() });
   }
 
+  /** Daily gift (8 Dec): the 7-day GIFT card. */
+  open_gift() {
+    if (this.current_popup !== '') {
+      return;
+    }
+    this.gift_popup.open();
+    this._show_popup('gift');
+  }
+
+  _on_gift_claimed(_amount) {
+    this.button_pressed.emit('gift_claim');
+  }
+
   open_settings() {
     if (this.current_popup !== '') {
       return;
@@ -1543,6 +1568,9 @@ export class UiRoot extends CanvasLayer {
       case 'phone':
         this.phone_popup.close();
         this.hud.refresh_phone();
+        break;
+      case 'gift':
+        this.gift_popup.close();
         break;
       case 'promo':
         this.promo_popup.close();
@@ -2092,6 +2120,9 @@ export class UiRoot extends CanvasLayer {
       case 'phone_button':
         this.open_phone();
         break;
+      case 'gift_button':
+        this.open_gift();
+        break;
       case 'menu_button':
         this.open_menu();
         break;
@@ -2158,7 +2189,7 @@ export class UiRoot extends CanvasLayer {
       if (mb.pressed && mb.button_index === MOUSE_BUTTON_LEFT) {
         this._popup_dim.accept_event();
         // Only settings and the phone close on an outside tap; offers need their X.
-        if (['settings', 'phone'].has(this.current_popup) && !this.lock_close) {
+        if (['settings', 'phone', 'gift'].has(this.current_popup) && !this.lock_close) {
           this._hide_popup();
         }
       }

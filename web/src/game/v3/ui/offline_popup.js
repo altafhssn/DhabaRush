@@ -1,7 +1,7 @@
 // Port of scripts/v3/ui/offline_popup.gd @ 4d42830 (Godot 4.7.2). Keep in step.
 import {
   Control, Panel, HBoxContainer, BoxContainer, Vector2, Color, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_TOP,
-  VERTICAL_ALIGNMENT_CENTER, int, float, fmt, idiv, maxi, maxf, dget, is_dict, unbind,
+  VERTICAL_ALIGNMENT_CENTER, int, float, bool, fmt, idiv, maxi, maxf, absf, dget, is_dict, unbind,
 } from '../../../gd/index.js';
 import { Game, Ads, Analytics } from '../../autoload.js';
 import { UiKit } from './ui_kit.js';
@@ -9,6 +9,7 @@ import { UiIcon } from './ui_icon.js';
 import { UiButton } from './ui_button.js';
 import { SdkNotice } from './sdk_notice.js';
 import { Fmt } from '../core/fmt.js';
+import { Daftar } from './daftar.js';
 
 // "Welcome back" offline earnings popup (reuses the v0.2 idea, new skin):
 // amount earned while away (Game.pending_offline: from 10 min away, 1/4 of
@@ -43,6 +44,13 @@ import { Fmt } from '../core/fmt.js';
 // and stays for the whole showing (UiRoot never adds it to an open card), so
 // COLLECT still never moves while it is up.
 
+// 8 Dec (CHOWKIDAR): the line with the away limit. MSG at the economy's own
+// limit (2 h, its Hindi exists), MSG_H with the hours once it is raised.
+const MSG = 'Your staff kept the dhaba open while you were away (up to 2 h).';
+const MSG_H = 'Your staff kept the dhaba open while you were away (up to {h}).';
+// Shown in place of "You were away for ..." when the limit cut the pay and
+// the CHOWKIDAR can still raise it.
+const MSG_LIMIT = 'Limit reached: {h}. The CHOWKIDAR in BUILD raises it.';
 const DESIGN = new Vector2(600, 560);
 /** Card height without the x2 button. */
 const SHORT_H = 462.0;
@@ -52,6 +60,9 @@ const POLL_S = 0.5;
 const BAND_H = 70.0;
 
 export class OfflinePopup extends Control {
+  static MSG = MSG;
+  static MSG_H = MSG_H;
+  static MSG_LIMIT = MSG_LIMIT;
   static DESIGN = DESIGN;
   static SHORT_H = SHORT_H;
   static POLL_S = POLL_S;
@@ -67,6 +78,7 @@ export class OfflinePopup extends Control {
   _card = null;
   _amount = null;
   _away = null;
+  _msg = null;
   _busy = false;
   _poll_t = 0.0;
   /** Open (between open() and close()); the fade-out does not count. */
@@ -140,6 +152,7 @@ export class OfflinePopup extends Control {
     this.seconds = p_seconds;
     this._amount.text = Fmt.money(this.amount);
     this._away.text = fmt(this.tr('You were away for %s.'), this._duration(this.seconds));
+    this._apply_limit();
     this._busy = false;
     this.double_button.set_affordable(true);
     this.collect_button.set_affordable(true);
@@ -154,6 +167,19 @@ export class OfflinePopup extends Control {
       this._showing = true;
       // After UiRoot's offline_return for this open (same frame).
       this.call_deferred('_note_offer');
+    }
+  }
+
+  /** 8 Dec: the limit in the top line; when the pay was cut at the limit and a
+   *  CHOWKIDAR level is still on sale, the away line says so. */
+  _apply_limit() {
+    const cap_s = float(UiKit.gcall('offline_cap_s', [], 7200.0));
+    const h = Daftar.hours_text(cap_s / 3600.0);
+    this._msg.text = absf(cap_s - 7200.0) < 1.0 ? MSG : this.tr(MSG_H).replaceAll('{h}', h);
+    const wv = UiKit.gcall('watch_state', [], {});
+    const ws = is_dict(wv) ? wv : {};
+    if (this.seconds >= cap_s - 1.0 && bool(dget(ws, 'unlocked', false)) && !bool(dget(ws, 'maxed', true))) {
+      this._away.text = this.tr(MSG_LIMIT).replaceAll('{h}', h);
     }
   }
 
@@ -266,8 +292,9 @@ export class OfflinePopup extends Control {
     kettle.pad = 0.2;
     kettle.position = new Vector2(30, 112);
     this._lower.add_child(kettle);
-    const msg = UiKit.para(this._lower, 'Your staff kept the dhaba open while you were away (up to 2 h).', new Vector2(134, 112), 430.0, 21, UiKit.INK_SOFT, 3);
+    const msg = UiKit.para(this._lower, MSG, new Vector2(134, 112), 430.0, 21, UiKit.INK_SOFT, 3);
     msg.vertical_alignment = VERTICAL_ALIGNMENT_TOP;
+    this._msg = msg;
     this._away = UiKit.label_in(this._lower, '', new Vector2(0, 204), new Vector2(DESIGN.x, 34), 19, UiKit.INK_SOFT,
       HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, 'body');
     const row = new HBoxContainer();
