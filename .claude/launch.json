@@ -32,6 +32,20 @@
         "/Users/almeer/Documents/HighwayDhaba/export/web"
       ],
       "port": 8720
+    },
+    {
+      "name": "sound-review",
+      "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8730",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/almeer/Documents/HighwayDhaba/export/audio_review"
+      ],
+      "port": 8730
     }
   ]
 }

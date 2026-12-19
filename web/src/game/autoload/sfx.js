@@ -79,35 +79,37 @@ const HORN_IDS = ['horn', 'horn_truck', 'horn_auto', 'bike'];
 // target loudness (docs/polish/audio.md, "The mix").
 const VOLUME_DB = {
   // core loop (world)
-  sale_chime: -6.8, sale_chime_2: -7.0, sale_chime_3: -6.5,
-  bill_whoosh: -9.8, bill_whoosh_2: -10.0,
-  serve: -4.2, serve_2: -3.5, serve_3: -2.7,
-  pop: -1.1,
+  sale_chime: -5.9, sale_chime_2: 1.3, sale_chime_3: 0.4,
+  bill_whoosh: -6.4, bill_whoosh_2: -5.8,
+  serve: -0.7, serve_2: 2.6, serve_3: 3.3,
+  pop: -0.4,
   // traffic (one per vehicle horn, see HORN_IDS)
-  horn: -10.3, horn_truck: -10.1, horn_auto: -12.6, bike: -13.7,
+  horn: -16.5, horn_truck: -16.2, horn_auto: -11.9, bike: -17.3,
   // stations (a cook starts an order, station on screen)
-  chai_pour: -12.5, tandoor_slap: -5.0, churn: -11.0, kadai_sizzle: -6.2,
-  egg_crack: -2.6, handi_bubble: -10.5,
+  // 19 Dec: ElevenLabs cooking sounds (owner's picks), levels from measure.py (in game -26)
+  chai_pour: -9.1, tandoor_slap: -6.2, churn: -8.0, kadai_sizzle: -13.5,
+  egg_crack: 4.1, handi_bubble: -10.4,
   // UI
-  tap: -3.1, button_thunk: -1.2, typewriter: -6.0, marker_pop: -4.4, deny: -4.9,
+  tap: -4.7, button_thunk: 0.0, typewriter: -6.6, marker_pop: -0.4, deny: -3.3,
   // rewards
-  claim: -2.7, build_done: -0.8, menu_unlock: -3.0, ready: -2.9, upgrade: -2.9,
+  claim: -4.3, build_done: -2.6, menu_unlock: -1.4, ready: 1.2, upgrade: -4.4,
   // art audit UA2 (4 Nov): levels set by ear-free estimate, to be measured with tools/audio/measure.py
-  hire: -3.0, table_knock: -2.0,
+  hire: -1.9, table_knock: 0.4,
   // story (4 Nov): estimate, to be measured with tools/audio/measure.py
-  phone_buzz: -4.0,
+  phone_buzz: -11.2,
   // hooks for other tracks (generated, not played yet)
   angry: -13.9,
   // core-and-feel world sounds (measure.py LUFS-M max -17.4 / -11.5 / -17.1; targets in game
   // -30 quiet distant TV, -19 band arriving, -24 a dog down the road)
-  tv_cheer: -15.6, baraat_band: -10.5, dog_bark: -9.9,
+  tv_cheer: -17.5, baraat_band: -10.1, dog_bark: -13.4,
   // beds
-  music_loop: -14.1, amb_day: -21.7, amb_night: -19.4,
+  // 19 Dec: ElevenLabs beds and baraat band (owner's picks), levels from measure.py
+  music_loop: -13.5, amb_day: -20.0, amb_night: -11.7,
 };
 // Volume (dB) for play_pitched() (waiter pickups, the deny buzz, reward
 // count-up ticks, the LEVEL UP knock with its rising pitch). Ids not
 // listed: -4 dB.
-const PITCHED_DB = { pop: -5.0, deny: -4.9, reward_count: -7.0, upgrade: -6.0 };
+const PITCHED_DB = { pop: -4.3, deny: -3.3, reward_count: -12.6, upgrade: -7.5 };
 // Largest random pitch change per id (callers ask for up to +-6 %): tonal
 // sounds stay in tune with the music (key of D).
 const PITCH_JITTER_MAX = {

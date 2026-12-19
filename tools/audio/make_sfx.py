@@ -193,7 +193,29 @@ def tidy(x, fade_in=0.0008, fade_out=0.012, floor_db=-56.0):
     return x
 
 
+## 19 Dec 2026: these files in assets/audio come from ElevenLabs (owner's picks, see
+## docs/polish/audio.md). This script never overwrites them there (MASTERS and
+## previews elsewhere are fine).
+ELEVENLABS = ("music_loop", "amb_day", "amb_night", "baraat_band",
+              "chai_pour", "tandoor_slap", "churn", "kadai_sizzle", "egg_crack", "handi_bubble",
+              "sale_chime", "sale_chime_2", "sale_chime_3", "bill_whoosh", "bill_whoosh_2", "serve",
+              "serve_2", "serve_3", "pop", "tap", "button_thunk", "deny", "typewriter", "marker_pop",
+              "reward_count", "upgrade", "claim", "build_done", "menu_unlock", "ready", "hire",
+              "table_knock", "phone_buzz", "horn", "horn_truck", "horn_auto", "bike", "dog_bark", "tv_cheer")
+
+
+def _kept(path):
+    """True (and nothing is written) for an ElevenLabs file in assets/audio."""
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if stem in ELEVENLABS and os.path.basename(os.path.dirname(os.path.abspath(path))) == "audio":
+        print(f"[sfx] {os.path.basename(path):<20} kept (ElevenLabs, 19 Dec)")
+        return True
+    return False
+
+
 def write_wav(path, data, peak_db=-3.0, channels=1):
+    if _kept(path):
+        return
     data = np.asarray(data, dtype=np.float64)
     m = np.max(np.abs(data)) or 1.0
     data = data / m * 10 ** (peak_db / 20)
@@ -212,6 +234,8 @@ MASTERS = None  # --masters DIR: also keep the loops as 16-bit .wav (analysis, p
 def encode(path, data, kbps, codec="vorbis"):
     """Ogg Vorbis (or MP3 for previews) through Blender's aud. Returns False
     outside Blender."""
+    if _kept(path):
+        return False
     if MASTERS and codec == "vorbis":
         os.makedirs(MASTERS, exist_ok=True)
         d2 = np.asarray(data, dtype=np.float64)
