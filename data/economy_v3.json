@@ -1804,7 +1804,7 @@
       ]
     },
     "loo": {
-      "_comment": "Year one, Stage 1: May's festival. Stage 3 (17 Dec): look loo (no bulb change; the loo blows by day).",
+      "_comment": "Year one, Stage 1: May's festival. Stage 3 (17 Dec): look loo (no bulb change; the loo blows by day). 19 Dec (owner): a bus every 100 s from May on (the real game brought guests at about 1.5 a minute at 150 s: the bus drops only as many as there are free seats).",
       "title": "LOO AFTERNOON",
       "look": "loo",
       "button": "LOO",
@@ -1812,7 +1812,7 @@
       "goal_text": "Serve {n} thirsty guests",
       "start_s": 180,
       "first_s": 5,
-      "bus_interval_s": 150,
+      "bus_interval_s": 100,
       "riders": 6,
       "min_room": 2,
       "steps": [
@@ -1852,7 +1852,7 @@
       "bulbs": [],
       "start_s": 180,
       "first_s": 5,
-      "bus_interval_s": 150,
+      "bus_interval_s": 100,
       "riders": 6,
       "min_room": 2,
       "steps": [
@@ -1892,7 +1892,7 @@
       "bulbs": ["#3FBF4F", "#9BE36A", "#FFD34D"],
       "start_s": 180,
       "first_s": 5,
-      "bus_interval_s": 150,
+      "bus_interval_s": 100,
       "riders": 6,
       "min_room": 2,
       "steps": [
@@ -1932,7 +1932,7 @@
       "bulbs": ["#FF9933", "#FFFFFF", "#138808"],
       "start_s": 180,
       "first_s": 5,
-      "bus_interval_s": 150,
+      "bus_interval_s": 100,
       "riders": 6,
       "min_room": 2,
       "steps": [
@@ -1972,7 +1972,7 @@
       "bulbs": ["#FF8C1A", "#FFC233", "#FF5E1A"],
       "start_s": 180,
       "first_s": 5,
-      "bus_interval_s": 150,
+      "bus_interval_s": 100,
       "riders": 6,
       "min_room": 2,
       "steps": [
@@ -2070,7 +2070,7 @@
         "id": "may",
         "name": "MAY",
         "festival": "loo",
-        "dial": 8.542,
+        "dial": 7.0,
         "band_from": 25,
         "level_cap": 140,
         "stations": [

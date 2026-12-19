@@ -577,7 +577,7 @@ Built on 17 Dec as Stage 3 of [the year-one plan](year-one/build-plan.md), in bo
 | Look | none | after dark the fairy lights are out (power cut); the fires still glow | green and gold bulbs | saffron, white and green bulbs | marigold bulbs |
 | Goals | build the lassi; 3 tables; Lv 40; 126 guests | build the dhaba; CHOWKIDAR Lv 2; Lv 55; 126 guests | build the kadai; signboard Lv 1; 3 waiters; keep Pinky; Lv 70; 126 guests | 5 tables; 2 cashiers; Lv 100; decide the Raksha Bandhan bonus; 126 guests | build the Family Dhaba; serve Papa-ji in the new hall; Lv 50; 126 guests |
 | Opens | lassi | the dhaba, the CHOWKIDAR | kadai, signboard Lv 1, 3rd waiter | tables 4 and 5, 2nd cashier, signboard to Lv 4 | the Family Dhaba, signboard to Lv 6, recipe stars |
-| Price factor | ×8.5 | ×6.4 | ×2.7 | ×1.9 | ×1.9 until the Family Dhaba, then ×3.6 |
+| Price factor | ×7.0 (paper: 8.5) | ×6.4 | ×2.7 | ×1.9 | ×1.9 until the Family Dhaba, then ×3.6 |
 | Level cap | 140 | 155 | 170 | 200 | 200, then 150 |
 
 The Family Dhaba costs 12,000 in a year game (×1.2, Stage 0) and is locked until September ("Opens in SEPTEMBER"). The move to NH 48 is locked while the month is in the data. Past September the year holds with no goals and no locks (months 7 to 12 come in Stages 4 and 5), so a tester could move to NH 48 there.
@@ -589,6 +589,8 @@ The Family Dhaba costs 12,000 in a year game (×1.2, Stage 0) and is locked unti
 **Recipe stars (from September).** Every dish on the menu earns stars as it is served, counted from the day stars open, so months of earlier serves do not land at once. Stars at 40, 100, 200, 400, 650, 950, 1,300, 1,700, 2,200 and 2,800 serves, × the counter's factor (chai 1.0, lassi 1.15, tandoor 0.9, kadai 1.05) × the dish's place on the menu (0.85, 1.0, 1.15, 1.35). Each star adds 1 % to that dish's price. A toast names each new star; a dish's menu chip shows a star and its count; a tap on the chip shows serves to the next star. The morning salaam's day 4 also gives a recipe star (to the dish with the fewest). Stars stay with the dish id; the move to NH 48 (Stage 5) will need them per menu place.
 
 **The month card** grows below its goals when a month has five or more (July has six); May's four goals no longer overlap the "played this month" line.
+
+**Measured in the real game (18 and 19 Dec).** The test player (non-stop, no adverts, saving for each month's purchase goals) played April to September in a row. On the paper numbers the months took 61, 86, 70, 83, 65 and 70 minutes: the festival guests came at about 1.5 a minute (paper: 2.4) because the bus drops only as many riders as there are free seats, and May's Lv 40 goal finished last. Owner's choice of 19 Dec: from May on the festival bus comes every 100 s (was 150), and May's price factor is 7.0 (was 8.5). Then: April 61, May 66, June 53, July 73, August 55, September 52 minutes, 6.0 hours for six months (paper: 5.5), every month inside the 45 to 75 minute mark. Longest wait between purchases: 9 minutes in May and 8 in June, while the test player saved for the lassi and the dhaba buying nothing under 5 % of their price (a real player may buy small things meanwhile).
 
 Not built: new festival models (lanterns, flags, idols are deliberately absent), Izzat, the per-menu-place star tracks for the move.
 

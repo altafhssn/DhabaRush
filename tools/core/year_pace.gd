@@ -91,6 +91,11 @@ func _run() -> void:
 			if month_no >= months_n:
 				break
 			game.call("year_close_month")
+			# (the hisaab card Rani opened stays up otherwise, and a finished
+			# build waits for a calm screen: close it as a player would)
+			var ui2: Node = refs.get("ui")
+			if ui2 != null and str(ui2.get("current_popup")) != "":
+				ui2.call("_hide_popup")
 			await create_timer(1.0).timeout
 			st = game.call("year_state")
 			month_no = int(st.get("month", month_no + 1))
@@ -188,6 +193,11 @@ func _offers() -> Array:
 ## cheapest Level Up of all); anything else is bought only while it costs at
 ## most SMALL_SHARE of the target. Up to 20 buys a second.
 const SMALL_SHARE := 0.25
+## Stage 3: while saving for a purchase goal (a counter, the dhaba, the
+## Family Dhaba...) only things under this share of it are bought (17 Dec
+## pace run: at 0.25 it never saved up for the lassi or the dhaba).
+const GOAL_SHARE := 0.05
+var _goal_target: bool = false
 
 
 func _target() -> Array:
@@ -198,7 +208,8 @@ func _target() -> Array:
 			lvl_goal = int((g as Dictionary).get("n", 0))
 	# Stage 3: the month's purchase goals come first.
 	var buy_goal: Array = _goal_buy(st)
-	if not buy_goal.is_empty():
+	_goal_target = not buy_goal.is_empty()
+	if _goal_target:
 		return buy_goal
 	var best: Array = []
 	var best_any: Array = []
@@ -277,7 +288,7 @@ func _shop(el: float) -> void:
 		var tgt: Array = _target()
 		if not tgt.is_empty() and _buy(tgt, el):
 			continue
-		var cap: float = float(tgt[0]) * SMALL_SHARE if not tgt.is_empty() else INF
+		var cap: float = float(tgt[0]) * (GOAL_SHARE if _goal_target else SMALL_SHARE) if not tgt.is_empty() else INF
 		var offers: Array = _offers()
 		offers.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 		if offers.is_empty() or float(offers[0][0]) > cap or not _buy(offers[0], el):
