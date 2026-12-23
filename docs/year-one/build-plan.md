@@ -161,6 +161,14 @@ May to September: the shack, the dhaba, Lv 100, the Family Dhaba.
 
 ### Stage 4: months 7 to 9
 
+**Built 22 and 23 Dec 2026.** October to December play
+in both games: Navratri, Diwali and the fog night on the tested guest rush,
+Pinky's scripted partnership and a second partner, the hotel with four
+rooms in three looks, and Izzat with three small perks. What was built and
+measured: [GDD-v3.md, "Months 7 to 9"](../GDD-v3.md). Changed from the plan
+below: no vrat thali menu, and hotel rooms are bought at once instead of
+taking time to build.
+
 October to December: Navratri, Diwali, the fog.
 
 - Three festival events: the vrat thali, Diwali night, the fog night.

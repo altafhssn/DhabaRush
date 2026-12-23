@@ -54,6 +54,8 @@ export class YearPopup extends Control {
   static DONE_EDGE = DONE_EDGE;
 
   close_button = null;
+  // Stage 4: the header's IZZAT button (visible once Izzat is open).
+  izzat_button = null;
   action_button = null;
   mode = 'goals';
 
@@ -146,6 +148,14 @@ export class YearPopup extends Control {
     this.close_button.position = new Vector2(DESIGN.x - 68.0, (HEAD_H - 52.0) * 0.5);
     this.close_button.tapped.connect(this.cb('_on_close'));
     head.add_child(this.close_button);
+    // Stage 4: IZZAT (the perks card), left of the title, once Izzat is open.
+    this.izzat_button = new UiButton('IZZAT', UiKit.MARIGOLD, new Vector2(128, 56));
+    this.izzat_button.name = 'IzzatButton';
+    this.izzat_button.set_font_sizes(20);
+    this.izzat_button.position = new Vector2(16, (HEAD_H - 56.0) * 0.5);
+    this.izzat_button.visible = false;
+    this.izzat_button.tapped.connect(() => this.decide.emit('izzat'));
+    head.add_child(this.izzat_button);
     this._sub = UiKit.label_in(this._body, '', new Vector2(20, HEAD_H + 18.0), new Vector2(DESIGN.x - 40.0, 56), 23,
       UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, 'body');
     this._sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
@@ -260,11 +270,13 @@ export class YearPopup extends Control {
       prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
       prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       let pay = null;
-      if (['bonus', 'kept'].includes(str(dget(g, 'kind', '')))) {
-        // Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer).
+      if (['bonus', 'kept', 'partners', 'hotel', 'rooms'].includes(str(dget(g, 'kind', '')))) {
+        // Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer);
+        // Stage 4: "partners" TEAM too, "hotel" / "rooms" HOTEL (the hotel card).
         const gk = str(dget(g, 'kind', ''));
-        pay = new UiButton(gk === 'bonus' ? 'DECIDE' : 'TEAM', UiKit.SAFFRON, new Vector2(150, 76));
-        pay.name = fmt(gk === 'bonus' ? 'Decide%d' : 'Team%d', k + 1);
+        const cap = gk === 'bonus' ? 'DECIDE' : (['hotel', 'rooms'].includes(gk) ? 'HOTEL' : 'TEAM');
+        pay = new UiButton(cap, UiKit.SAFFRON, new Vector2(150, 76));
+        pay.name = cap.charAt(0) + cap.slice(1).toLowerCase() + str(k + 1);
         pay.set_font_sizes(22);
         pay.position = new Vector2(w - 166.0, (rh - 76.0) * 0.5);
         pay.tapped.connect(() => this.decide.emit(gk));
@@ -300,6 +312,7 @@ export class YearPopup extends Control {
     this._his_root.visible = hisaab;
     const nm = str(dget(st, 'name', ''));
     if (hisaab) {
+      this.izzat_button.visible = false;
       if (this._h !== DESIGN.y) {
         this._sig = '';
         this._fit_height(-1);
@@ -308,6 +321,7 @@ export class YearPopup extends Control {
       return;
     }
     this._title.text = nm !== '' ? nm : this.tr('THE YEAR');
+    this.izzat_button.visible = bool(dget(UiKit.gcall('izzat_state', [], {}), 'on', false));
     let sub = this.tr('Month {n} of 12').replaceAll('{n}', str(int(dget(st, 'month', 0))));
     if (str(dget(st, 'festival_title', '')) !== '') {
       sub += '  ·  ' + str(st['festival_title']);
@@ -336,9 +350,16 @@ export class YearPopup extends Control {
       sb.border_color = done ? DONE_EDGE : UiKit.CARD.darkened(0.16);
       const prog = r['prog'];
       const pay = r['pay'];
-      if (kind === 'bonus' || kind === 'kept') {
+      if (['bonus', 'kept', 'hotel'].includes(kind)) {
         prog.visible = done;
         prog.text = this.tr('DONE');
+        if (pay != null) {
+          pay.visible = !done;
+        }
+      } else if (['partners', 'rooms'].includes(kind)) {
+        // Stage 4: progress beside the button while it is not done
+        prog.visible = done;
+        prog.text = fmt('%d/%d', int(dget(g, 'have', 0)), int(dget(g, 'need', 1)));
         if (pay != null) {
           pay.visible = !done;
         }

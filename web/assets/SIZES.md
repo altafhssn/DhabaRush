@@ -1,20 +1,20 @@
 # Web asset sizes
 
-Written by `tools/web/pack_assets.py` (manifest version `8eba4b9-1575fbb9db`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
+Written by `tools/web/pack_assets.py` (manifest version `c53206d-18535ff817`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
 
 | folder | files | raw bytes | gzip bytes |
 |---|---:|---:|---:|
-| (root) | 2 | 50,375 | 8,513 |
+| (root) | 2 | 50,993 | 8,568 |
 | audio | 43 | 2,489,950 | 2,291,226 |
-| data | 7 | 182,583 | 51,465 |
+| data | 7 | 191,716 | 53,113 |
 | fonts | 2 | 687,584 | 256,732 |
-| models | 127 | 8,731,348 | 3,202,149 |
+| models | 130 | 8,808,760 | 3,222,243 |
 | textures | 8 | 548,133 | 541,233 |
-| **web/assets total** | **189** | **12,689,973** | **6,351,318** |
+| **web/assets total** | **192** | **12,777,136** | **6,373,115** |
 
-Boot set (`"boot": true`, needed before the first frame): 9,756,406 B raw. The MP3 copies (1,068,566 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
+Boot set (`"boot": true`, needed before the first frame): 9,842,951 B raw. The MP3 copies (1,068,566 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
 
-Download (gzip): boot set 3,660,844 B; everything with the Ogg beds 5,287,243 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 5,921,788 B (a browser without Vorbis).
+Download (gzip): boot set 3,682,586 B; everything with the Ogg beds 5,308,985 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 5,943,530 B (a browser without Vorbis).
 
 ## 10 biggest files
 
@@ -35,15 +35,15 @@ Download (gzip): boot set 3,660,844 B; everything with the Ogg beds 5,287,243 B 
 
 | part | raw bytes | gzip bytes |
 |---|---:|---:|
-| web/assets (this packer) | 12,689,973 | 6,351,318 |
+| web/assets (this packer) | 12,777,136 | 6,373,115 |
 | web/lib (three.js 0.187 + addons, measured) | 984,788 | 233,243 |
 | ported game code (estimate) | 1,500,000 | ~375,000 |
-| **web build** | **15,174,761** | |
+| **web build** | **15,261,924** | |
 | budget | 20,000,000 | |
-| **headroom** | **4,825,239** (24.1 %) | |
+| **headroom** | **4,738,076** (23.7 %) | |
 
 ## Notes
 
-- Models: 127 glbs, worst dequantised vertex error 0.300 mm (dhaba_v3), worst normal error 0.37 deg, worst UV error 7.6e-06.
+- Models: 130 glbs, worst dequantised vertex error 0.300 mm (dhaba_v3), worst normal error 0.37 deg, worst UV error 7.6e-06.
 - Meshes kept with float positions: street_v3: street_v3 (1.31 mm).
-- Repo glbs packed: 14,528,868 B raw before -> 8,731,348 B after.
+- Repo glbs packed: 14,672,756 B raw before -> 8,808,760 B after.

@@ -322,6 +322,9 @@ func _pay(i: int) -> float:
 	var amount: float = _reward(i)
 	claimed[i] = true
 	game.add_reward(amount, "event")
+	# Year one, Stage 4: a festival step pays Izzat too (module "izzat", once open).
+	if _id != ID and game.has_method("system") and game.call("system", "izzat") != null:
+		(game.call("system", "izzat") as Object).call("on_event_step", i)
 	Analytics.event("event_reward", {"id": _id, "step": i + 1})
 	return amount
 

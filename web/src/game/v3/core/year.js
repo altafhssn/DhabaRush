@@ -19,7 +19,9 @@
 // "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n;
 // Stage 3 (17 Dec 2026): "renovated" (the Family Dhaba bought), "father" n
 // (Simran's father's visit n played), "kept" (the month's story_stay worker
-// kept: module "staff").
+// kept: module "staff"); Stage 4 (22 Dec 2026): "partners" n (junior
+// partners, module "staff"), "hotel" (the highway hotel open, module
+// "hotel"), "rooms" n (hotel rooms).
 // ("built" names its counter in "station"; "id" is always the goal's own id.)
 // Stage 3 month keys: renovate (true: the Family Dhaba may be bought this
 // month; in a year game it is locked otherwise, as is the move to the next
@@ -264,16 +266,28 @@ export class Year extends RefCounted {
   /** Stage 3: recipe stars run: some month so far (this one included) has
    *  stars: true. Past the data they stay on. */
   stars_on() {
+    return this.flag_on('stars');
+  }
+
+  /** Stage 3 / 4: some month so far (this one included) has `flag` true
+   *  ("stars", "izzat"); past the data it stays on. */
+  flag_on(flag) {
     if (!this.active()) {
       return false;
     }
     const ms = this._months();
     for (let k = 0; k < mini(this.month, ms.length); k++) {
-      if (is_dict(ms[k]) && bool(dget(ms[k], 'stars', false))) {
+      if (is_dict(ms[k]) && bool(dget(ms[k], flag, false))) {
         return true;
       }
     }
     return false;
+  }
+
+  /** Stage 4: the highway hotel may be opened and built on this month (some
+   *  month so far allowed it; always past the data). */
+  hotel_ok() {
+    return this.active() && (dempty(this.md()) || this.flag_on('hotel'));
   }
 
   /** Counter `id` may be built this month. */
@@ -411,6 +425,10 @@ export class Year extends RefCounted {
     const rec = this.hisaab();
     derase(rec, 'line');
     this.history.push(rec);
+    // Stage 4: Izzat for the month's books (module "izzat", once it is open).
+    if (this.game.has_method('system') && this.game.system('izzat') != null) {
+      this.game.system('izzat').on_month_closed();
+    }
     Analytics.event('year_month_end', {
       month: this.month, play_min: snappedf(this.month_s / 60.0, 0.1),
       sales: int(rec['sales']), guests: int(rec['guests']),
@@ -608,6 +626,19 @@ export class Year extends RefCounted {
         have = (this.game.has_method('staff_kept') && bool(this.game.staff_kept())) ? 1 : 0;
         need = 1;
         text = str(dget(g, 'text', 'Keep your worker'));
+        break;
+      case 'partners':
+        have = this.game.has_method('staff_partners') ? int(this.game.staff_partners()) : 0;
+        text = str(dget(g, 'text', '{n} junior partners'));
+        break;
+      case 'hotel':
+        have = (this.game.has_method('hotel_open') && bool(this.game.hotel_open())) ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', 'Open the highway hotel'));
+        break;
+      case 'rooms':
+        have = this.game.has_method('hotel_rooms') ? int(this.game.hotel_rooms()) : 0;
+        text = str(dget(g, 'text', '{n} hotel rooms'));
         break;
       default:
         text = kind;

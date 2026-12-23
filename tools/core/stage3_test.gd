@@ -71,7 +71,7 @@ func _run() -> void:
 	var ids: Array = []
 	for m in months:
 		ids.append(str((m as Dictionary)["id"]))
-	ok("six months: April to September", ids == ["april", "may", "june", "july", "august", "september"], str(ids))
+	ok("months 1 to 6: April to September (Stage 4 adds more after)", ids.slice(0, 6) == ["april", "may", "june", "july", "august", "september"], str(ids))
 	var fests_ok: bool = true
 	for m in months:
 		var f: String = str((m as Dictionary).get("festival", ""))

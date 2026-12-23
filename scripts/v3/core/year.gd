@@ -18,7 +18,9 @@ extends RefCounted
 ## "tables" n, "waiters" n, "gallas" n, "sign" n, "grow" n, "watch" n;
 ## Stage 3 (17 Dec 2026): "renovated" (the Family Dhaba bought), "father" n
 ## (Simran's father's visit n played), "kept" (the month's story_stay worker
-## kept: module "staff").
+## kept: module "staff"); Stage 4 (22 Dec 2026): "partners" n (junior
+## partners, module "staff"), "hotel" (the highway hotel open, module
+## "hotel"), "rooms" n (hotel rooms).
 ## ("built" names its counter in "station"; "id" is always the goal's own id.)
 ## Stage 3 month keys: renovate (true: the Family Dhaba may be bought this
 ## month; in a year game it is locked otherwise, as is the move to the next
@@ -233,13 +235,25 @@ func opens_flag(flag: String) -> String:
 ## Stage 3: recipe stars run: some month so far (this one included) has
 ## stars: true. Past the data they stay on.
 func stars_on() -> bool:
+	return flag_on("stars")
+
+
+## Stage 3 / 4: some month so far (this one included) has `flag` true
+## ("stars", "izzat"); past the data it stays on.
+func flag_on(flag: String) -> bool:
 	if not active():
 		return false
 	var ms: Array = _months()
 	for k in mini(month, ms.size()):
-		if ms[k] is Dictionary and bool((ms[k] as Dictionary).get("stars", false)):
+		if ms[k] is Dictionary and bool((ms[k] as Dictionary).get(flag, false)):
 			return true
 	return false
+
+
+## Stage 4: the highway hotel may be opened and built on this month (some
+## month so far allowed it; always past the data).
+func hotel_ok() -> bool:
+	return active() and (md().is_empty() or flag_on("hotel"))
 
 
 ## Counter `id` may be built this month.
@@ -358,6 +372,9 @@ func close_month() -> Dictionary:
 	var rec: Dictionary = hisaab()
 	rec.erase("line")
 	history.append(rec)
+	# Stage 4: Izzat for the month's books (module "izzat", once it is open).
+	if game.has_method("system") and game.call("system", "izzat") != null:
+		(game.call("system", "izzat") as Object).call("on_month_closed")
 	Analytics.event("year_month_end", {"month": month, "play_min": snappedf(month_s / 60.0, 0.1),
 			"sales": int(rec["sales"]), "guests": int(rec["guests"])})
 	print("[year] month %d (%s) closed after %.1f min" % [month, str(rec["name"]), month_s / 60.0])
@@ -522,6 +539,16 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 			have = 1 if (game.has_method("staff_kept") and bool(game.staff_kept())) else 0
 			need = 1
 			text = str(g.get("text", "Keep your worker"))
+		"partners":
+			have = int(game.staff_partners()) if game.has_method("staff_partners") else 0
+			text = str(g.get("text", "{n} junior partners"))
+		"hotel":
+			have = 1 if (game.has_method("hotel_open") and bool(game.hotel_open())) else 0
+			need = 1
+			text = str(g.get("text", "Open the highway hotel"))
+		"rooms":
+			have = int(game.hotel_rooms()) if game.has_method("hotel_rooms") else 0
+			text = str(g.get("text", "{n} hotel rooms"))
 		_:
 			text = kind
 	out["have"] = mini(have, need)

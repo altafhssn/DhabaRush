@@ -311,6 +311,9 @@ export class Hud extends CanvasLayer {
     if (Game.has_signal('star_earned')) {
       Game.star_earned.connect(this.cb('_on_star_earned'));
     }
+    if (Game.has_signal('hotel_paid')) {
+      Game.hotel_paid.connect(this.cb('_on_hotel_paid'));
+    }
     this.refresh_phone();
     this.set_process(true);
   }
@@ -1591,6 +1594,11 @@ export class Hud extends CanvasLayer {
     const nm = str(UiKit.gcall('dish_name', [dish.get_slice('.', 0), dish], dish));
     const t = n > 1 ? this.tr('Recipe star! {dish}: star {n}.') : this.tr('Recipe star! {dish} earned its first star.');
     this.toast(t.replaceAll('{dish}', nm).replaceAll('{n}', str(n)));
+  }
+
+  /** Year one, Stage 4: the hotel's guests paid at dawn (Game.hotel_paid). */
+  _on_hotel_paid(amount, _guests) {
+    this.toast(this.tr('Dawn: the hotel guests paid {money}.').replaceAll('{money}', Fmt.money(amount)));
   }
 
   /** Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the

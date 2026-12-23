@@ -20,6 +20,7 @@ import { GateBoard } from './gate_board.js';
 import { HoardingNode } from './hoarding_node.js';
 import { TvNode } from './tv_node.js';
 import { EventDeco } from './event_deco.js';
+import { HotelNode } from './hotel_node.js';
 import { RegionLook } from './region_look.js';
 
 const TRAVELLER_MODELS = [
@@ -152,6 +153,8 @@ const TV_PATH = 'res://scripts/v3/world/tv_node.gd';
 const CART_NEEM_POS = new Vector3(8.0, 0.0, 1.0);
 const CART_NEEM_SCALE = 0.72;
 const EVENT_DECO_PATH = 'res://scripts/v3/world/event_deco.gd';
+// Year one, Stage 4 (22 Dec): the highway hotel's rooms (family layout, first highway).
+const HOTEL_PATH = 'res://scripts/v3/world/hotel_node.gd';
 const REGION_LOOK_PATH = 'res://scripts/v3/world/region_look.gd';
 /** C6.1: the AC family hall's sign board (plan 5.5, bilingual board art). */
 const HALL_SIGN_LINES = ['AC FAMILY HALL', 'एसी फ़ैमिली हॉल'];
@@ -510,6 +513,8 @@ export class Sim extends Node3D {
   sales_count = 0;
   tandoor_lock = null;
   tandoor_slab_area = null;
+  // Year one, Stage 4: the hotel's rooms (hotel_node.gd), or null.
+  hotel_rooms = null;
   /** Built table sets (indices 0 .. tables_built - 1 of Layout3.TABLES). */
   tables_built = 0;
   table_nodes = [];
@@ -4752,6 +4757,9 @@ export class Sim extends Node3D {
     this.shaadi_gate = this._add_prop(EVENT_DECO_PATH);
     if (this._variant_s === 'family') {
       this._add_hall_sign();
+      if (Game.location_id() === str(Game.location_ids()[0])) {
+        this.hotel_rooms = this._add_prop(HOTEL_PATH);
+      }
     }
     this.region_look = this._add_prop(REGION_LOOK_PATH, false);
     if (this.region_look != null) {

@@ -2001,13 +2001,157 @@
           "trav_elder"
         ]
       ]
+    },
+    "navratri": {
+      "_comment": "Year one, Stage 4 (22 Dec 2026): October's festival, the tested guest rush (bus every 100 s from May on, owner 19 Dec) with its own name, look and lines (owner, 22 Dec). look: navratri: pink, gold and green bulbs.",
+      "title": "NAVRATRI",
+      "button": "GARBA",
+      "info": "Navratri nights! Garba buses stop for a vrat thali on the way to the dance.",
+      "goal_text": "Serve {n} garba guests",
+      "look": "navratri",
+      "bulbs": ["#FF3D7F", "#FFC233", "#2EC27E"],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_family_f",
+          "trav_student"
+        ],
+        [
+          "trav_baraati_f",
+          "trav_family_m"
+        ]
+      ]
+    },
+    "diwali": {
+      "_comment": "Year one, Stage 4 (22 Dec 2026): November's festival, the tested guest rush (bus every 100 s from May on, owner 19 Dec) with its own name, look and lines (owner, 22 Dec). look: diwali: warm gold bulbs (the marigold gate shows as for every festival).",
+      "title": "DIWALI",
+      "button": "DIWALI",
+      "info": "The festival of lights! Families drive home for Diwali and stop for sweets and chai.",
+      "goal_text": "Serve {n} Diwali guests",
+      "look": "diwali",
+      "bulbs": ["#FFC24D", "#FFD98A", "#FF9A2E"],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_family_m",
+          "trav_family_f"
+        ],
+        [
+          "trav_elder",
+          "trav_family_f"
+        ]
+      ]
+    },
+    "fog": {
+      "_comment": "Year one, Stage 4 (22 Dec 2026): December's festival, the tested guest rush (bus every 100 s from May on, owner 19 Dec) with its own name, look and lines (owner, 22 Dec). look: fog: at night the sky and light turn a hazy grey.",
+      "title": "FOG NIGHT",
+      "button": "FOG",
+      "info": "Thick winter fog has closed the highway. Truckers pull in to wait it out with hot food.",
+      "goal_text": "Feed {n} stranded truckers",
+      "look": "fog",
+      "bulbs": [],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_trucker",
+          "trav_sardar"
+        ],
+        [
+          "trav_sardar",
+          "trav_trucker"
+        ]
+      ]
     }
   },
   "year": {
-    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Stage 3 (17 Dec): months 3 to 6, promo_cost (x the Family Dhaba's price, Stage 0: 12,000), stars; a month may also hold renovate (the Family Dhaba may be bought), stars, story_stay {name, station, from} (a scripted job offer, goal kind kept), and reset renovated with dial_pre, band_pre, level_cap_pre (prices until the Family Dhaba is bought). Months 7 to 12 come in Stages 4 and 5; past the last month the year holds with no locks and the last month's prices.",
+    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Stage 3 (17 Dec): months 3 to 6, promo_cost (x the Family Dhaba's price, Stage 0: 12,000), stars; a month may also hold renovate (the Family Dhaba may be bought), stars, story_stay {name, station, from} (a scripted job offer, goal kind kept), and reset renovated with dial_pre, band_pre, level_cap_pre (prices until the Family Dhaba is bought). Stage 4 (22 Dec): months 7 to 9, the hotel and izzat blocks; a month may also hold hotel (true: the hotel may be opened), rooms_max, izzat (Izzat opens, and stays open), story_partner ({name, station} or {pick: loyal}: a scripted partner offer, goal kind partners). Months 10 to 12 come in Stage 5; past the last month the year holds with no locks and the last month's prices.",
     "steep": 1.03,
     "watch_levels": 2,
-    "promo_cost": {"renovation": 1.2},
+    "promo_cost": {"renovation": 1.2, "hotel": 4.0},
+    "hotel": {
+      "_comment": "Year one, Stage 4 (22 Dec 2026): the highway hotel (scripts/v3/core/hotel.gd), Stage 0 numbers (tools/sim/year1/tuned.json content.hotel): opening cost x the price multiplier x promo_cost.hotel (12,000 x 2 = 24,000 at the Family Dhaba); room n+1 room_costs[n-1], room level L level_cost_base x level_cost_growth^(L-1), both x the price multiplier x the month's dial; a room at level L earns rate_base x rate_growth^(L-1) x the price multiplier a night; a night's guests = guests_per_tpm x the travellers a minute, filling the best rooms first; paid at dawn of each day cycle; looks: the level each room look starts at (owner, 22 Dec: 3 looks). 23 Dec (owner, after the nine-month run): room_costs 200 / 300 / 450 -> 13,000 / 20,000 / 32,000 (about 2, 3 and 4.5 minutes of December takings), rate_base 150 -> 600, level_cost_base 250 -> 2,000.",
+      "cost": 3000.0,
+      "rooms_start": 1,
+      "rooms_max": 4,
+      "room_costs": [13000.0, 20000.0, 32000.0],
+      "level_cost_base": 2000.0,
+      "level_cost_growth": 1.6,
+      "level_max": 5,
+      "rate_base": 600.0,
+      "rate_growth": 1.5,
+      "guests_per_tpm": 0.35,
+      "looks": [1, 3, 5]
+    },
+    "izzat": {
+      "_comment": "Year one, Stage 4 (22 Dec 2026): Izzat stars (scripts/v3/core/izzat.gd; owner, 22 Dec: small perks). From the first month with izzat: true (December): earned for each festival step claimed (1 / 2 / 3), each month's books closed (3) and each recipe star (1); on the day it opens, every month already closed and every star already earned is paid. Spent on three perks, each 3 levels at costs: cooks (x (1 + cook_pct x level) speed), waiters (the same for waiters), prices (x (1 + price_pct x level)). 23 Dec (owner): costs 5 / 10 / 20 -> 10 / 20 / 40, because the back pay bought 8 of the 9 levels at once.",
+      "step_izzat": [1, 2, 3],
+      "month_izzat": 3,
+      "star_izzat": 1,
+      "costs": [10, 20, 40],
+      "cook_pct": 0.04,
+      "waiter_pct": 0.04,
+      "price_pct": 0.03
+    },
     "stars": {
       "_comment": "Year one, Stage 3 (17 Dec 2026): recipe stars (scripts/v3/core/recipe_stars.gd; content-10h X3.1-X3.5 without Izzat or the set bonus). From the first month with stars: true, every dish on the menu earns a star at each tier of serves counted from that moment (tiers x the counter's factor x the recipe slot's factor); each star adds pct to that dish's price. salaam_day (1-based): the morning salaam's day that also fills the next star of the least-starred dish.",
       "tiers": [40, 100, 200, 400, 650, 950, 1300, 1700, 2200, 2800],
@@ -2017,9 +2161,10 @@
       "salaam_day": 4
     },
     "staff": {
-      "_comment": "Year one, Stage 2 (17 Dec 2026): staff careers (scripts/v3/core/staff_records.gd), prices in minutes of takings, Stage 0 numbers (owner, 17 Dec): hike 5, partner 20 plus 10 % of their counter, stay incentive 5, festival bonus none / standard 3 / generous 6, a generous bonus's gift box 2. Each partner adds 2 h and 10 % to away pay, up to 10 h and 55 %. watch_levels: the CHOWKIDAR stops after 2 levels (3 h, 4 h) in a year game.",
+      "_comment": "Year one, Stage 2 (17 Dec 2026): staff careers (scripts/v3/core/staff_records.gd), prices in minutes of takings, Stage 0 numbers (owner, 17 Dec): hike 5, partner 20 plus 10 % of their counter (story_partner_minutes: 12 for the scripted offers of October and December; owner, 23 Dec), stay incentive 5, festival bonus none / standard 3 / generous 6, a generous bonus's gift box 2. Each partner adds 2 h and 10 % to away pay, up to 10 h and 55 %. watch_levels: the CHOWKIDAR stops after 2 levels (3 h, 4 h) in a year game.",
       "hike_minutes": 5.0,
       "partner_minutes": 20.0,
+      "story_partner_minutes": 12.0,
       "partner_cut": 0.1,
       "stay_minutes": 5.0,
       "bonus_minutes": [0.0, 3.0, 6.0],
@@ -2297,6 +2442,150 @@
           }
         ],
         "hisaab": "Half the year done, Bhaiya! Papa-ji ate in our new hall. He didn't pay, but he didn't say 'tea stall' either."
+      },
+      {
+        "id": "october",
+        "name": "OCTOBER",
+        "festival": "navratri",
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 1,
+        "story_partner": {"name": "Pinky", "station": "chai"},
+        "dial": 1.066,
+        "band_from": 50,
+        "level_cap": 200,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "tables8",
+            "kind": "tables",
+            "n": 8
+          },
+          {
+            "id": "waiters4",
+            "kind": "waiters",
+            "n": 4
+          },
+          {
+            "id": "partner1",
+            "kind": "partners",
+            "n": 1,
+            "text": "Make Pinky a junior partner"
+          },
+          {
+            "id": "lv100",
+            "kind": "levels",
+            "n": 100
+          },
+          {
+            "id": "garba",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "October's books are closed. The AC hall is full, and Pinky is a partner now. She cried a little, Bhaiya. So did I."
+      },
+      {
+        "id": "november",
+        "name": "NOVEMBER",
+        "festival": "diwali",
+        "bonus": "Diwali",
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 1,
+        "hotel": true,
+        "rooms_max": 1,
+        "dial": 0.882,
+        "band_from": 100,
+        "level_cap": 240,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "hotel",
+            "kind": "hotel",
+            "text": "Open the highway hotel"
+          },
+          {
+            "id": "diwali_bonus",
+            "kind": "bonus",
+            "text": "Decide the Diwali bonus"
+          },
+          {
+            "id": "lv140",
+            "kind": "levels",
+            "n": 140
+          },
+          {
+            "id": "diwali",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "Diwali is done, Bhaiya! Diyas on every table, the staff's biggest bonus, and our first hotel guest slept like a baby."
+      },
+      {
+        "id": "december",
+        "name": "DECEMBER",
+        "festival": "fog",
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 2,
+        "hotel": true,
+        "rooms_max": 4,
+        "izzat": true,
+        "story_partner": {"pick": "loyal"},
+        "dial": 0.342,
+        "band_from": 140,
+        "level_cap": 280,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "rooms4",
+            "kind": "rooms",
+            "n": 4
+          },
+          {
+            "id": "partner2",
+            "kind": "partners",
+            "n": 2,
+            "text": "A second junior partner"
+          },
+          {
+            "id": "lv180",
+            "kind": "levels",
+            "n": 180
+          },
+          {
+            "id": "fog",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "December's books are closed. The fog trapped half the highway here and every room was full. Bhaiya... is it time for a bigger highway?"
       }
     ]
   },

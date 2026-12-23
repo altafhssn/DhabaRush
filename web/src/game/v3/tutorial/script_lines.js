@@ -364,6 +364,29 @@ const LINES = {
   },
   "fest_ganesh": {"text": "Ganpati Bappa Morya! Pilgrims are stopping for chai. Tap [k]GANESH[/k].", "pose": "cheer", "chip": true},
   "stars_on": {"text": "Recipe stars! Every dish earns stars as you serve it, and each star adds to its price.", "pose": "cheer", "chip": true},
+  // ---- Year one, Stage 4 (22 Dec): October to December
+  "year_october": {
+    "text": "October, Bhaiya! Navratri nights, a full AC hall... and Pinky has earned something big. Eight tables, four waiters!",
+    "pose": "cheer", "enter": "bottom", "chain": ["point"], "dim": true,
+  },
+  "fest_navratri": {"text": "Garba buses! Simran just sent a photo from the dance. Tap [k]GARBA[/k].", "pose": "cheer", "chip": true},
+  "moment_partner": {"text": "Time to make a partner, Bhaiya! Tap [k]TEAM[/k].", "pose": "namaste", "chip": true},
+  "year_november": {
+    "text": "Diwali month! Diyas at the galla, the staff's biggest bonus... and truckers keep asking where they can sleep.",
+    "pose": "point", "enter": "bottom", "chain": ["cheer"], "dim": true,
+  },
+  "year_november_2": {
+    "text": "We can open a [n]HIGHWAY HOTEL[/n] upstairs, behind the signboard. Guests pay at dawn!",
+    "pose": "ledger", "chain": [], "dim": true,
+  },
+  "fest_diwali": {"text": "Happy Diwali! Families are driving home. Tap [k]DIWALI[/k].", "pose": "cheer", "chip": true},
+  "hotel_ready": {"text": "The hotel can open now, Bhaiya. Tap [k]HOTEL[/k] on the month card.", "pose": "point", "chip": true},
+  "year_december": {
+    "text": "December, and the fog is coming. Stranded truckers will need every room we can build. Four rooms, Bhaiya!",
+    "pose": "worried", "enter": "bottom", "chain": ["point"], "dim": true,
+  },
+  "fest_fog": {"text": "The fog has closed the highway! Feed the stranded truckers. Tap [k]FOG[/k].", "pose": "worried", "chip": true},
+  "izzat_on": {"text": "People respect us on this highway now: [k]IZZAT[/k]! Spend it on the month card.", "pose": "cheer", "chip": true},
   // ---- Year one, Stage 2 (17 Dec): staff moments and the festival bonus (chips)
   "moment_payday": {"text": "It's payday, Bhaiya! Tap [k]TEAM[/k] and pay everyone.", "pose": "ledger", "chip": true},
   "moment_waiting": {"text": "Someone on the staff wants a word, Bhaiya. Tap [k]TEAM[/k].", "pose": "point", "chip": true},

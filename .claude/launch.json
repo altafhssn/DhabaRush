@@ -46,6 +46,15 @@
         "/Users/almeer/Documents/HighwayDhaba/export/audio_review"
       ],
       "port": 8730
+    },
+    {
+      "name": "dhaba-web-test",
+      "runtimeExecutable": "/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+      "runtimeArgs": [
+        "/Users/almeer/Documents/HighwayDhaba/tools/web/serve.py",
+        "8702"
+      ],
+      "port": 8702
     }
   ]
 }

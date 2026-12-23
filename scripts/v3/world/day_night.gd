@@ -74,6 +74,11 @@ const LOOK_POLL_S := 1.0
 var _look: String = ""
 var _look_key: String = ""
 var _look_t: float = 0.0
+## Stage 4 (22 Dec): the fog night ("fog" look): at night the sky and the
+## ambient light blend this far toward FOG_COLOR (a hazy grey); by day a little.
+const FOG_COLOR := Color(0.62, 0.65, 0.70)
+const FOG_NIGHT := 0.55
+const FOG_DAY := 0.15
 
 
 func setup(p_env: Environment, p_sun: DirectionalLight3D, p_sim: Sim, p_fairy: FairyLights) -> void:
@@ -198,6 +203,10 @@ func _apply(force: bool) -> void:
 			env.ambient_light_color = k["amb"]
 		env.ambient_light_energy = float(k["amb_energy"]) * (float(k["low_amb"]) if low else 1.0)
 		env.background_color = k["bg"]
+		if _look == "fog":
+			var f: float = lerpf(FOG_DAY, FOG_NIGHT, night)
+			env.background_color = (k["bg"] as Color).lerp(FOG_COLOR.darkened(lerpf(0.0, 0.55, night)), f)
+			env.ambient_light_color = env.ambient_light_color.lerp(FOG_COLOR, f * 0.6)
 	if fairy != null:
 		fairy.set_brightness(lerpf(_fairy_low.x, _fairy_low.y, night), 1.0)
 		fairy.set_boost(lerpf(_fairy_boost.x, _fairy_boost.y, night))

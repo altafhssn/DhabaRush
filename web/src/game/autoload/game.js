@@ -392,6 +392,8 @@ const SYSTEM_PATHS = {
   "year": "res://scripts/v3/core/year.gd",
   "staff": "res://scripts/v3/core/staff_records.gd",
   "stars": "res://scripts/v3/core/recipe_stars.gd",
+  "hotel": "res://scripts/v3/core/hotel.gd",
+  "izzat": "res://scripts/v3/core/izzat.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
@@ -539,6 +541,11 @@ export class GameAutoload extends Node {
     // Year one, Stage 3 (17 Dec): dish `dish_id` earned recipe star `stars`
     // (module "stars").
     this.add_signals('star_earned'); // (dish_id: String, stars: int)
+    // Year one, Stage 4 (22 Dec): the hotel opened or a room changed / the night's
+    // pay landed at dawn (module "hotel"); Izzat or a perk changed (module "izzat").
+    this.add_signals('hotel_changed'); // ()
+    this.add_signals('hotel_paid'); // (amount: float, guests: float)
+    this.add_signals('izzat_changed'); // ()
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -1797,7 +1804,8 @@ export class GameAutoload extends Node {
     let base = float(dget(d, "processing_base", 2.0));
     let div = float(dget(d, "processing_div", 1.025));
     // Stage 2: the cooks' hearts and leave (1.0 without the year).
-    return base / pow(div, float(this.station_proc_level(id))) / this._sys_float("staff", "station_mult", [id], 1.0);
+    return base / pow(div, float(this.station_proc_level(id))) / this._sys_float("staff", "station_mult", [id], 1.0)
+        / this._sys_float("izzat", "mult", ["cooks"], 1.0);
   }
 
   // Travellers per minute the station can serve (employees x 60 / processing).
@@ -2610,7 +2618,7 @@ export class GameAutoload extends Node {
   // Upgrade speed multiplier: 1.05^(level - 1) (the panel's "speed").
   waiter_speed_mult(i = -1) {
     return pow(float(dget(this._wdef(), "speed_step", 1.05)), float(this.waiter_level(i) - 1))
-      * this._sys_float("staff", "person_mult", ["waiter", this._wi(i)], 1.0);
+      * this._sys_float("staff", "person_mult", ["waiter", this._wi(i)], 1.0) * this._sys_float("izzat", "mult", ["waiters"], 1.0);
   }
 
   // Base waiter walk speed relative to a traveller's walk speed (waiters
@@ -2966,7 +2974,8 @@ export class GameAutoload extends Node {
       m *= float(dget(inc, "remove_ads_mult", 1.0));
     }
     // Stage 2: the regulars' tips less the partners' cut (1.0 without the year).
-    return m * this._sys_float("staff", "income_mult", [], 1.0);
+    // Stage 4: Izzat's "prices" perk.
+    return m * this._sys_float("staff", "income_mult", [], 1.0) * this._sys_float("izzat", "mult", ["prices"], 1.0);
   }
 
   // A traveller paid at a galla: applies VIP, credits instantly (same frame as
@@ -3093,10 +3102,12 @@ export class GameAutoload extends Node {
   // RATE_MODE "estimate": takings_estimate_per_min(); "rolling": the measured
   // sales of the last 60 s through an EMA (the estimate until 30 s of data).
   rate_per_min() {
+    // Stage 4: the hotel's nightly pay joins the HUD rate (never the reward rate).
+    const hotel = this._sys_float("hotel", "per_min", [], 0.0);
     if (RATE_MODE === "rolling" && this.measured_income_per_min() >= 0.0 && this._rate_ema >= 0.0) {
-      return this._rate_ema;
+      return this._rate_ema + hotel;
     }
-    return this.takings_estimate_per_min();
+    return this.takings_estimate_per_min() + hotel;
   }
 
   // Round 2: the rate every reward sized "in minutes" is minutes of (the
@@ -3334,7 +3345,8 @@ export class GameAutoload extends Node {
   real_income_per_min() {
     let thr = minf(this.arrivals_cap_per_min(), minf(this.serving_capacity_per_min(), this.galla_total_rate()));
     thr = minf(thr, minf(this.waiter_capacity_per_min(), this.seating_capacity_per_min()));
-    return thr * this.earning_per_traveller();
+    // Stage 4: the hotel earns while away under the same rule.
+    return thr * this.earning_per_traveller() + this._sys_float("hotel", "per_min", [], 0.0);
   }
 
   // ================================================================ STAFF (round 2 step 2)
@@ -7533,6 +7545,64 @@ export class GameAutoload extends Node {
 
   // Year one, Stage 3: the month's story_stay worker was kept (true when the
   // month has none).
+  staff_partners() {
+    return int(this._sys_float("staff", "partners", [], 0.0));
+  }
+
+  // ---------------------------------------------------------------- the highway hotel (Stage 4, 22 Dec) -> module "hotel"
+  // The hotel can be seen this month (open or not).
+  hotel_available() {
+    return this._sys_bool("hotel", "available", [], false);
+  }
+
+  hotel_open() {
+    return this._sys_bool("hotel", "is_open", [], false);
+  }
+
+  hotel_rooms() {
+    return int(this._sys_float("hotel", "room_count", [], 0.0));
+  }
+
+  hotel_state() {
+    return this._sys_dict("hotel", "state", [], {});
+  }
+
+  hotel_buy_open() {
+    return this._sys_bool("hotel", "open_hotel", [], false);
+  }
+
+  hotel_buy_room() {
+    return this._sys_bool("hotel", "buy_room", [], false);
+  }
+
+  hotel_buy_level(i) {
+    return this._sys_bool("hotel", "buy_level", [i], false);
+  }
+
+  // ---------------------------------------------------------------- Izzat (Stage 4, 22 Dec) -> module "izzat"
+  izzat_state() {
+    return this._sys_dict("izzat", "state", [], {"on": false});
+  }
+
+  izzat_buy(id) {
+    return this._sys_bool("izzat", "buy", [id], false);
+  }
+
+  // Year one, Stage 4: the hotel may be opened this month.
+  year_hotel_ok() {
+    return this._sys_bool("year", "hotel_ok", [], false);
+  }
+
+  // Year one, Stage 4: some month so far had `flag` true ("stars", "izzat").
+  year_flag_on(flag) {
+    return this._sys_bool("year", "flag_on", [flag], false);
+  }
+
+  // Year one, Stage 4: the month's price dial alone (1.0 while the year is off).
+  year_dial() {
+    return this._sys_float("year", "cost_mult", [], 1.0);
+  }
+
   staff_kept() {
     return this._sys_bool("staff", "kept", [], true);
   }

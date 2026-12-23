@@ -334,6 +334,8 @@ const CART_NEEM_POS := Vector3(8.0, 0.0, 1.0)
 const CART_NEEM_SCALE := 0.72
 const EVENT_DECO_PATH := "res://scripts/v3/world/event_deco.gd"
 const REGION_LOOK_PATH := "res://scripts/v3/world/region_look.gd"
+## Year one, Stage 4 (22 Dec): the highway hotel's rooms (family layout, first highway).
+const HOTEL_PATH := "res://scripts/v3/world/hotel_node.gd"
 ## W4-FIX-world (startup): the five prop scripts compile with this script,
 ## so _add_prop's load() finds them in the resource cache. Each one load()ed
 ## cold at run time re-analysed the Game autoload it names (~10-30 ms each,
@@ -344,6 +346,7 @@ const _PROP_SCRIPTS := [
 	preload("res://scripts/v3/world/tv_node.gd"),
 	preload("res://scripts/v3/world/event_deco.gd"),
 	preload("res://scripts/v3/world/region_look.gd"),
+	preload("res://scripts/v3/world/hotel_node.gd"),
 ]
 ## C6.1: the AC family hall's sign board (plan 5.5, bilingual board art).
 const HALL_SIGN_LINES := ["AC FAMILY HALL", "एसी फ़ैमिली हॉल"]
@@ -398,6 +401,8 @@ var scripted_traveller: Traveller = null
 var sales_count: int = 0
 var tandoor_lock: Node3D = null
 var tandoor_slab_area: Area3D = null
+## Year one, Stage 4: the hotel's rooms (hotel_node.gd), or null.
+var hotel_rooms: Node3D = null
 ## Built table sets (indices 0 .. tables_built - 1 of Layout3.TABLES).
 var tables_built: int = 0
 var table_nodes: Array[Node3D] = []
@@ -4018,6 +4023,8 @@ func _add_world_props() -> void:
 	shaadi_gate = _add_prop(EVENT_DECO_PATH)
 	if _variant_s == "family":
 		_add_hall_sign()
+		if Game.location_id() == str(Game.location_ids()[0]):
+			hotel_rooms = _add_prop(HOTEL_PATH)
 	region_look = _add_prop(REGION_LOOK_PATH, false)
 	if region_look != null:
 		region_look.call("apply", self, str(Game.palette_override()))

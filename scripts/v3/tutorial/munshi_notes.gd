@@ -840,9 +840,11 @@ func _chip_lines() -> bool:
 		var sm: Dictionary = Game.staff_moment()
 		# Stage 3: the month's scripted job offer has its own chip, once a month.
 		if bool(sm.get("story", false)):
-			var sk: String = "story_stay_%d" % Game.year_month()
+			# Stage 4: a story partner offer has its own line.
+			var partner: bool = str(sm.get("kind", "")) == "partner"
+			var sk: String = ("story_partner_%d" if partner else "story_stay_%d") % Game.year_month()
 			if not Game.note_seen(sk):
-				return _chip_note(sk, "moment_story")
+				return _chip_note(sk, "moment_partner" if partner else "moment_story")
 		elif not sm.is_empty() and so != null:
 			var mk: String = "staffm_%d" % int(so.get("moment_day"))
 			if not Game.note_seen(mk):
@@ -855,6 +857,11 @@ func _chip_lines() -> bool:
 	# Year one, Stage 3: recipe stars open (September).
 	if Game.year_stars_on() and not Game.note_seen("stars_on"):
 		return _chip_note("stars_on", "stars_on")
+	# Year one, Stage 4: the hotel can open (November); Izzat opens (December).
+	if Game.hotel_available() and not Game.hotel_open() and not Game.note_seen("hotel_ready"):
+		return _chip_note("hotel_ready", "hotel_ready")
+	if bool(Game.izzat_state().get("on", false)) and not Game.note_seen("izzat_on"):
+		return _chip_note("izzat_on", "izzat_on")
 	# Story (4 Nov): Rani points at Simran's first message once PHONE shows,
 	# and answers it once the player has read it (the phone closed: calm).
 	if not Game.note_seen("phone_first") and Game.phone_unread() > 0 and Game.hud_revealed("phone"):

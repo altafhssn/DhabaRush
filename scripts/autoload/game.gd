@@ -282,6 +282,11 @@ signal staff_changed()
 ## Year one, Stage 3 (17 Dec): dish `dish_id` earned recipe star `stars`
 ## (module "stars").
 signal star_earned(dish_id: String, stars: int)
+## Year one, Stage 4 (22 Dec): the hotel opened or a room changed / the night's
+## pay landed at dawn (module "hotel"); Izzat or a perk changed (module "izzat").
+signal hotel_changed()
+signal hotel_paid(amount: float, guests: float)
+signal izzat_changed()
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -458,6 +463,8 @@ const SYSTEM_PATHS := {
 	"year": "res://scripts/v3/core/year.gd",
 	"staff": "res://scripts/v3/core/staff_records.gd",
 	"stars": "res://scripts/v3/core/recipe_stars.gd",
+	"hotel": "res://scripts/v3/core/hotel.gd",
+	"izzat": "res://scripts/v3/core/izzat.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -1537,7 +1544,8 @@ func processing_time(id: String) -> float:
 	var base: float = float(d.get("processing_base", 2.0))
 	var div: float = float(d.get("processing_div", 1.025))
 	# Stage 2: the cooks' hearts and leave (1.0 without the year).
-	return base / pow(div, float(station_proc_level(id))) / _sys_float("staff", "station_mult", [id], 1.0)
+	return base / pow(div, float(station_proc_level(id))) / _sys_float("staff", "station_mult", [id], 1.0) \
+			/ _sys_float("izzat", "mult", ["cooks"], 1.0)
 
 
 ## Travellers per minute the station can serve (employees x 60 / processing).
@@ -2258,7 +2266,7 @@ func waiter_level_maxed(i: int = -1) -> bool:
 ## Upgrade speed multiplier: 1.05^(level - 1) (the panel's "speed").
 func waiter_speed_mult(i: int = -1) -> float:
 	return pow(float(_wdef().get("speed_step", 1.05)), float(waiter_level(i) - 1)) \
-			* _sys_float("staff", "person_mult", ["waiter", _wi(i)], 1.0)
+			* _sys_float("staff", "person_mult", ["waiter", _wi(i)], 1.0) * _sys_float("izzat", "mult", ["waiters"], 1.0)
 
 
 ## Base waiter walk speed relative to a traveller's walk speed (waiters
@@ -2584,8 +2592,9 @@ func income_mult() -> float:
 		m *= float(inc.get("vip_mult", 2.0))
 	if remove_ads:
 		m *= float(inc.get("remove_ads_mult", 1.0))
-	# Stage 2: the regulars' tips less the partners' cut (1.0 without the year).
-	return m * _sys_float("staff", "income_mult", [], 1.0)
+	# Stage 2: the regulars' tips less the partners' cut (1.0 without the year);
+	# Stage 4: Izzat's "prices" perk.
+	return m * _sys_float("staff", "income_mult", [], 1.0) * _sys_float("izzat", "mult", ["prices"], 1.0)
 
 
 ## A traveller paid at a galla: applies VIP, credits instantly (same frame as
@@ -2697,9 +2706,11 @@ func spend_sikke(n: int) -> bool:
 ## RATE_MODE "estimate": takings_estimate_per_min(); "rolling": the measured
 ## sales of the last 60 s through an EMA (the estimate until 30 s of data).
 func rate_per_min() -> float:
+	# Stage 4: the hotel's nightly pay joins the HUD rate (never the reward rate).
+	var hotel: float = _sys_float("hotel", "per_min", [], 0.0)
 	if RATE_MODE == "rolling" and measured_income_per_min() >= 0.0 and _rate_ema >= 0.0:
-		return _rate_ema
-	return takings_estimate_per_min()
+		return _rate_ema + hotel
+	return takings_estimate_per_min() + hotel
 
 
 ## Round 2: the rate every reward sized "in minutes" is minutes of (the
@@ -2908,7 +2919,8 @@ func serving_capacity_per_min() -> float:
 func real_income_per_min() -> float:
 	var thr: float = minf(arrivals_cap_per_min(), minf(serving_capacity_per_min(), galla_total_rate()))
 	thr = minf(thr, minf(waiter_capacity_per_min(), seating_capacity_per_min()))
-	return thr * earning_per_traveller()
+	# Stage 4: the hotel earns while away under the same rule.
+	return thr * earning_per_traveller() + _sys_float("hotel", "per_min", [], 0.0)
 
 
 # ================================================================ STAFF (round 2 step 2)
@@ -6650,6 +6662,67 @@ func staff_gift(amount: int) -> void:
 
 ## Year one, Stage 3: the month's story_stay worker was kept (true when the
 ## month has none).
+func staff_partners() -> int:
+	return int(_sys_float("staff", "partners", [], 0.0))
+
+
+# ---------------------------------------------------------------- the highway hotel (Stage 4, 22 Dec) -> module "hotel"
+## The hotel can be seen this month (open or not).
+func hotel_available() -> bool:
+	return _sys_bool("hotel", "available", [], false)
+
+
+func hotel_open() -> bool:
+	return _sys_bool("hotel", "is_open", [], false)
+
+
+func hotel_rooms() -> int:
+	return int(_sys_float("hotel", "room_count", [], 0.0))
+
+
+## {available, open, cost, rooms [{level, look, maxed, cost, rate}], rooms_max, room_cost,
+## guests, night_income, per_min, paid, night_s, level_max}.
+func hotel_state() -> Dictionary:
+	return _sys_dict("hotel", "state", [], {})
+
+
+func hotel_buy_open() -> bool:
+	return _sys_bool("hotel", "open_hotel", [], false)
+
+
+func hotel_buy_room() -> bool:
+	return _sys_bool("hotel", "buy_room", [], false)
+
+
+func hotel_buy_level(i: int) -> bool:
+	return _sys_bool("hotel", "buy_level", [i], false)
+
+
+# ---------------------------------------------------------------- Izzat (Stage 4, 22 Dec) -> module "izzat"
+## {on, pts, earned, perks [{id, level, max, cost, can, pct}]}.
+func izzat_state() -> Dictionary:
+	return _sys_dict("izzat", "state", [], {"on": false})
+
+
+func izzat_buy(id: String) -> bool:
+	return _sys_bool("izzat", "buy", [id], false)
+
+
+## Year one, Stage 4: the hotel may be opened this month.
+func year_hotel_ok() -> bool:
+	return _sys_bool("year", "hotel_ok", [], false)
+
+
+## Year one, Stage 4: some month so far had `flag` true ("stars", "izzat").
+func year_flag_on(flag: String) -> bool:
+	return _sys_bool("year", "flag_on", [flag], false)
+
+
+## Year one, Stage 4: the month's price dial alone (1.0 while the year is off).
+func year_dial() -> float:
+	return _sys_float("year", "cost_mult", [], 1.0)
+
+
 func staff_kept() -> bool:
 	return _sys_bool("staff", "kept", [], true)
 

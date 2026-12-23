@@ -88,6 +88,11 @@ export class DayNight extends Node {
   _look = '';
   _look_key = '';
   _look_t = 0.0;
+  // Stage 4 (22 Dec): the fog night ("fog" look): at night the sky and the
+  // ambient light blend this far toward FOG_COLOR (a hazy grey); by day a little.
+  static FOG_COLOR = new Color(0.62, 0.65, 0.70);
+  static FOG_NIGHT = 0.55;
+  static FOG_DAY = 0.15;
 
   constructor() {
     super();
@@ -242,6 +247,11 @@ export class DayNight extends Node {
       }
       this.env.ambient_light_energy = float(k['amb_energy']) * (this.low ? float(k['low_amb']) : 1.0);
       this.env.background_color = k['bg'];
+      if (this._look === 'fog') {
+        const f = lerpf(DayNight.FOG_DAY, DayNight.FOG_NIGHT, this.night);
+        this.env.background_color = k['bg'].lerp(DayNight.FOG_COLOR.darkened(lerpf(0.0, 0.55, this.night)), f);
+        this.env.ambient_light_color = this.env.ambient_light_color.lerp(DayNight.FOG_COLOR, f * 0.6);
+      }
     }
     if (this.fairy != null) {
       this.fairy.set_brightness(lerpf(this._fairy_low.x, this._fairy_low.y, this.night), 1.0);

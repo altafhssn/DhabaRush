@@ -87,7 +87,8 @@ RETURN_FUNCS = [("scripts/v3/world/layout3.gd", ["station_model", "stage_world_m
                 ("scripts/v3/world/waiter.gd", ["_wanted_tray"])]
 # Lists of which every existing id is used (random or per-kind picks).
 PICK_CONSTS = [("scripts/v3/world/traffic.gd", ["K_MODELS"]),
-               ("scripts/v3/world/layout3.gd", ["PASS_ITEM_MODELS"])]
+               ("scripts/v3/world/layout3.gd", ["PASS_ITEM_MODELS"]),
+               ("scripts/v3/world/hotel_node.gd", ["LOOK_MODELS"])]
 # Fallback lists: CharacterRig.first_existing() -> only the first existing id loads.
 FALLBACK_CONSTS = [("scripts/v3/world/sim.gd", ["TRAVELLER_MODELS", "MORE_TRAVELLERS", "FILL_MODELS",
                                                 "BARAAT_MODELS", "SCRIPTED_MODELS"]),

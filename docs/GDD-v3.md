@@ -594,6 +594,29 @@ The Family Dhaba costs 12,000 in a year game (×1.2, Stage 0) and is locked unti
 
 Not built: new festival models (lanterns, flags, idols are deliberately absent), Izzat, the per-menu-place star tracks for the move.
 
+### Months 7 to 9, October to December (Stage 4, 22 and 23 Dec)
+
+Built as Stage 4 of [the year-one plan](year-one/build-plan.md), in both games. Owner's choices of 22 Dec: simple 3D hotel rooms, small Izzat perks, festivals as in Stage 3 (the guest rush with its own name, look and lines). December's second partner is a scripted offer, so the month can always be finished.
+
+| | October | November | December |
+|---|---|---|---|
+| Festival (HUD button) | Navratri (GARBA) | Diwali (DIWALI) | The fog night (FOG) |
+| Look | pink, gold and green bulbs | warm gold bulbs | grey haze, thicker after dark; no bulbs |
+| Goals | 8 tables; 4 waiters; Pinky a junior partner; Lv 100; 126 guests | open the hotel; decide the Diwali bonus; Lv 140; 126 guests | 4 hotel rooms; 2 partners; Lv 180; 126 guests |
+| Opens | tables 6 to 8, the 4th waiter, the first partner | the hotel (one room) | hotel rooms 2 to 4, the second partner, Izzat |
+| Price factor | ×1.066 | ×0.882 | ×0.342 |
+| Level cap | 200 | 240 | 280 |
+
+**Scripted partner offers.** Two minutes into October Pinky is offered junior partnership; in December the most loyal worker who is not a partner is. MAKE PARTNER costs 12 minutes of takings (the ordinary offer stays at 20). NOT YET brings the offer back after 4 minutes of play. The offer replaces a waiting thank-you.
+
+**The Highway Hotel (from November, needs the Family Dhaba).** Four rooms on the roof behind the signboard; a tap there, or the month card's HOTEL button, opens its card. Opening costs 24,000 and brings one room. Rooms 2 to 4 cost 13,000, 20,000 and 32,000 × the price multiplier × the month's factor (about 9,000, 14,000 and 22,000 in December). Each level costs 2,000 × 1.6 a level × the same two factors (about 3,500 to 14,000 in November, 1,400 to 5,600 in December). A room has 5 levels and three looks: a charpai on the roof (level 1), a cot under a tin roof (3), a room with a fan (5). A night's guests are 0.35 × the travellers a minute and take the best rooms first; a level 1 room pays 600 × the price multiplier a night, × 1.5 a level. They pay at dawn of each 10-minute day, with a toast. The hotel counts in the income rate and the away pay, not in the reward rate.
+
+**Izzat (from December).** Earned from festival steps (1, 2, 3), each month's books (3) and each recipe star (1); on the day it opens, closed months and earned stars are paid back. Spent on three perks of 3 levels at 10, 20 and 40 Izzat: QUICK HANDS (cooks 4 % faster a level), FAST FEET (waiters 4 %), GOOD NAME (prices 3 %). Opened from the IZZAT button on the month card.
+
+**Measured in the real game (22 and 23 Dec).** The same test player (non-stop, no adverts) played April to September in 61, 66, 53, 73, 55 and 52 minutes, then October 50, November 46 and December 50: 8.4 hours for nine months, every month inside the 45 to 75 minute mark, November only just. On the first numbers October took 80 minutes (the partner cost 20 minutes of takings), the full hotel paid about 8 % of takings, December's rooms were bought in 2 seconds and 8 of the 9 Izzat levels at once; the owner then chose the prices above. With them the four rooms took 11 minutes of December and the hotel reached about a fifth of the income rate. The Izzat back pay (92) buys 6 of the 9 levels; the last three cost 40 each and a month earns about 12, so most players will not finish them within the year. November and December were timed from the saved start of November.
+
+Not built: a vrat thali menu, sound for the hotel, hotel rooms that take time to build.
+
 ### Friend visits
 
 <!-- added 29 Nov 2026: step 1 of docs/visits, built but switched off until the studio has a visits server -->

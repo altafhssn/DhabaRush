@@ -199,6 +199,9 @@ const GiftPopupScript := preload("res://scripts/v3/ui/gift_popup.gd")
 const YearPopupScript := preload("res://scripts/v3/ui/year_popup.gd")
 ## Year one, Stage 2 (17 Dec): the TEAM card (staff moments, hearts).
 const TeamPopupScript := preload("res://scripts/v3/ui/team_popup.gd")
+## Year one, Stage 4 (22 Dec): the HIGHWAY HOTEL and IZZAT cards.
+const HotelPopupScript := preload("res://scripts/v3/ui/hotel_popup.gd")
+const IzzatPopupScript := preload("res://scripts/v3/ui/izzat_popup.gd")
 const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
 const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
 const NeighboursScript := preload("res://scripts/v3/ui/neighbours_popup.gd")
@@ -262,6 +265,9 @@ var year_popup: YearPopupScript
 ## Stage 2: popup "team", opened by the HUD's TEAM (open_team()) and by the
 ## month card's DECIDE on the festival bonus (open_team("bonus")).
 var team_popup: TeamPopupScript
+## Stage 4: popups "hotel" (open_hotel()) and "izzat" (open_izzat()).
+var hotel_popup: HotelPopupScript
+var izzat_popup: IzzatPopupScript
 var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
 ## scripts/v3/ui/quit_popup.gd).
@@ -544,6 +550,16 @@ func _ready() -> void:
 	_popup_root.add_child(team_popup)
 	team_popup.close_pressed.connect(_on_popup_x)
 	team_popup.answered.connect(_on_team_answered)
+	hotel_popup = HotelPopupScript.new()
+	hotel_popup.name = "HotelPopup"
+	_popup_root.add_child(hotel_popup)
+	hotel_popup.close_pressed.connect(_on_popup_x)
+	hotel_popup.bought.connect(func(what: String) -> void: button_pressed.emit("hotel_" + what))
+	izzat_popup = IzzatPopupScript.new()
+	izzat_popup.name = "IzzatPopup"
+	_popup_root.add_child(izzat_popup)
+	izzat_popup.close_pressed.connect(_on_popup_x)
+	izzat_popup.bought.connect(func(id: String) -> void: button_pressed.emit("izzat_" + id))
 
 	# C5.2 / C6.1 / C6.3: the promotion carry-over popup.
 	promo_popup = PromoPopupScript.new()
@@ -1060,7 +1076,31 @@ func _on_year_started(month: int) -> void:
 ## TEAM card's bonus.
 func _on_year_decide(kind: String) -> void:
 	_hide_popup()
-	open_team.call_deferred("bonus" if kind == "bonus" else "team")
+	# Stage 4: HOTEL on a hotel / rooms goal, IZZAT on the card's header.
+	if kind == "hotel" or kind == "rooms":
+		open_hotel.call_deferred()
+	elif kind == "izzat":
+		open_izzat.call_deferred()
+	else:
+		open_team.call_deferred("bonus" if kind == "bonus" else "team")
+
+
+## Stage 4: the HIGHWAY HOTEL card (also a tap on the hotel in the world).
+func open_hotel() -> bool:
+	if current_popup != "":
+		return false
+	hotel_popup.open()
+	_show_popup("hotel")
+	return true
+
+
+## Stage 4: the IZZAT card.
+func open_izzat() -> bool:
+	if current_popup != "":
+		return false
+	izzat_popup.open()
+	_show_popup("izzat")
+	return true
 
 
 ## Stage 2: the TEAM card; "bonus" shows the month's festival bonus first.
@@ -1426,6 +1466,10 @@ func _hide_popup() -> void:
 			year_popup.close()
 		"team":
 			team_popup.close()
+		"hotel":
+			hotel_popup.close()
+		"izzat":
+			izzat_popup.close()
 		"promo":
 			promo_popup.close()
 	if _dim_tw != null and _dim_tw.is_valid():
@@ -1791,6 +1835,8 @@ func _on_world_tapped(tap_id: String, _world_pos: Vector3 = Vector3.ZERO) -> voi
 		_on_bubble_tapped()
 	elif tap_id == "tandoor_slab" or tap_id.ends_with("_slab"):
 		open_daftar("build")
+	elif tap_id == "hotel":
+		open_hotel()   # Year one, Stage 4: the hotel on the rear terrace
 	elif tap_id.begins_with("build:"):
 		open_daftar("build")
 		Game.log_build_prompt(tap_id.substr(6), "pad")
@@ -1944,7 +1990,7 @@ func _on_dim_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_popup_dim.accept_event()
 			# Only settings and the phone close on an outside tap; offers need their X.
-			if current_popup in ["settings", "phone", "gift", "year", "team"] and not lock_close:
+			if current_popup in ["settings", "phone", "gift", "year", "team", "hotel", "izzat"] and not lock_close:
 				_hide_popup()
 
 

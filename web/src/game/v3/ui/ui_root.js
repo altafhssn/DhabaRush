@@ -30,6 +30,8 @@ import { QuitPopup } from './quit_popup.js';
 import { GiftPopup } from './gift_popup.js';
 import { YearPopup } from './year_popup.js';
 import { TeamPopup } from './team_popup.js';
+import { HotelPopup } from './hotel_popup.js';
+import { IzzatPopup } from './izzat_popup.js';
 import { VisitCard } from './visit_card.js';
 import { VisitHud } from './visit_hud.js';
 import { NeighboursPopup } from './neighbours_popup.js';
@@ -289,6 +291,8 @@ export class UiRoot extends CanvasLayer {
   static get YearPopupScript() { return YearPopup; }
   // Year one, Stage 2 (17 Dec): the TEAM card (staff moments, hearts).
   static get TeamPopupScript() { return TeamPopup; }
+  static get HotelPopupScript() { return HotelPopup; }
+  static get IzzatPopupScript() { return IzzatPopup; }
   static get VisitCardScript() { return VisitCard; }
   static get VisitHudScript() { return VisitHud; }
   static get NeighboursScript() { return NeighboursPopup; }
@@ -628,6 +632,17 @@ export class UiRoot extends CanvasLayer {
     this._popup_root.add_child(this.team_popup);
     this.team_popup.close_pressed.connect(this.cb('_on_popup_x'));
     this.team_popup.answered.connect(this.cb('_on_team_answered'));
+    // Year one, Stage 4 (22 Dec): the HIGHWAY HOTEL and IZZAT cards.
+    this.hotel_popup = new HotelPopup();
+    this.hotel_popup.name = 'HotelPopup';
+    this._popup_root.add_child(this.hotel_popup);
+    this.hotel_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.hotel_popup.bought.connect((what) => this.button_pressed.emit('hotel_' + what));
+    this.izzat_popup = new IzzatPopup();
+    this.izzat_popup.name = 'IzzatPopup';
+    this._popup_root.add_child(this.izzat_popup);
+    this.izzat_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.izzat_popup.bought.connect((id) => this.button_pressed.emit('izzat_' + id));
 
     // C5.2 / C6.1 / C6.3: the promotion carry-over popup.
     this.promo_popup = new PromoPopup();
@@ -1213,7 +1228,34 @@ export class UiRoot extends CanvasLayer {
    *  TEAM card's bonus. */
   _on_year_decide(kind) {
     this._hide_popup();
-    this.call_deferred('open_team', kind === 'bonus' ? 'bonus' : 'team');
+    // Stage 4: HOTEL on a hotel / rooms goal, IZZAT on the card's header.
+    if (kind === 'hotel' || kind === 'rooms') {
+      this.call_deferred('open_hotel');
+    } else if (kind === 'izzat') {
+      this.call_deferred('open_izzat');
+    } else {
+      this.call_deferred('open_team', kind === 'bonus' ? 'bonus' : 'team');
+    }
+  }
+
+  /** Stage 4: the HIGHWAY HOTEL card (also a tap on the hotel in the world). */
+  open_hotel() {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    this.hotel_popup.open();
+    this._show_popup('hotel');
+    return true;
+  }
+
+  /** Stage 4: the IZZAT card. */
+  open_izzat() {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    this.izzat_popup.open();
+    this._show_popup('izzat');
+    return true;
   }
 
   /** Stage 2: the TEAM card; "bonus" shows the month's festival bonus first. */
@@ -1646,6 +1688,12 @@ export class UiRoot extends CanvasLayer {
       case 'team':
         this.team_popup.close();
         break;
+      case 'hotel':
+        this.hotel_popup.close();
+        break;
+      case 'izzat':
+        this.izzat_popup.close();
+        break;
       case 'promo':
         this.promo_popup.close();
         break;
@@ -2076,6 +2124,8 @@ export class UiRoot extends CanvasLayer {
       this._on_bubble_tapped();
     } else if (tap_id === 'tandoor_slab' || tap_id.ends_with('_slab')) {
       this.open_daftar('build');
+    } else if (tap_id === 'hotel') {
+      this.open_hotel();   // Year one, Stage 4: the hotel on the rear terrace
     } else if (tap_id.begins_with('build:')) {
       this.open_daftar('build');
       Game.log_build_prompt(tap_id.substr(6), 'pad');
@@ -2269,7 +2319,7 @@ export class UiRoot extends CanvasLayer {
       if (mb.pressed && mb.button_index === MOUSE_BUTTON_LEFT) {
         this._popup_dim.accept_event();
         // Only settings and the phone close on an outside tap; offers need their X.
-        if (['settings', 'phone', 'gift', 'year', 'team'].has(this.current_popup) && !this.lock_close) {
+        if (['settings', 'phone', 'gift', 'year', 'team', 'hotel', 'izzat'].has(this.current_popup) && !this.lock_close) {
           this._hide_popup();
         }
       }

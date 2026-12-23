@@ -374,6 +374,10 @@ export class BaraatEvent extends RefCounted {
     const amount = this._reward(i);
     this.claimed[i] = true;
     this.game.add_reward(amount, 'event');
+    // Year one, Stage 4: a festival step pays Izzat too (module "izzat", once open).
+    if (this._id !== ID && this.game.has_method('system') && this.game.system('izzat') != null) {
+      this.game.system('izzat').on_event_step(i);
+    }
     Analytics.event('event_reward', { id: this._id, step: i + 1 });
     return amount;
   }

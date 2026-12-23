@@ -146,6 +146,11 @@ func _claims() -> void:
 		var std: Dictionary = (bs.get("options", []) as Array)[1]
 		if bool(std.get("can", false)) and bool(game.call("staff_answer", "bonus", "standard")):
 			print("[pace] bonus standard at %.1f min" % (float(game.call("year_state").get("play_s", 0.0)) / 60.0))
+	# Stage 4: spend Izzat on the cheapest perk it can
+	if game.has_method("izzat_state"):
+		for p in ((game.call("izzat_state") as Dictionary).get("perks", []) as Array):
+			if bool((p as Dictionary).get("can", false)) and bool(game.call("izzat_buy", str((p as Dictionary)["id"]))):
+				print("[pace] izzat perk %s" % str((p as Dictionary)["id"]))
 	var m: Dictionary = game.call("staff_moment") if game.has_method("staff_moment") else {}
 	if not m.is_empty():
 		var opts: Array = m.get("options", [])
@@ -154,8 +159,18 @@ func _claims() -> void:
 			if bool((o as Dictionary).get("can", false)):
 				pick = str((o as Dictionary)["id"])
 				break
+		# Stage 4: a partner offer during a partners goal waits while it saves up
+		if str(m["kind"]) == "partner" and pick != "make" and _partner_goal_open():
+			pick = ""
 		if pick != "" and bool(game.call("staff_answer", str(m["kind"]), pick)):
 			print("[pace] moment %s -> %s" % [str(m["kind"]), pick])
+
+
+func _partner_goal_open() -> bool:
+	for g in ((game.call("year_state") as Dictionary).get("goals", []) as Array):
+		if str((g as Dictionary).get("kind", "")) == "partners" and not bool((g as Dictionary).get("done", false)):
+			return true
+	return false
 
 
 ## [cost, callable] for everything on sale now.
@@ -185,6 +200,13 @@ func _offers() -> Array:
 		out.append([float(game.call("table_cost")), func() -> bool: return bool(game.call("buy_table"))])
 	if bool(game.call("can_hire_galla")):
 		out.append([float(game.call("galla_hire_cost")), func() -> bool: return bool(game.call("buy_galla_hire"))])
+	# Stage 4: hotel room levels
+	var hs: Dictionary = game.call("hotel_state") if game.has_method("hotel_state") else {}
+	var rooms: Array = hs.get("rooms", []) if hs.get("rooms", []) is Array else []
+	for i in rooms.size():
+		if not bool((rooms[i] as Dictionary).get("maxed", true)):
+			var ri: int = i
+			out.append([float((rooms[i] as Dictionary).get("cost", 0.0)), func() -> bool: return bool(game.call("hotel_buy_level", ri))])
 	return out
 
 
@@ -269,6 +291,22 @@ func _goal_buy(st: Dictionary) -> Array:
 				var rs: Dictionary = game.call("renovation_state")
 				if bool(rs.get("unlocked", false)):
 					return [float(rs.get("cost", 0.0)), func() -> bool: return bool(game.call("renovate"))]
+			# Stage 4: the hotel and its rooms
+			"hotel":
+				var hs: Dictionary = game.call("hotel_state")
+				if bool(hs.get("available", false)) and not bool(hs.get("open", false)):
+					return [float(hs.get("cost", 0.0)), func() -> bool: return bool(game.call("hotel_buy_open"))]
+			"partners":
+				# the scripted partner offer: save up its price, then say yes
+				var pm: Dictionary = game.call("staff_moment")
+				if str(pm.get("kind", "")) == "partner":
+					for o in (pm.get("options", []) as Array):
+						if str((o as Dictionary)["id"]) == "make":
+							return [float((o as Dictionary)["cost"]), func() -> bool: return bool(game.call("staff_answer", "partner", "make"))]
+			"rooms":
+				var hs2: Dictionary = game.call("hotel_state")
+				if bool(hs2.get("open", false)) and float(hs2.get("room_cost", 0.0)) > 0.0:
+					return [float(hs2.get("room_cost", 0.0)), func() -> bool: return bool(game.call("hotel_buy_room"))]
 	return []
 
 

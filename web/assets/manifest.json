@@ -1,10 +1,10 @@
 {
  "format": 1,
- "version": "8eba4b9-1575fbb9db",
+ "version": "c53206d-18535ff817",
  "base": "urls are relative to web/ (the page's folder)",
- "total_bytes": 12635214,
- "boot_bytes": 9756406,
- "count": 183,
+ "total_bytes": 12721759,
+ "boot_bytes": 9842951,
+ "count": 186,
  "shared": {
   "palette": "assets/textures/palette.png",
   "splash": "assets/textures/boot_splash.png",
@@ -217,7 +217,7 @@
    "bytes": 91252,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:4001"
+   "from": "v3/world/sim.gd:4006"
   },
   "res://assets/models/family_table.glb": {
    "url": "assets/models/family_table.glb",
@@ -321,7 +321,7 @@
    "bytes": 43320,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3989"
+   "from": "v3/world/sim.gd:3994"
   },
   "res://assets/models/growth_sand.glb": {
    "url": "assets/models/growth_sand.glb",
@@ -378,6 +378,30 @@
    "boot": true,
    "palette": true,
    "from": "v3/world/hoarding_node.gd:46"
+  },
+  "res://assets/models/hotel_room_1.glb": {
+   "url": "assets/models/hotel_room_1.glb",
+   "type": "glb",
+   "bytes": 25308,
+   "boot": true,
+   "palette": true,
+   "from": "hotel_node.gd LOOK_MODELS"
+  },
+  "res://assets/models/hotel_room_2.glb": {
+   "url": "assets/models/hotel_room_2.glb",
+   "type": "glb",
+   "bytes": 33280,
+   "boot": true,
+   "palette": true,
+   "from": "hotel_node.gd LOOK_MODELS"
+  },
+  "res://assets/models/hotel_room_3.glb": {
+   "url": "assets/models/hotel_room_3.glb",
+   "type": "glb",
+   "bytes": 18824,
+   "boot": true,
+   "palette": true,
+   "from": "hotel_node.gd LOOK_MODELS"
   },
   "res://assets/models/kadai_station.glb": {
    "url": "assets/models/kadai_station.glb",
@@ -857,7 +881,7 @@
    "bytes": 1625004,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3995"
+   "from": "v3/world/sim.gd:4000"
   },
   "res://assets/models/tandoor_lock.glb": {
    "url": "assets/models/tandoor_lock.glb",
@@ -865,7 +889,7 @@
    "bytes": 55728,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:4077"
+   "from": "v3/world/sim.gd:4084"
   },
   "res://assets/models/tandoor_station.glb": {
    "url": "assets/models/tandoor_station.glb",
@@ -1122,7 +1146,7 @@
   },
   "res://data/economy_v3.json": {
    "url": "assets/data/data/economy_v3.json",
-   "bytes": 84936,
+   "bytes": 94069,
    "type": "json",
    "boot": true
   },

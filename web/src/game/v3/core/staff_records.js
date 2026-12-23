@@ -58,9 +58,11 @@ const STAY_MIN_DAYS = 3;
 const MOMENT_AFTER_S = 600.0;
 // Stage 3: a month's scripted stay offer comes this far into its play.
 const STORY_AFTER_S = 120.0;
+// Stage 4: a declined story partner offer comes back this much later (play).
+const STORY_AGAIN_S = 240.0;
 const RATE_FLOOR = 30.0;
 const DEF = {
-  hike_minutes: 5.0, partner_minutes: 20.0, partner_cut: 0.1, stay_minutes: 5.0,
+  hike_minutes: 5.0, partner_minutes: 20.0, story_partner_minutes: 12.0, partner_cut: 0.1, stay_minutes: 5.0,
   bonus_minutes: [0.0, 3.0, 6.0], gift_box_minutes: 2.0, partner_hours: 2.0, partner_rate: 0.1,
   cap_hours_max: 10.0, rate_max: 0.55,
 };
@@ -100,6 +102,7 @@ export class StaffRecords extends RefCounted {
   bonus = {};             // year month (str) -> "none" | "standard" | "generous"
   gen_month = 0;          // the month a generous bonus speeds up (0 = none)
   kept_m = {};            // Stage 3: year month (str) -> the story stay's answer
+  sp_next = 0.0;          // Stage 4: month play seconds before the next story partner offer
   _t = 0.0;
   _quote = {};            // option id -> price as last shown
 
@@ -113,7 +116,7 @@ export class StaffRecords extends RefCounted {
     }
     return {
       w: ddup(this.workers, true), m: ddup(this.moment, true), md: this.moment_day, stay_day: this.stay_day,
-      bonus: ddup(this.bonus), gen_m: this.gen_month, kept: ddup(this.kept_m),
+      bonus: ddup(this.bonus), gen_m: this.gen_month, kept: ddup(this.kept_m), sp_next: this.sp_next,
     };
   }
 
@@ -134,6 +137,7 @@ export class StaffRecords extends RefCounted {
     this.gen_month = int(dget(d, 'gen_m', 0));
     const kv = dget(d, 'kept', {});
     this.kept_m = is_dict(kv) ? ddup(kv) : {};
+    this.sp_next = float(dget(d, 'sp_next', 0.0));
     this._quote = {};
     this._t = SYNC_S;   // sync at the first tick
   }
@@ -146,6 +150,7 @@ export class StaffRecords extends RefCounted {
     this.bonus = {};
     this.gen_month = 0;
     this.kept_m = {};
+    this.sp_next = 0.0;
     this._quote = {};
     this._t = SYNC_S;
   }
@@ -383,6 +388,8 @@ export class StaffRecords extends RefCounted {
           }
           r['partner'] = true;
           print(fmt('[staff] %s is a junior partner (%d)', str(r['name']), this.partners()));
+        } else if (bool(dget(this.moment, 'story', false))) {
+          this.sp_next = float(dget(this.game.call('year_state'), 'play_s', 0.0)) + STORY_AGAIN_S;
         }
         break;
       case 'thanks':
@@ -593,7 +600,7 @@ export class StaffRecords extends RefCounted {
     }
     // Stage 3: the month's story offer may replace a waiting thank-you (an
     // unanswered thank-you must not hold up the month's goal).
-    if ((dempty(this.moment) || str(dget(this.moment, 'kind', '')) === 'thanks') && this._story_due()) {
+    if ((dempty(this.moment) || str(dget(this.moment, 'kind', '')) === 'thanks') && (this._story_due() || this._story_partner_due())) {
       return;
     }
     if (!dempty(this.moment)) {
@@ -775,6 +782,49 @@ export class StaffRecords extends RefCounted {
     return true;
   }
 
+  /** Stage 4: gives the month's scripted partner offer when it is due (true = given). */
+  _story_partner_due() {
+    const md = this.game.has_method('year_month_data') ? this.game.call('year_month_data') : {};
+    const sp = dget(md, 'story_partner', null);
+    if (!is_dict(sp)) {
+      return false;
+    }
+    if (this.partners() >= mini(MAX_PARTNERS, int(dget(md, 'partners_max', 0)))) {
+      return false;
+    }
+    const play = float(dget(this.game.call('year_state'), 'play_s', 0.0));
+    if (play < STORY_AFTER_S || play < this.sp_next) {
+      return false;
+    }
+    let key = '';
+    if (str(dget(sp, 'pick', '')) === 'loyal') {
+      let best = -1;
+      const keys = dkeys(this.workers);
+      keys.gsort();
+      for (const k of keys) {
+        const r0 = this.workers[k];
+        if (bool(dget(r0, 'on', false)) && !bool(dget(r0, 'partner', false)) && int(dget(r0, 'loy', 0)) > best) {
+          best = int(dget(r0, 'loy', 0));
+          key = str(k);
+        }
+      }
+    } else {
+      key = this._story_worker(str(dget(sp, 'name', '')), str(dget(sp, 'station', '')));
+      if (key !== '' && bool(dget(this.workers[key], 'partner', false))) {
+        key = '';
+      }
+    }
+    if (key === '') {
+      return false;
+    }
+    this.moment = {kind: 'partner', key: key, story: true, m: this._month()};
+    print(fmt('[staff] story partner offer for %s (%s)', str(this.workers[key]['name']), key));
+    Analytics.event('staff_moment_new', {kind: 'story_partner', month: this._month()});
+    this._emit();
+    this.game.request_save();
+    return true;
+  }
+
   /** The record of the worker called `nm` (on the floor; a cook of `station`
    *  first), else the first cook of `station` ("" = none). */
   _story_worker(nm, station) {
@@ -841,6 +891,9 @@ export class StaffRecords extends RefCounted {
       case 'partner':
         out['title'] = nm.to_upper();
         out['text'] = fmt('%s has run %s for six months. Make %s a junior partner?', nm, this._place_text(key, false), nm);
+        if (bool(dget(m, 'story', false))) {
+          out['text'] = fmt("%s has been with us through every rush, Bhaiya. Make %s a junior partner? Partners keep 10 %% of the takings they earn and keep things running while you're away.", nm, nm);
+        }
         opts = [this._opt('make', 'MAKE PARTNER', 'partner'), this._opt('no', 'NOT YET', '')];
         break;
       case 'thanks':
@@ -962,7 +1015,7 @@ export class StaffRecords extends RefCounted {
         mins = float(this._cfg('stay_minutes'));
         break;
       case 'partner':
-        mins = float(this._cfg('partner_minutes'));
+        mins = float(this._cfg(bool(dget(this.moment, 'story', false)) ? 'story_partner_minutes' : 'partner_minutes'));
         break;
       case 'bonus1':
       case 'bonus2': {

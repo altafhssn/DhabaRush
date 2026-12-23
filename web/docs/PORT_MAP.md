@@ -31,6 +31,8 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/core/night_watch.gd | web/src/game/v3/core/night_watch.js | NightWatch | RefCounted | no class_name |
 | scripts/v3/core/staff_records.gd | web/src/game/v3/core/staff_records.js | StaffRecords | RefCounted | no class_name |
 | scripts/v3/core/recipe_stars.gd | web/src/game/v3/core/recipe_stars.js | RecipeStars | RefCounted | no class_name |
+| scripts/v3/core/hotel.gd | web/src/game/v3/core/hotel.js | Hotel | RefCounted | no class_name |
+| scripts/v3/core/izzat.gd | web/src/game/v3/core/izzat.js | Izzat | RefCounted | no class_name |
 | scripts/v3/core/year.gd | web/src/game/v3/core/year.js | Year | RefCounted | no class_name |
 | scripts/v3/core/offers.gd | web/src/game/v3/core/offers.js | Offers | RefCounted | no class_name |
 | scripts/v3/core/readout.gd | web/src/game/v3/core/readout.js | Readout | RefCounted | no class_name |
@@ -81,6 +83,8 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/ui/year_chip.gd | web/src/game/v3/ui/year_chip.js | YearChip | Control | no class_name |
 | scripts/v3/ui/year_popup.gd | web/src/game/v3/ui/year_popup.js | YearPopup | Control | no class_name |
 | scripts/v3/ui/team_popup.gd | web/src/game/v3/ui/team_popup.js | TeamPopup | Control | no class_name; inner class Hearts exported beside it |
+| scripts/v3/ui/hotel_popup.gd | web/src/game/v3/ui/hotel_popup.js | HotelPopup | Control | no class_name |
+| scripts/v3/ui/izzat_popup.gd | web/src/game/v3/ui/izzat_popup.js | IzzatPopup | Control | no class_name; inner class Pips exported beside it |
 | scripts/v3/ui/hire_slot.gd | web/src/game/v3/ui/hire_slot.js | HireSlot | UiWorldTag |  |
 | scripts/v3/ui/hud.gd | web/src/game/v3/ui/hud.js | Hud | CanvasLayer |  |
 | scripts/v3/ui/menu_panel.gd | web/src/game/v3/ui/menu_panel.js | MenuPanel | UiFullPanel | no class_name |
@@ -124,6 +128,7 @@ Step 3, same day: `neighbours_popup.gd`.
 | scripts/v3/world/day_night.gd | web/src/game/v3/world/day_night.js | DayNight | Node |  |
 | scripts/v3/world/dish_art.gd | web/src/game/v3/world/dish_art.js | DishArt | RefCounted |  |
 | scripts/v3/world/event_deco.gd | web/src/game/v3/world/event_deco.js | EventDeco | Node3D | no class_name |
+| scripts/v3/world/hotel_node.gd | web/src/game/v3/world/hotel_node.js | HotelNode | Node3D | no class_name |
 | scripts/v3/world/fairy_lights.gd | web/src/game/v3/world/fairy_lights.js | FairyLights | Node |  |
 | scripts/v3/world/galla_node.gd | web/src/game/v3/world/galla_node.js | GallaNode | Node3D |  |
 | scripts/v3/world/gate_board.gd | web/src/game/v3/world/gate_board.js | GateBoard | Node3D | no class_name |

@@ -1016,9 +1016,11 @@ export class MunshiNotes extends Node {
       const sm = Game.staff_moment();
       // Stage 3: the month's scripted job offer has its own chip, once a month.
       if (bool(dget(sm, "story", false))) {
-        const sk = fmt("story_stay_%d", Game.year_month());
+        // Stage 4: a story partner offer has its own line.
+        const partner = str(dget(sm, "kind", "")) === "partner";
+        const sk = fmt(partner ? "story_partner_%d" : "story_stay_%d", Game.year_month());
         if (!Game.note_seen(sk)) {
-          return this._chip_note(sk, "moment_story");
+          return this._chip_note(sk, partner ? "moment_partner" : "moment_story");
         }
       } else if (!dempty(sm) && so != null) {
         const mk = fmt("staffm_%d", int(so.get("moment_day")));
@@ -1037,6 +1039,13 @@ export class MunshiNotes extends Node {
     // Year one, Stage 3: recipe stars open (September).
     if (Game.year_stars_on() && !Game.note_seen("stars_on")) {
       return this._chip_note("stars_on", "stars_on");
+    }
+    // Year one, Stage 4: the hotel can open (November); Izzat opens (December).
+    if (Game.hotel_available() && !Game.hotel_open() && !Game.note_seen("hotel_ready")) {
+      return this._chip_note("hotel_ready", "hotel_ready");
+    }
+    if (bool(dget(Game.izzat_state(), "on", false)) && !Game.note_seen("izzat_on")) {
+      return this._chip_note("izzat_on", "izzat_on");
     }
     // Story (4 Nov): Rani points at Simran's first message once PHONE shows,
     // and answers it once the player has read it (the phone closed: calm).

@@ -25,6 +25,8 @@ signal started(month: int)
 ## Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus);
 ## Stage 3: TEAM on a "kept" goal (kind "kept": the TEAM card).
 signal decide(kind: String)
+## Stage 4: the header's IZZAT button (visible once Izzat is open).
+var izzat_button: UiButton
 
 const DESIGN := Vector2(600, 760)
 const HEAD_H := 92.0
@@ -128,6 +130,14 @@ func _build() -> void:
 	close_button.position = Vector2(DESIGN.x - 68.0, (HEAD_H - 52.0) * 0.5)
 	close_button.tapped.connect(_on_close)
 	head.add_child(close_button)
+	# Stage 4: IZZAT (the perks card), left of the title, once Izzat is open.
+	izzat_button = UiButton.new("IZZAT", UiKit.MARIGOLD, Vector2(128, 56))
+	izzat_button.name = "IzzatButton"
+	izzat_button.set_font_sizes(20)
+	izzat_button.position = Vector2(16, (HEAD_H - 56.0) * 0.5)
+	izzat_button.visible = false
+	izzat_button.tapped.connect(func() -> void: decide.emit("izzat"))
+	head.add_child(izzat_button)
 	_sub = UiKit.label_in(_body, "", Vector2(20, HEAD_H + 18.0), Vector2(DESIGN.x - 40.0, 56), 23,
 			UiKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, 0, UiKit.INK, "body")
 	_sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -238,11 +248,13 @@ func _build_rows(goals: Array) -> void:
 		prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var pay: UiButton = null
-		if str(g.get("kind", "")) in ["bonus", "kept"]:
-			# Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer).
+		if str(g.get("kind", "")) in ["bonus", "kept", "partners", "hotel", "rooms"]:
+			# Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer);
+			# Stage 4: "partners" TEAM too, "hotel" / "rooms" HOTEL (the hotel card).
 			var gk: String = str(g.get("kind", ""))
-			pay = UiButton.new("DECIDE" if gk == "bonus" else "TEAM", UiKit.SAFFRON, Vector2(150, 76))
-			pay.name = ("Decide%d" if gk == "bonus" else "Team%d") % (k + 1)
+			var cap: String = "DECIDE" if gk == "bonus" else ("HOTEL" if gk in ["hotel", "rooms"] else "TEAM")
+			pay = UiButton.new(cap, UiKit.SAFFRON, Vector2(150, 76))
+			pay.name = cap.capitalize() + str(k + 1)
 			pay.set_font_sizes(22)
 			pay.position = Vector2(w - 166.0, (rh - 76.0) * 0.5)
 			pay.tapped.connect(func() -> void: decide.emit(gk))
@@ -272,12 +284,14 @@ func refresh() -> void:
 	_his_root.visible = hisaab
 	var nm: String = str(st.get("name", ""))
 	if hisaab:
+		izzat_button.visible = false
 		if _h != DESIGN.y:
 			_sig = ""
 			_fit_height(-1)
 		_refresh_hisaab(st)
 		return
 	_title.text = nm if nm != "" else tr("THE YEAR")
+	izzat_button.visible = bool((UiKit.gcall("izzat_state", [], {}) as Dictionary).get("on", false))
 	var sub: String = tr("Month {n} of 12").replace("{n}", str(int(st.get("month", 0))))
 	if str(st.get("festival_title", "")) != "":
 		sub += "  ·  " + str(st["festival_title"])
@@ -303,9 +317,15 @@ func refresh() -> void:
 		sb.border_color = DONE_EDGE if done else UiKit.CARD.darkened(0.16)
 		var prog: Label = r["prog"]
 		var pay: UiButton = r["pay"]
-		if kind == "bonus" or kind == "kept":
+		if kind in ["bonus", "kept", "hotel"]:
 			prog.visible = done
 			prog.text = tr("DONE")
+			if pay != null:
+				pay.visible = not done
+		elif kind in ["partners", "rooms"]:
+			# Stage 4: progress beside the button while it is not done
+			prog.visible = done
+			prog.text = "%d/%d" % [int(g.get("have", 0)), int(g.get("need", 1))]
 			if pay != null:
 				pay.visible = not done
 		elif kind == "pay":

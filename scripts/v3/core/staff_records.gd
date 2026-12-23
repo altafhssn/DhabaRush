@@ -48,8 +48,14 @@ extends RefCounted
 ## limit: PAY TO STAY (+15) or RANI TALKS (free, always: the story's
 ## answer, +5); no LET GO and no time limit. The answer is kept in "kept"
 ## {month: opt}; the month's goal kind "kept" reads kept().
+## Stage 4 (22 Dec 2026): a month's story_partner ({name, station}: Pinky in
+## October; {pick: "loyal"}: the most loyal worker who is not a partner, in
+## December) is a scripted partner offer, given STORY_AFTER_S into the
+## month's play while partners() is under the month's partners_max, whatever
+## hearts, level or months served: MAKE PARTNER (story_partner_minutes) or NOT YET
+## (asked again STORY_AGAIN_S of play later). It replaces a waiting thank-you.
 ## Saved under save["sys"]["staff"]: {w, m (the moment), md (its day),
-## stay_day, bonus {month: choice}, gen_m, kept {month: opt}}.
+## stay_day, bonus {month: choice}, gen_m, kept {month: opt}, sp_next}.
 ## No class_name: Game loads this by path.
 
 const SYNC_S := 2.0
@@ -66,8 +72,10 @@ const STAY_MIN_DAYS := 3
 const MOMENT_AFTER_S := 600.0
 ## Stage 3: a month's scripted stay offer comes this far into its play.
 const STORY_AFTER_S := 120.0
+## Stage 4: a declined story partner offer comes back this much later (play).
+const STORY_AGAIN_S := 240.0
 const RATE_FLOOR := 30.0
-const DEF := {"hike_minutes": 5.0, "partner_minutes": 20.0, "partner_cut": 0.1, "stay_minutes": 5.0,
+const DEF := {"hike_minutes": 5.0, "partner_minutes": 20.0, "story_partner_minutes": 12.0, "partner_cut": 0.1, "stay_minutes": 5.0,
 		"bonus_minutes": [0.0, 3.0, 6.0], "gift_box_minutes": 2.0, "partner_hours": 2.0, "partner_rate": 0.1,
 		"cap_hours_max": 10.0, "rate_max": 0.55}
 ## Thank-you lines ({name}); English msgids (Hindi frozen).
@@ -89,6 +97,7 @@ var stay_day: int = -100000      # local day of the last stay incentive
 var bonus: Dictionary = {}       # year month (str) -> "none" | "standard" | "generous"
 var gen_month: int = 0           # the month a generous bonus speeds up (0 = none)
 var kept_m: Dictionary = {}        # Stage 3: year month (str) -> the story stay's answer
+var sp_next: float = 0.0           # Stage 4: month play seconds before the next story partner offer
 var _t: float = 0.0
 var _quote: Dictionary = {}      # option id -> price as last shown
 
@@ -101,7 +110,7 @@ func save_dict() -> Dictionary:
 	if workers.is_empty() and moment.is_empty() and bonus.is_empty():
 		return {}
 	return {"w": workers.duplicate(true), "m": moment.duplicate(true), "md": moment_day, "stay_day": stay_day,
-			"bonus": bonus.duplicate(), "gen_m": gen_month, "kept": kept_m.duplicate()}
+			"bonus": bonus.duplicate(), "gen_m": gen_month, "kept": kept_m.duplicate(), "sp_next": sp_next}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -119,6 +128,7 @@ func load_dict(d: Dictionary) -> void:
 	gen_month = int(d.get("gen_m", 0))
 	var kv: Variant = d.get("kept", {})
 	kept_m = (kv as Dictionary).duplicate() if kv is Dictionary else {}
+	sp_next = float(d.get("sp_next", 0.0))
 	_quote = {}
 	_t = SYNC_S   # sync at the first tick
 
@@ -131,6 +141,7 @@ func reset() -> void:
 	bonus = {}
 	gen_month = 0
 	kept_m = {}
+	sp_next = 0.0
 	_quote = {}
 	_t = SYNC_S
 
@@ -319,6 +330,8 @@ func answer(kind: String, opt: String) -> bool:
 					return false
 				r["partner"] = true
 				print("[staff] %s is a junior partner (%d)" % [str(r["name"]), partners()])
+			elif bool(moment.get("story", false)):
+				sp_next = float(game.call("year_state").get("play_s", 0.0)) + STORY_AGAIN_S
 		"thanks":
 			if not r.is_empty():
 				_add(r, 3)
@@ -493,7 +506,7 @@ func _check_moment() -> void:
 		return
 	# Stage 3: the month's story offer may replace a waiting thank-you (an
 	# unanswered thank-you must not hold up the month's goal).
-	if (moment.is_empty() or str(moment.get("kind", "")) == "thanks") and _story_due():
+	if (moment.is_empty() or str(moment.get("kind", "")) == "thanks") and (_story_due() or _story_partner_due()):
 		return
 	if not moment.is_empty():
 		return
@@ -640,6 +653,41 @@ func _story_due() -> bool:
 	return true
 
 
+## Stage 4: gives the month's scripted partner offer when it is due (true = given).
+func _story_partner_due() -> bool:
+	var md: Dictionary = game.call("year_month_data") if game.has_method("year_month_data") else {}
+	var sp: Variant = md.get("story_partner", null)
+	if not (sp is Dictionary):
+		return false
+	if partners() >= mini(MAX_PARTNERS, int(md.get("partners_max", 0))):
+		return false
+	var play: float = float(game.call("year_state").get("play_s", 0.0))
+	if play < STORY_AFTER_S or play < sp_next:
+		return false
+	var key: String = ""
+	if str((sp as Dictionary).get("pick", "")) == "loyal":
+		var best: int = -1
+		var keys: Array = workers.keys()
+		keys.sort()
+		for k in keys:
+			var r0: Dictionary = workers[k]
+			if bool(r0.get("on", false)) and not bool(r0.get("partner", false)) and int(r0.get("loy", 0)) > best:
+				best = int(r0.get("loy", 0))
+				key = str(k)
+	else:
+		key = _story_worker(str((sp as Dictionary).get("name", "")), str((sp as Dictionary).get("station", "")))
+		if key != "" and bool((workers[key] as Dictionary).get("partner", false)):
+			key = ""
+	if key == "":
+		return false
+	moment = {"kind": "partner", "key": key, "story": true, "m": _month()}
+	print("[staff] story partner offer for %s (%s)" % [str((workers[key] as Dictionary)["name"]), key])
+	Analytics.event("staff_moment_new", {"kind": "story_partner", "month": _month()})
+	_emit()
+	game.request_save()
+	return true
+
+
 ## The record of the worker called `nm` (on the floor; a cook of `station`
 ## first), else the first cook of `station` ("" = none).
 func _story_worker(nm: String, station: String) -> String:
@@ -694,6 +742,8 @@ func _present(m: Dictionary) -> Dictionary:
 		"partner":
 			out["title"] = nm.to_upper()
 			out["text"] = "%s has run %s for six months. Make %s a junior partner?" % [nm, _place_text(key, false), nm]
+			if bool(m.get("story", false)):
+				out["text"] = "%s has been with us through every rush, Bhaiya. Make %s a junior partner? Partners keep 10 %% of the takings they earn and keep things running while you're away." % [nm, nm]
 			opts = [_opt("make", "MAKE PARTNER", "partner"), _opt("no", "NOT YET", "")]
 		"thanks":
 			out["title"] = nm.to_upper()
@@ -797,7 +847,7 @@ func _price(which: String) -> float:
 		"stay":
 			mins = float(_cfg("stay_minutes"))
 		"partner":
-			mins = float(_cfg("partner_minutes"))
+			mins = float(_cfg("story_partner_minutes" if bool(moment.get("story", false)) else "partner_minutes"))
 		"bonus1", "bonus2":
 			var bm: Variant = _cfg("bonus_minutes")
 			var arr: Array = bm if bm is Array else [0.0, 3.0, 6.0]

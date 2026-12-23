@@ -264,6 +264,8 @@ func _ready() -> void:
 	# (directly: UiKit.gconnect drops a signal's arguments)
 	if Game.has_signal("star_earned"):
 		Game.star_earned.connect(_on_star_earned)
+	if Game.has_signal("hotel_paid"):
+		Game.hotel_paid.connect(_on_hotel_paid)
 	refresh_phone()
 	set_process(true)
 
@@ -1415,6 +1417,11 @@ func _on_star_earned(dish: String, n: int) -> void:
 	var nm: String = str(UiKit.gcall("dish_name", [dish.get_slice(".", 0), dish], dish))
 	var t: String = tr("Recipe star! {dish}: star {n}.") if n > 1 else tr("Recipe star! {dish} earned its first star.")
 	toast(t.replace("{dish}", nm).replace("{n}", str(n)))
+
+
+## Year one, Stage 4: the hotel's guests paid at dawn (Game.hotel_paid).
+func _on_hotel_paid(amount: float, _guests: float) -> void:
+	toast(tr("Dawn: the hotel guests paid {money}.").replace("{money}", Fmt.money(amount)))
 
 
 ## Stage 2: TEAM follows Game.staff_on(); its "!" while a moment or the
