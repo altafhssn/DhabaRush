@@ -19,6 +19,11 @@ extends RefCounted
 ##    Game.hotel_paid(amount, guests) fires for the toast. per_min() goes into
 ##    the HUD rate and the away pay (Game.rate_per_min / real_income_per_min),
 ##    never into the reward rate.
+## Stage 5 (23 Dec 2026; owner: "build a new one"): the move to the next highway
+## leaves the hotel with the old dhaba (its pay is part of the branch, module
+## "branch") and the new highway gets its own to open from the month without
+## hotel_wait. year.hotel.at.<location id> may replace any number above for
+## that highway.
 ## No class_name: Game loads this by path. Saved under save["sys"]["hotel"]:
 ## {open, rooms [levels], paid}.
 
@@ -65,6 +70,14 @@ func reset() -> void:
 	rooms = []
 	paid = 0.0
 	_last_phase = -1.0
+
+
+## Stage 5: the old hotel stays behind with the old dhaba.
+func on_promoted(kind: String) -> void:
+	if kind == "move" and _year():
+		if opened:
+			print("[hotel] the old hotel stays with the old dhaba (%d rooms)" % rooms.size())
+		reset()
 
 
 func tick(delta: float) -> void:
@@ -272,8 +285,15 @@ func _cfg(key: String) -> Variant:
 	var e: Variant = game.get("eco") if game != null else null
 	if e is Dictionary:
 		var y: Variant = (e as Dictionary).get("year", null)
-		if y is Dictionary and (y as Dictionary).get("hotel") is Dictionary and ((y as Dictionary)["hotel"] as Dictionary).has(key):
-			return ((y as Dictionary)["hotel"] as Dictionary)[key]
+		if y is Dictionary and (y as Dictionary).get("hotel") is Dictionary:
+			var h: Dictionary = (y as Dictionary)["hotel"]
+			var at: Variant = h.get("at", null)
+			if at is Dictionary and game.has_method("location_id"):
+				var here: Variant = (at as Dictionary).get(str(game.call("location_id")), null)
+				if here is Dictionary and (here as Dictionary).has(key):
+					return (here as Dictionary)[key]
+			if h.has(key):
+				return h[key]
 	return DEF[key]
 
 

@@ -146,6 +146,43 @@ func reset() -> void:
 	_t = SYNC_S
 
 
+## Stage 5: the move to the next highway. The branch's manager (Pinky) stays at
+## the old dhaba: her record leaves the counter ("branch:<counter>", off the
+## floor; a partner stays a partner), and the counter's other cooks keep their
+## records under the names of the new line-up (module "branch" cook_name()).
+func on_promoted(kind: String) -> void:
+	if kind != "move" or not game.has_method("branch_on") or not bool(game.call("branch_on")):
+		return
+	var boss: String = str((game.call("branch_state") as Dictionary).get("manager", ""))
+	for sid in game.station_ids():
+		var id: String = str(sid)
+		var old: Dictionary = {}
+		var mine: bool = false
+		for key in workers.keys():
+			if not str(key).begins_with("cook:%s:" % id):
+				continue
+			var r: Dictionary = workers[key]
+			if str(r.get("name", "")) == boss:
+				mine = true
+			old[str(r.get("name", ""))] = r
+		if not mine:
+			continue
+		for key in workers.keys():
+			if str(key).begins_with("cook:%s:" % id):
+				workers.erase(key)
+		var b: Dictionary = old[boss]
+		b["on"] = false
+		workers["branch:" + id] = b
+		for k in 3:
+			var nm: String = str(game.station_staff_name(id, k))
+			if old.has(nm) and nm != boss:
+				workers["cook:%s:%d" % [id, k]] = old[nm]
+				old.erase(nm)
+		if str(moment.get("key", "")).begins_with("cook:%s:" % id):
+			moment = {}
+		print("[staff] %s stays to run the old dhaba" % boss)
+
+
 func tick(delta: float) -> void:
 	_t += delta
 	if _t < SYNC_S:

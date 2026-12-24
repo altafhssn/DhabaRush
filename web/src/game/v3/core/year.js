@@ -29,6 +29,11 @@
 // stay on), story_stay (module "staff"), and reset "renovated" with dial_pre,
 // band_pre, level_cap_pre: the prices and level cap until the Family Dhaba is
 // bought (Stage 0: last month's prices carry on until the rebuild).
+// Stage 5 (23 Dec 2026): goal "moved" (the dhaba stands on the next highway);
+// a goal with after_reset: true counts nothing until the month's reset; month
+// keys move, reset "moved", hotel_wait, scene ("holi": FatherVisits' closing
+// scene before Rani's hisaab). Past the data the year is over(): the year
+// review ("MY JOURNEY") opens once and play goes on freely.
 // Goals are checked only while the game is open (CHECK_S); all of them must
 // hold at the same moment. Then the month is done: Rani's hisaab card
 // (UiRoot) waits for "START <next month>" (close_month()). Past the last
@@ -41,7 +46,7 @@
 // --year-month=N starts at month N, --year=off switches it off.
 // Game delegates year_* here and emits year_changed().
 // No class_name: Game loads this by path. Saved under save["sys"]["year"]:
-// {on, m, s, done, paid, sales0, earned0, guests, hist}.
+// {on, m, s, done, paid, sales0, earned0, guests, hist, scene, rev}.
 import {
   RefCounted, OS, print, fmt, dget, dhas, derase, ddup, dempty, is_dict, str, int, float, bool, maxi, mini, maxf,
   clampi, floorf, roundf, pow, log, snappedf,
@@ -66,6 +71,8 @@ export class Year extends RefCounted {
   sales0 = 0;             // Game.sales_total when the month began
   earned0 = 0.0;          // Game.lifetime_earned when the month began
   history = [];           // closed months: {m, id, name, play_s, earned, sales, guests}
+  scene_seen = false;     // Stage 5: the closing scene (Holi) has played
+  rev_seen = false;       // Stage 5: the year review was shown
   _args_allow = true;
   _args_force = false;
   _args_off = false;
@@ -99,6 +106,7 @@ export class Year extends RefCounted {
     return {
       on: true, m: this.month, s: snappedf(this.month_s, 0.1), done: this.done, paid: ddup(this.paid),
       sales0: this.sales0, earned0: this.earned0, hist: this.history.duplicate(true),
+      scene: this.scene_seen, rev: this.rev_seen,
     };
   }
 
@@ -121,6 +129,8 @@ export class Year extends RefCounted {
     this.earned0 = float(dget(d, 'earned0', 0.0));
     const hv = dget(d, 'hist', []);
     this.history = Array.isArray(hv) ? hv.duplicate(true) : [];
+    this.scene_seen = bool(dget(d, 'scene', false));
+    this.rev_seen = bool(dget(d, 'rev', false));
   }
 
   reset() {
@@ -133,6 +143,8 @@ export class Year extends RefCounted {
     this.sales0 = 0;
     this.earned0 = 0.0;
     this.history = [];
+    this.scene_seen = false;
+    this.rev_seen = false;
     this._quotes = {};
   }
 
@@ -206,7 +218,23 @@ export class Year extends RefCounted {
   }
 
   _pre(d) {
-    return str(dget(d, 'reset', '')) === 'renovated' && this.game !== null && int(this.game.renovations()) < 1;
+    switch (str(dget(d, 'reset', ''))) {
+      case 'renovated':
+        return this.game !== null && int(this.game.renovations()) < 1;
+      case 'moved':
+        return !this.moved();
+    }
+    return false;
+  }
+
+  /** Stage 5: the dhaba stands on a highway after the first. */
+  moved() {
+    return this.game !== null && str(this.game.location_id()) !== str(this.game.location_ids()[0]);
+  }
+
+  /** Stage 5: the year runs and every month in the data is closed. */
+  over() {
+    return this.active() && this.month > this._months().length && this._months().length > 0;
   }
 
   /** x every post-tutorial cost this month (1.0 when off). */
@@ -287,7 +315,87 @@ export class Year extends RefCounted {
   /** Stage 4: the highway hotel may be opened and built on this month (some
    *  month so far allowed it; always past the data). */
   hotel_ok() {
-    return this.active() && (dempty(this.md()) || this.flag_on('hotel'));
+    if (!this.active()) {
+      return false;
+    }
+    const d = this.md();
+    return dempty(d) || (this.flag_on('hotel') && !(bool(dget(d, 'hotel_wait', false)) && this.moved()));
+  }
+
+  /** Stage 5: the first later month (name) a hotel can be opened in ("" = none). */
+  hotel_opens() {
+    const ms = this._months();
+    for (let k = maxi(this.month, 1); k < ms.length; k++) {
+      const d = ms[k];
+      if (is_dict(d) && bool(dget(d, 'hotel', false)) && !bool(dget(d, 'hotel_wait', false))) {
+        return str(dget(d, 'name', ''));
+      }
+    }
+    return '';
+  }
+
+  // ---------------------------------------------------------------- Stage 5: the end of the year
+  /** The closing scene waits: its month's goals are met (or the year is over)
+   *  and it has not played. */
+  scene_due() {
+    if (!this.active() || this.scene_seen) {
+      return false;
+    }
+    if (this.over()) {
+      const ms = this._months();
+      const last = ms[ms.length - 1];
+      return is_dict(last) && str(dget(last, 'scene', '')) !== '';
+    }
+    return this.done && str(dget(this.md(), 'scene', '')) !== '';
+  }
+
+  scene_done() {
+    if (this.scene_seen) {
+      return;
+    }
+    this.scene_seen = true;
+    print('[year] closing scene played');
+    this._emit_changed();
+    this.game.request_save();
+  }
+
+  /** The year review waits: the books of the last month are closed, the scene
+   *  played, the card not shown yet. */
+  review_due() {
+    return this.over() && !this.rev_seen && !this.scene_due();
+  }
+
+  review_seen() {
+    if (this.rev_seen) {
+      return;
+    }
+    this.rev_seen = true;
+    Analytics.event('year_review', { play_min: snappedf(float(this.review()['play_s']) / 60.0, 0.1) });
+    this._emit_changed();
+    this.game.request_save();
+  }
+
+  /** The year review's numbers: {months [{name, play_s, earned, guests}], play_s,
+   *  earned, sales, guests, partners, stars}. A month this save never played
+   *  (a debug start in the middle) is left out. */
+  review() {
+    const rows = [];
+    const out = { play_s: 0.0, earned: 0.0, sales: 0, guests: 0 };
+    for (const r of this.history) {
+      if (!is_dict(r)) {
+        continue;
+      }
+      rows.push({ name: str(dget(r, 'name', '')), play_s: float(dget(r, 'play_s', 0.0)),
+        earned: float(dget(r, 'earned', 0.0)), guests: int(dget(r, 'guests', 0)) });
+      out.play_s += float(dget(r, 'play_s', 0.0));
+      out.earned += float(dget(r, 'earned', 0.0));
+      out.sales += int(dget(r, 'sales', 0));
+      out.guests += int(dget(r, 'guests', 0));
+    }
+    out.months = rows;
+    out.partners = this.game.has_method('staff_partners') ? int(this.game.staff_partners()) : 0;
+    out.stars = this.game.has_method('stars_total') ? int(this.game.stars_total()) : 0;
+    return out;
   }
 
   /** Counter `id` may be built this month. */
@@ -376,7 +484,7 @@ export class Year extends RefCounted {
       on: true, month: this.month, months: this._months().size(), id: str(dget(d, 'id', '')),
       name: str(dget(d, 'name', '')), festival: f, festival_title: str(dget(this._event_def(f), 'title', '')),
       goals: goals, met: met, total: goals.size(), done: this.done, play_s: this.month_s,
-      next: this.next_name(), past_data: dempty(d),
+      next: this.next_name(), past_data: dempty(d), over: this.over(),
     };
   }
 
@@ -445,6 +553,8 @@ export class Year extends RefCounted {
     this.started = true;
     this.legacy = false;
     this.history = [];
+    this.scene_seen = false;
+    this.rev_seen = false;
     this._open_month(maxi(1, m));
     this.game.request_save();
   }
@@ -556,7 +666,7 @@ export class Year extends RefCounted {
         if (have === 1000000) {
           have = 0;
         }
-        text = 'Every counter to Lv {n}';
+        text = str(dget(g, 'text', 'Every counter to Lv {n}'));
         break;
       }
       case 'pay': {
@@ -582,7 +692,7 @@ export class Year extends RefCounted {
         const bid = str(dget(g, 'station', ''));
         have = this.game.is_built(bid) ? 1 : 0;
         need = 1;
-        text = 'Build the {name}';
+        text = str(dget(g, 'text', 'Build the {name}'));
         out['name'] = str(dget(this.game.station_def(bid), 'name', bid)).to_upper();
         break;
       }
@@ -636,12 +746,21 @@ export class Year extends RefCounted {
         need = 1;
         text = str(dget(g, 'text', 'Open the highway hotel'));
         break;
+      case 'moved':
+        have = this.moved() ? 1 : 0;
+        need = 1;
+        text = str(dget(g, 'text', 'Open the dhaba on NH 48'));
+        break;
       case 'rooms':
         have = this.game.has_method('hotel_rooms') ? int(this.game.hotel_rooms()) : 0;
         text = str(dget(g, 'text', '{n} hotel rooms'));
         break;
       default:
         text = kind;
+    }
+    // Stage 5: nothing of the old dhaba counts toward the new one's goals.
+    if (bool(dget(g, 'after_reset', false)) && this._pre(this.md())) {
+      have = 0;
     }
     out['have'] = mini(have, need);
     out['need'] = need;

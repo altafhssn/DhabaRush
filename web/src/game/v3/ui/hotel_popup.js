@@ -190,7 +190,9 @@ export class HotelPopup extends Control {
         this.open_button.set_cost(Fmt.price(float(dget(st, 'cost', 0.0))));
         this.open_button.set_affordable(bool(UiKit.gcall('can_afford', [float(dget(st, 'cost', 0.0))], false)));
       } else {
-        this._status.text = this.tr('Opens in NOVEMBER, after the Family Dhaba.');
+        // (Stage 5: the month comes from the year's data: NOVEMBER, or FEBRUARY on NH 48)
+        const om = str(UiKit.gcall('year_hotel_opens', [], ''));
+        this._status.text = om !== '' ? this.tr('Opens in {m}.').replaceAll('{m}', om) : this.tr('Opens after the Family Dhaba.');
         this.open_button.set_cost('');
         this.open_button.set_affordable(false);
       }
@@ -222,7 +224,8 @@ export class HotelPopup extends Control {
       this.room_button.set_cost(Fmt.price(float(dget(st, 'room_cost', 0.0))));
       this.room_button.set_affordable(bool(UiKit.gcall('can_afford', [float(dget(st, 'room_cost', 0.0))], false)));
     } else {
-      this.room_button.set_caption(rooms.length < 4 ? this.tr('MORE ROOMS IN DECEMBER') : this.tr('EVERY ROOM BUILT'));
+      const rm = str(UiKit.gcall('year_opens', ['rooms_max', rooms.length + 1], ''));
+      this.room_button.set_caption(rm !== '' ? this.tr('MORE ROOMS IN {m}').replaceAll('{m}', rm) : this.tr('EVERY ROOM BUILT'));
       this.room_button.set_cost('');
       this.room_button.set_affordable(false);
     }

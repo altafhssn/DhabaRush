@@ -393,6 +393,7 @@ const WALKER_RESPAWN = new Vector2(3.0, 10.0);
 const WALKER_LINE_LOOK = 0.75;
 const WALKER_LINE_CLEAR = 0.45;
 const WALKER_LINE_NEAR = 0.45;
+const WALKER_FLEE_REACH = 3.0;       // (the door line is 2.15 m long; Lohri's bonfire is another stretch)
 const WALKER_TURN_PAUSE = 1.2;
 const WALKER_LINE_RECHECK = 0.5;
 // W3-FIX-look: the far line's east end (AMBIENT_WALK_X.y, AMBIENT_FAR_BACK_Z)
@@ -4592,6 +4593,11 @@ export class Traffic extends Node3D {
     if (Array.isArray(dq)) {
       for (let i = 0; i < dq.size(); i++) out.append(Layout3.door_wait_slot(i));
     }
+    // Year one, Stage 5: Lohri's bonfire on the sidewalk (FestivalDeco).
+    const deco = sim !== null ? sim.get('festival_deco') : null;
+    if (deco instanceof Node3D && deco.has_method('walk_block')) {
+      for (const q of deco.walk_block()) out.append(q);
+    }
     return out;
   }
 
@@ -4636,7 +4642,7 @@ export class Traffic extends Node3D {
     let lo = INF;
     let hi = -INF;
     for (const q of pts) {
-      if (absf(q.z - p.z) < WALKER_LINE_CLEAR) {
+      if (absf(q.z - p.z) < WALKER_LINE_CLEAR && absf(q.x - p.x) < WALKER_FLEE_REACH) {
         lo = minf(lo, q.x);
         hi = maxf(hi, q.x);
       }

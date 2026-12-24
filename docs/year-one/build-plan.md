@@ -182,6 +182,12 @@ October to December: Navratri, Diwali, the fog.
 
 ### Stage 5: months 10 to 12 and the finish
 
+**Built 23 and 24 Dec 2026.** January to March play in both games: the
+move to NH 48, the old dhaba run by Pinky, a new hotel, three festivals, the
+Holi scene and the year review. What was built and measured:
+[GDD-v3.md, "Months 10 to 12"](../GDD-v3.md). Changed from the plan below:
+Basant has yellow lights and no yellow menu.
+
 January to March: NH 48, the branch, Holi.
 
 - The move to NH 48 in month 10, with the father's visit 3.

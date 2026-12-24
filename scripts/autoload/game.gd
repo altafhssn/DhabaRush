@@ -287,6 +287,8 @@ signal star_earned(dish_id: String, stars: int)
 signal hotel_changed()
 signal hotel_paid(amount: float, guests: float)
 signal izzat_changed()
+## Year one, Stage 5 (23 Dec): the old dhaba sent its money (module "branch").
+signal branch_changed()
 signal delegation_changed(key: String)
 signal task_auto_claimed(slot: int, reward: float)
 ## Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -465,6 +467,7 @@ const SYSTEM_PATHS := {
 	"stars": "res://scripts/v3/core/recipe_stars.gd",
 	"hotel": "res://scripts/v3/core/hotel.gd",
 	"izzat": "res://scripts/v3/core/izzat.gd",
+	"branch": "res://scripts/v3/core/branch.gd",
 }
 ## C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING := 64
@@ -1099,6 +1102,10 @@ func station_color(id: String) -> Color:
 
 ## Staff name for employee slot n (0 = the first one, e.g. Pinky).
 func station_staff_name(id: String, n: int = 0) -> String:
+	# Stage 5: Pinky runs the old dhaba, so NH 48's chai counter has its own cooks.
+	var bn: String = _sys_str("branch", "cook_name", [id, n], "")
+	if bn != "":
+		return bn
 	var names: Array = _arr(station_def(id), "staff")
 	if names.is_empty():
 		return ""
@@ -2707,7 +2714,8 @@ func spend_sikke(n: int) -> bool:
 ## sales of the last 60 s through an EMA (the estimate until 30 s of data).
 func rate_per_min() -> float:
 	# Stage 4: the hotel's nightly pay joins the HUD rate (never the reward rate).
-	var hotel: float = _sys_float("hotel", "per_min", [], 0.0)
+	# Stage 5: so does the old dhaba's share (the branch).
+	var hotel: float = _sys_float("hotel", "per_min", [], 0.0) + _sys_float("branch", "per_min", [], 0.0)
 	if RATE_MODE == "rolling" and measured_income_per_min() >= 0.0 and _rate_ema >= 0.0:
 		return _rate_ema + hotel
 	return takings_estimate_per_min() + hotel
@@ -2920,7 +2928,7 @@ func real_income_per_min() -> float:
 	var thr: float = minf(arrivals_cap_per_min(), minf(serving_capacity_per_min(), galla_total_rate()))
 	thr = minf(thr, minf(waiter_capacity_per_min(), seating_capacity_per_min()))
 	# Stage 4: the hotel earns while away under the same rule.
-	return thr * earning_per_traveller() + _sys_float("hotel", "per_min", [], 0.0)
+	return thr * earning_per_traveller() + _sys_float("hotel", "per_min", [], 0.0) + _sys_float("branch", "per_min", [], 0.0)
 
 
 # ================================================================ STAFF (round 2 step 2)
@@ -5342,6 +5350,11 @@ const RENO_ADDS := ["AC family hall: 3 more tables", "A 4th waiter", "Signboard 
 const RENO_HONEST := "Takings start lower and pass today's within about 10 minutes."
 const MOVE_KEEPS := ["PRICES ×{mult} FOREVER", "Raju, Pinky and the team come with you", "Your cash",
 		"The AC family hall", "VIP and No Ads", "Tasks and the chest", "Rani's help"]
+## Stage 5: the move in a year game.
+const YEAR_MOVE_KEEPS := ["PRICES ×{mult} FOREVER", "Raju and the team come with you", "Your cash",
+		"Junior partners, recipe stars and Izzat", "The AC family hall", "VIP and No Ads"]
+const YEAR_MOVE_RESET_LAST := "The signboard and the hotel start again"
+const YEAR_MOVE_ADDS := ["Pinky stays to run the old dhaba. It keeps earning for you."]
 const MOVE_RESETS := ["A Rajasthani menu: 16 dishes to unlock", "Tandoor, lassi and kadai to build again",
 		"You start with 1 waiter, 1 cashier and 1 cook per counter", "Counter levels go back to 1",
 		"Tables go back to 3", "The signboard starts again"]
@@ -5439,6 +5452,11 @@ func _build_def(kind: String) -> Dictionary:
 func build_dur(kind: String) -> float:
 	if _debug_build_dur >= 0.0:
 		return _debug_build_dur
+	# Stage 5: a year game has its own time for the move (year.build_dur).
+	if year_on():
+		var yb: Dictionary = _dict(_dict(eco, "year"), "build_dur")
+		if yb.has(kind):
+			return maxf(0.0, float(yb[kind]))
 	return maxf(0.0, float(_build_def(kind).get("dur_s", 0.0)))
 
 
@@ -5794,7 +5812,7 @@ func location_state(id: String) -> Dictionary:
 	var def: Dictionary = location_def(id)
 	var current: bool = id == _location
 	var done: bool = _locations_done.has(id)
-	var cost: float = float(def.get("cost", 0.0))
+	var cost: float = float(def.get("cost", 0.0)) * year_promo_cost("move")
 	var order: Array = location_ids()
 	var reason: String = ""
 	if not _location_known(id):
@@ -5825,10 +5843,19 @@ func location_state(id: String) -> Dictionary:
 
 ## The move popup's data, same shape as renovation_preview().
 func move_preview(id: String) -> Dictionary:
+	var keeps: Array = MOVE_KEEPS.duplicate()
+	var adds: Array = (MOVE_ADDS.get(id, []) as Array).duplicate()
+	var resets: Array = MOVE_RESETS.duplicate()
+	if year_on():
+		# Stage 5: Pinky stays and the old dhaba keeps earning (module "branch").
+		keeps = YEAR_MOVE_KEEPS.duplicate()
+		resets[resets.size() - 1] = YEAR_MOVE_RESET_LAST
+		adds.append_array(YEAR_MOVE_ADDS)
 	return {
-		"keeps": MOVE_KEEPS.duplicate(), "resets": MOVE_RESETS.duplicate(),
-		"adds": (MOVE_ADDS.get(id, []) as Array).duplicate(), "honest": "",
-		"mult_before": fame_mult(), "mult_after": _fame_for(id), "cost": float(location_def(id).get("cost", 0.0)),
+		"keeps": keeps, "resets": resets,
+		"adds": adds, "honest": "",
+		"mult_before": fame_mult(), "mult_after": _fame_for(id),
+		"cost": float(location_def(id).get("cost", 0.0)) * year_promo_cost("move"),
 		"tables_max_after": table_max() if layout_variant() == "family" else int(_sdef().get("tables_max_family", 8)),
 		"waiters_max_after": waiter_max() if layout_variant() == "family" else int(_wdef().get("max_family", 4)),
 	}
@@ -5859,6 +5886,7 @@ func move_highway(id: String, free: bool = false) -> bool:
 func _apply_move(id: String, paid: float) -> void:
 	# W4-FIX-core: done, unclaimed baraat steps are paid at today's rate first.
 	_sys_call("event", "settle", ["promotion"])
+	_sys_call("branch", "before_move", [])   # Stage 5: what the old dhaba takes now
 	var old: String = _location
 	if not _locations_done.has(old):
 		_locations_done.append(old)
@@ -5871,6 +5899,17 @@ func _apply_move(id: String, paid: float) -> void:
 		menu_seen[sid] = 1
 	Analytics.event("location_move", {"to": id, "min_since_tutorial": free_play_min()})
 	_promote_reset("move", paid)
+
+
+## Stage 5: counter `sid`'s full dish ids on highway `loc`, in menu order.
+func location_dish_ids(loc: String, sid: String) -> Array:
+	var sd: Dictionary = _dict(_dict(_base_eco, "stations"), sid)
+	var od: Dictionary = _dict(_dict(location_def(loc), "stations"), sid)
+	var out: Array = []
+	for e in _arr(od if od.has("menu") else sd, "menu"):
+		if e is Dictionary:
+			out.append("%s.%s" % [sid, str((e as Dictionary).get("key", ""))])
+	return out
 
 
 ## {milestone, sign_en, sign_hi} of the current highway ("" = the default).
@@ -6721,6 +6760,55 @@ func year_flag_on(flag: String) -> bool:
 ## Year one, Stage 4: the month's price dial alone (1.0 while the year is off).
 func year_dial() -> float:
 	return _sys_float("year", "cost_mult", [], 1.0)
+
+
+# ---------------------------------------------------------------- the old dhaba (Stage 5, 23 Dec) -> module "branch"
+func branch_on() -> bool:
+	return _sys_bool("branch", "is_on", [], false)
+
+
+## {on, manager, share, per_min, galla, paid, since}.
+func branch_state() -> Dictionary:
+	return _sys_dict("branch", "state", [], {"on": false})
+
+
+## Stage 5: the hotel's pay a minute (0 while it is closed).
+func hotel_per_min() -> float:
+	return _sys_float("hotel", "per_min", [], 0.0)
+
+
+# ---------------------------------------------------------------- the end of the year (Stage 5, 23 Dec) -> module "year"
+## Every month is closed: play goes on with no goals.
+func year_over() -> bool:
+	return _sys_bool("year", "over", [], false)
+
+
+## The closing scene (Holi) waits to play (FatherVisits).
+func year_scene_due() -> bool:
+	return _sys_bool("year", "scene_due", [], false)
+
+
+func year_scene_done() -> void:
+	_sys_call("year", "scene_done", [])
+
+
+## The year review waits to open by itself (MunshiNotes), once.
+func year_review_due() -> bool:
+	return _sys_bool("year", "review_due", [], false)
+
+
+func year_review_seen() -> void:
+	_sys_call("year", "review_seen", [])
+
+
+## {months, play_s, earned, sales, guests, partners, stars}.
+func year_review() -> Dictionary:
+	return _sys_dict("year", "review", [], {})
+
+
+## The month a hotel can be opened in, when it is not this one ("" = none).
+func year_hotel_opens() -> String:
+	return _sys_str("year", "hotel_opens", [], "")
 
 
 func staff_kept() -> bool:

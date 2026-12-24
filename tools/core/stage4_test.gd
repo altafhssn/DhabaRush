@@ -68,7 +68,7 @@ func _run() -> void:
 	var ids: Array = []
 	for m in (eco["year"]["months"] as Array):
 		ids.append(str((m as Dictionary)["id"]))
-	ok("nine months: April to December", ids.size() == 9 and ids[6] == "october" and ids[8] == "december", str(ids))
+	ok("twelve months: April to March (Stage 5)", ids.size() == 12 and ids[6] == "october" and ids[8] == "december", str(ids))
 	month(7)
 	ok("October opens with Navratri and five goals", str(ys()["festival"]) == "navratri" and int(ys()["total"]) == 5)
 

@@ -170,7 +170,9 @@ func refresh() -> void:
 			open_button.set_cost(Fmt.price(float(st.get("cost", 0.0))))
 			open_button.set_affordable(bool(UiKit.gcall("can_afford", [float(st.get("cost", 0.0))], false)))
 		else:
-			_status.text = tr("Opens in NOVEMBER, after the Family Dhaba.")
+			# (Stage 5: the month comes from the year's data: NOVEMBER, or FEBRUARY on NH 48)
+			var om: String = str(UiKit.gcall("year_hotel_opens", [], ""))
+			_status.text = tr("Opens in {m}.").replace("{m}", om) if om != "" else tr("Opens after the Family Dhaba.")
 			open_button.set_cost("")
 			open_button.set_affordable(false)
 		room_button.visible = false
@@ -198,7 +200,8 @@ func refresh() -> void:
 		room_button.set_cost(Fmt.price(float(st.get("room_cost", 0.0))))
 		room_button.set_affordable(bool(UiKit.gcall("can_afford", [float(st.get("room_cost", 0.0))], false)))
 	else:
-		room_button.set_caption(tr("MORE ROOMS IN DECEMBER") if rooms.size() < 4 else tr("EVERY ROOM BUILT"))
+		var rm: String = str(UiKit.gcall("year_opens", ["rooms_max", rooms.size() + 1], ""))
+		room_button.set_caption(tr("MORE ROOMS IN {m}").replace("{m}", rm) if rm != "" else tr("EVERY ROOM BUILT"))
 		room_button.set_cost("")
 		room_button.set_affordable(false)
 

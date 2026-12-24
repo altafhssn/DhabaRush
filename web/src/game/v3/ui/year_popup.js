@@ -56,6 +56,10 @@ export class YearPopup extends Control {
   close_button = null;
   // Stage 4: the header's IZZAT button (visible once Izzat is open).
   izzat_button = null;
+  // Stage 5: MOVE on the "moved" goal (decide 'moved': BUILD's move row) and OLD
+  // DHABA in the action button's place while a month is not done and the branch
+  // runs (decide 'branch': the old dhaba's card).
+  branch_button = null;
   action_button = null;
   mode = 'goals';
 
@@ -176,6 +180,13 @@ export class YearPopup extends Control {
     this.action_button.position = new Vector2((DESIGN.x - 440.0) * 0.5, DESIGN.y - 90.0 - 44.0);
     this.action_button.tapped.connect(this.cb('_on_action'));
     this._body.add_child(this.action_button);
+    this.branch_button = new UiButton('THE OLD DHABA', UiKit.TEAL, new Vector2(360, 76));
+    this.branch_button.name = 'BranchButton';
+    this.branch_button.set_font_sizes(24);
+    this.branch_button.position = new Vector2((DESIGN.x - 360.0) * 0.5, DESIGN.y - 76.0 - 50.0);
+    this.branch_button.visible = false;
+    this.branch_button.tapped.connect(() => this.decide.emit('branch'));
+    this._body.add_child(this.branch_button);
   }
 
   _build_hisaab() {
@@ -232,6 +243,7 @@ export class YearPopup extends Control {
     }
     this._foot.position = new Vector2(this._foot.position.x, foot_y);
     this.action_button.position = new Vector2(this.action_button.position.x, h - 90.0 - 44.0);
+    this.branch_button.position = new Vector2(this.branch_button.position.x, h - 76.0 - 50.0);
     this._layout();
   }
 
@@ -270,11 +282,11 @@ export class YearPopup extends Control {
       prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;
       prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED;
       let pay = null;
-      if (['bonus', 'kept', 'partners', 'hotel', 'rooms'].includes(str(dget(g, 'kind', '')))) {
+      if (['bonus', 'kept', 'partners', 'hotel', 'rooms', 'moved'].includes(str(dget(g, 'kind', '')))) {
         // Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer);
         // Stage 4: "partners" TEAM too, "hotel" / "rooms" HOTEL (the hotel card).
         const gk = str(dget(g, 'kind', ''));
-        const cap = gk === 'bonus' ? 'DECIDE' : (['hotel', 'rooms'].includes(gk) ? 'HOTEL' : 'TEAM');
+        const cap = gk === 'bonus' ? 'DECIDE' : (['hotel', 'rooms'].includes(gk) ? 'HOTEL' : (gk === 'moved' ? 'MOVE' : 'TEAM'));
         pay = new UiButton(cap, UiKit.SAFFRON, new Vector2(150, 76));
         pay.name = cap.charAt(0) + cap.slice(1).toLowerCase() + str(k + 1);
         pay.set_font_sizes(22);
@@ -313,6 +325,7 @@ export class YearPopup extends Control {
     const nm = str(dget(st, 'name', ''));
     if (hisaab) {
       this.izzat_button.visible = false;
+      this.branch_button.visible = false;
       if (this._h !== DESIGN.y) {
         this._sig = '';
         this._fit_height(-1);
@@ -350,7 +363,7 @@ export class YearPopup extends Control {
       sb.border_color = done ? DONE_EDGE : UiKit.CARD.darkened(0.16);
       const prog = r['prog'];
       const pay = r['pay'];
-      if (['bonus', 'kept', 'hotel'].includes(kind)) {
+      if (['bonus', 'kept', 'hotel', 'moved'].includes(kind)) {
         prog.visible = done;
         prog.text = this.tr('DONE');
         if (pay != null) {
@@ -381,6 +394,7 @@ export class YearPopup extends Control {
     this._foot.text = this.tr('Played this month: {n} min').replaceAll('{n}', str(mins));
     const month_done = bool(dget(st, 'done', false));
     this.action_button.visible = month_done;
+    this.branch_button.visible = !month_done && bool(UiKit.gcall('branch_on', [], false));
     this.action_button.set_caption(this.tr('CLOSE THE BOOKS'));
   }
 

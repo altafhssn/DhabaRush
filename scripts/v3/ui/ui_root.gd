@@ -201,6 +201,9 @@ const YearPopupScript := preload("res://scripts/v3/ui/year_popup.gd")
 const TeamPopupScript := preload("res://scripts/v3/ui/team_popup.gd")
 ## Year one, Stage 4 (22 Dec): the HIGHWAY HOTEL and IZZAT cards.
 const HotelPopupScript := preload("res://scripts/v3/ui/hotel_popup.gd")
+## Year one, Stage 5 (23 Dec): THE OLD DHABA (the branch) and MY JOURNEY (the year review).
+const BranchPopupScript := preload("res://scripts/v3/ui/branch_popup.gd")
+const ReviewPopupScript := preload("res://scripts/v3/ui/review_popup.gd")
 const IzzatPopupScript := preload("res://scripts/v3/ui/izzat_popup.gd")
 const VisitCardScript := preload("res://scripts/v3/ui/visit_card.gd")
 const VisitHudScript := preload("res://scripts/v3/ui/visit_hud.gd")
@@ -267,6 +270,9 @@ var year_popup: YearPopupScript
 var team_popup: TeamPopupScript
 ## Stage 4: popups "hotel" (open_hotel()) and "izzat" (open_izzat()).
 var hotel_popup: HotelPopupScript
+## Stage 5: popups "branch" (open_branch()) and "review" (open_review()).
+var branch_popup: BranchPopupScript
+var review_popup: ReviewPopupScript
 var izzat_popup: IzzatPopupScript
 var menu_pop: MenuPop
 ## "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
@@ -555,6 +561,15 @@ func _ready() -> void:
 	_popup_root.add_child(hotel_popup)
 	hotel_popup.close_pressed.connect(_on_popup_x)
 	hotel_popup.bought.connect(func(what: String) -> void: button_pressed.emit("hotel_" + what))
+	branch_popup = BranchPopupScript.new()
+	branch_popup.name = "BranchPopup"
+	_popup_root.add_child(branch_popup)
+	branch_popup.close_pressed.connect(_on_popup_x)
+	review_popup = ReviewPopupScript.new()
+	review_popup.name = "ReviewPopup"
+	_popup_root.add_child(review_popup)
+	review_popup.close_pressed.connect(_on_popup_x)
+	review_popup.keep_playing.connect(_on_popup_x)
 	izzat_popup = IzzatPopupScript.new()
 	izzat_popup.name = "IzzatPopup"
 	_popup_root.add_child(izzat_popup)
@@ -1057,6 +1072,9 @@ func _on_gift_claimed(_amount: float) -> void:
 func open_year(mode: String = "") -> bool:
 	if current_popup != "":
 		return false
+	# Stage 5: past March the chip is MY JOURNEY, the year review.
+	if Game.year_over():
+		return open_review()
 	var m: String = mode
 	if m == "":
 		m = "hisaab" if bool(Game.year_state().get("done", false)) else "goals"
@@ -1081,6 +1099,11 @@ func _on_year_decide(kind: String) -> void:
 		open_hotel.call_deferred()
 	elif kind == "izzat":
 		open_izzat.call_deferred()
+	elif kind == "branch":
+		open_branch.call_deferred()
+	elif kind == "moved":
+		# Stage 5: MOVE opens BUILD at the next highway's row.
+		_open_move_row.call_deferred()
 	else:
 		open_team.call_deferred("bonus" if kind == "bonus" else "team")
 
@@ -1091,6 +1114,32 @@ func open_hotel() -> bool:
 		return false
 	hotel_popup.open()
 	_show_popup("hotel")
+	return true
+
+
+## Stage 5: BUILD at the next highway's row (the month card's MOVE).
+func _open_move_row() -> void:
+	open_daftar("build")
+	daftar.focus_row("move")
+
+
+## Stage 5: the old dhaba's card (the branch Pinky runs).
+func open_branch() -> bool:
+	if current_popup != "":
+		return false
+	branch_popup.open()
+	_show_popup("branch")
+	return true
+
+
+## Stage 5: the year review, MY JOURNEY.
+func open_review() -> bool:
+	if current_popup != "":
+		return false
+	review_popup.open()
+	_show_popup("review")
+	if Game.year_review_due():
+		Game.year_review_seen()
 	return true
 
 
@@ -1470,6 +1519,10 @@ func _hide_popup() -> void:
 			hotel_popup.close()
 		"izzat":
 			izzat_popup.close()
+		"branch":
+			branch_popup.close()
+		"review":
+			review_popup.close()
 		"promo":
 			promo_popup.close()
 	if _dim_tw != null and _dim_tw.is_valid():
@@ -1990,7 +2043,7 @@ func _on_dim_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_popup_dim.accept_event()
 			# Only settings and the phone close on an outside tap; offers need their X.
-			if current_popup in ["settings", "phone", "gift", "year", "team", "hotel", "izzat"] and not lock_close:
+			if current_popup in ["settings", "phone", "gift", "year", "team", "hotel", "izzat", "branch"] and not lock_close:
 				_hide_popup()
 
 

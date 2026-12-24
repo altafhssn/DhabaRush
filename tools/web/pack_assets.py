@@ -99,7 +99,7 @@ FALLBACK_FUNCS = [("scripts/v3/world/layout3.gd", ["station_staff_models", "gall
 # construction_site.gd PIECES: [model, position, yaw] per stage.
 PIECE_CONSTS = [("scripts/v3/world/construction_site.gd", ["PIECES"])]
 # Economy staff names (lower-cased) go in front of the fallback lists.
-NAME_PATHS = [("stations", "*", "staff"), ("waiters", "names"), ("galla", "staff"),
+NAME_PATHS = [("stations", "*", "staff"), ("year", "branch", "staff", "*"), ("waiters", "names"), ("galla", "staff"),
               ("growth", "stages", "*", "waiter_names")]
 # Economy keys whose values are model ids (menus of every location, fans).
 DATA_MODEL_KEYS = {"item", "prop", "fan"}

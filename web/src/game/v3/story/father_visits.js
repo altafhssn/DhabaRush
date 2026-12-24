@@ -1,7 +1,7 @@
 // Port of scripts/v3/story/father_visits.gd @ 4d42830 (Godot 4.7.2). Keep in step.
 import {
   Node, Node3D, CanvasLayer, PanelContainer, Control, Curve3D, Tween, Vector2, Vector3,
-  HORIZONTAL_ALIGNMENT_CENTER, print, fmt, str, bool, is_instance_valid, maxf, minf, clampf, atan2,
+  HORIZONTAL_ALIGNMENT_CENTER, print, fmt, str, bool, is_instance_valid, maxf, minf, clampf, atan2, sin, cos, TAU, Color,
 } from '../../../gd/index.js';
 import { Game, Refs, Fx, Sfx, Analytics } from '../../autoload.js';
 import { MunshiNotes } from '../tutorial/munshi_notes.js';
@@ -79,6 +79,16 @@ const ARRIVE_CHIP_S = 4.5;
 const CLEAR_WAIT_MAX = 8.0;
 const MARKER_TIP = 2.1;
 const SIMRAN_LAG = 0.9;
+// Year one, Stage 5 (23 Dec 2026): visit 4, the Holi scene that ends the
+// year. Due while Game.year_scene_due() (March's goals are met) and no
+// earlier visit waits. As visit 3 up to the chai counter; colour goes up
+// round them as they walk (FestivalDeco.burst), he looks round, Rani speaks
+// (visit4_talk), he answers and calls the player over (the hero is never
+// shown: colour covers the screen, _Splash), Simran cheers and he fixes the
+// roka. Game.year_scene_done() instead of story_visit_done: Rani's hisaab for
+// March follows, then the year review.
+const HOLI_PUFFS = 5;
+const HOLI_BUBBLE_GAP = 0.5;
 
 export class FatherVisits extends Node {
   static CAR_ID = CAR_ID;
@@ -208,6 +218,8 @@ export class FatherVisits extends Node {
         return reno > 0 && Game.note_seen(fmt("reno_done_%d", reno)) ? 2 : 0;
       case 2:
         return !home && Game.note_seen("move_done_1") ? 3 : 0;
+      default:
+        return Game.year_scene_due() ? 4 : 0;
     }
     return 0;
   }
@@ -288,6 +300,10 @@ export class FatherVisits extends Node {
         await this._visit_meal();
         if (!is_instance_valid(this)) return;
         break;
+      case 4:
+        await this._visit_holi();
+        if (!is_instance_valid(this)) return;
+        break;
       default:
         await this._visit_daughter();
         if (!is_instance_valid(this)) return;
@@ -298,7 +314,11 @@ export class FatherVisits extends Node {
     if (!is_instance_valid(this)) return;
     this._despawn(car);
     this._hold_road(false);
-    Game.story_visit_done(n);
+    if (n === 4) {
+      Game.year_scene_done();
+    } else {
+      Game.story_visit_done(n);
+    }
     await this._wait_dialogue(20.0);
     if (!is_instance_valid(this)) return;
     this._line(fmt("visit%d_read", n));
@@ -390,6 +410,115 @@ export class FatherVisits extends Node {
     if (!is_instance_valid(this)) return;
     this._despawn(f);
     this._despawn(s);
+  }
+
+  /** Visit 4 (Holi): see HOLI_PUFFS. */
+  async _visit_holi() {
+    const f = this._spawn_actor(FATHER_ID, EXIT_SPOT);
+    const s = this._spawn_actor(SIMRAN_ID, EXIT_SPOT.add(new Vector3(-0.7, 0.0, 0.1)));
+    const frig = f.get_node("Rig");
+    const srig = s.get_node("Rig");
+    const path = [GATE_WALK, Layout3.DOOR_IN, Layout3.HALL_S, Layout3.HALL_N, CHAI_LOOK];
+    const her_spot = CHAI_LOOK.add(new Vector3(0.75, 0.0, 0.45));
+    const her_path = path.duplicate();
+    her_path[her_path.size() - 1] = her_spot;
+    this._cam("follow", [f]);
+    this._puffs_along(f, 1.4);
+    this._walk_later(s, srig, her_path, SIMRAN_LAG);
+    await this._walk(f, frig, path);
+    if (!is_instance_valid(this)) return;
+    const to_counter = Layout3.CHAI_COUNTER.sub(CHAI_LOOK);
+    frig.face(new Vector3(to_counter.x, 0.0, to_counter.z).normalized());
+    await this._wait(SIMRAN_LAG + 0.6);
+    if (!is_instance_valid(this)) return;
+    srig.face(new Vector3(-1.0, 0.0, -0.4).normalized());
+    this._puff_ring(CHAI_LOOK, 1.3);
+    // he looks round the new dhaba
+    frig.face(new Vector3(0.9, 0.0, 0.45).normalized());
+    await this._wait(0.9);
+    if (!is_instance_valid(this)) return;
+    frig.face(new Vector3(-0.3, 0.0, 1.0).normalized());
+    await this._wait(0.7);
+    if (!is_instance_valid(this)) return;
+    this._line("visit4_talk");
+    await this._wait(0.3);
+    if (!is_instance_valid(this)) return;
+    await this._wait_dialogue(30.0);
+    if (!is_instance_valid(this)) return;
+    // toward the player
+    frig.face(new Vector3(0.35, 0.0, 1.0).normalized());
+    this._bubble(f, frig.height + BUBBLE_UP, "Not a tea stall any more.");
+    await this._wait(BUBBLE_S + HOLI_BUBBLE_GAP);
+    if (!is_instance_valid(this)) return;
+    this._bubble(f, frig.height + BUBBLE_UP, "Come here, beta.");
+    await this._wait(1.6);
+    if (!is_instance_valid(this)) return;
+    this._splash();
+    Sfx.play("tv_cheer");
+    this._puff_ring(CHAI_LOOK, 1.0);
+    await this._wait(SPLASH_HOLD_AT + 0.6);
+    if (!is_instance_valid(this)) return;
+    this._puff_ring(CHAI_LOOK, 1.5);
+    await this._wait(0.8);
+    if (!is_instance_valid(this)) return;
+    this._bubble(s, srig.height + BUBBLE_UP, "Papa! You've turned him green!");
+    await this._wait(BUBBLE_S + HOLI_BUBBLE_GAP);
+    if (!is_instance_valid(this)) return;
+    this._bubble(f, frig.height + BUBBLE_UP, "Good. Now fix the roka.");
+    await this._wait(1.2);
+    if (!is_instance_valid(this)) return;
+    this._puff_ring(CHAI_LOOK, 1.2);
+    await this._wait(BUBBLE_S - 0.7);
+    if (!is_instance_valid(this)) return;
+    const back = [Layout3.HALL_N, Layout3.HALL_S, Layout3.DOOR_IN, GATE_WALK, EXIT_SPOT];
+    this._walk_later(s, srig, back.slice(0, back.size() - 1).concat([EXIT_SPOT.add(new Vector3(-0.7, 0.0, 0.1))]), SIMRAN_LAG);
+    this._cam("fly_to", [GATE_VIEW, CameraRig.GAME]);
+    await this._walk(f, frig, back);
+    if (!is_instance_valid(this)) return;
+    await this._wait(SIMRAN_LAG + 0.5);
+    if (!is_instance_valid(this)) return;
+    this._despawn(f);
+    this._despawn(s);
+  }
+
+  /** FestivalDeco (the yard's festival pieces), or null. */
+  _deco() {
+    const sim = Refs.sim;
+    if (sim == null || !is_instance_valid(sim)) {
+      return null;
+    }
+    const d = sim.get("festival_deco");
+    return d != null && is_instance_valid(d) ? d : null;
+  }
+
+  /** HOLI_PUFFS puffs of colour in a ring of `r` m round `at`. */
+  _puff_ring(at, r) {
+    const d = this._deco();
+    if (d == null) {
+      return;
+    }
+    for (let k = 0; k < HOLI_PUFFS; k++) {
+      const a = TAU * k / HOLI_PUFFS + 0.4;
+      d.call("burst", at.add(new Vector3(cos(a) * r, 0.0, sin(a) * r)), 0.7, 1.15);
+    }
+    Sfx.play("pop");
+  }
+
+  /** Colour goes up beside `n` every `every` s for as long as it walks in. */
+  async _puffs_along(n, every) {
+    for (let k = 0; k < 6; k++) {
+      await this._wait(every);
+      if (!is_instance_valid(this)) return;
+      const d = this._deco();
+      if (d == null || !is_instance_valid(n)) {
+        return;
+      }
+      d.call("burst", n.position.add(new Vector3(k % 2 === 0 ? 1.1 : -1.0, 0.0, 0.5)), 0.7, 1.0);
+    }
+  }
+
+  _splash() {
+    this._layer.add_child(new _Splash());
   }
 
   /** A free seat for the meal: the AC hall's tables first, then any built one. */
@@ -560,6 +689,69 @@ export class FatherVisits extends Node {
     this._layer.add_child(b);
     b.show_text(text, BUBBLE_S);
     print(fmt("[story] bubble \"%s\"", text));
+  }
+}
+
+/** Holi colour thrown at the player: blobs of colour grow over the whole
+ *  screen, hold a moment and fade away. Taps pass through. */
+const SPLASH_GROW = 0.32;
+const SPLASH_HOLD_AT = 0.9;
+const SPLASH_FADE = 0.7;
+const SPLASH_LUMPS = 13;
+const SPLASH_GRAINS = 16;
+const SPLASH_COLS = ["ff3d8b", "3ddc5a", "ffd21f", "2fa8ff", "a24bff", "ff8a1f"];
+/** [x, y (0 to 1 of the screen), radius (of its height), start s] */
+const SPLASH_BLOBS = [[0.5, 0.42, 0.30, 0.0], [0.12, 0.2, 0.28, 0.06], [0.88, 0.26, 0.28, 0.1], [0.2, 0.62, 0.28, 0.13],
+  [0.85, 0.66, 0.30, 0.17], [0.5, 0.95, 0.30, 0.2], [0.5, 0.06, 0.24, 0.22], [0.05, 0.92, 0.24, 0.25],
+  [0.96, 0.98, 0.24, 0.27], [0.55, 0.68, 0.22, 0.3]];
+
+class _Splash extends Control {
+  t = 0.0;
+
+  constructor() {
+    super();
+    this.mouse_filter = Control.MOUSE_FILTER_IGNORE;
+  }
+
+  _ready() {
+    this.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);
+  }
+
+  _process(delta) {
+    this.t += delta;
+    if (this.t >= SPLASH_HOLD_AT + SPLASH_FADE) {
+      this.queue_free();
+      return;
+    }
+    this.modulate = this.modulate.with_a(1.0 - clampf((this.t - SPLASH_HOLD_AT) / SPLASH_FADE, 0.0, 1.0));
+    this.queue_redraw();
+  }
+
+  _draw() {
+    const vp = this.get_viewport().get_visible_rect().size;
+    for (let k = 0; k < SPLASH_BLOBS.length; k++) {
+      const b = SPLASH_BLOBS[k];
+      const u = clampf((this.t - b[3]) / SPLASH_GROW, 0.0, 1.0);
+      if (u <= 0.0) {
+        continue;
+      }
+      const e = 1.0 - (1.0 - u) * (1.0 - u);
+      this._puff(new Vector2(b[0] * vp.x, b[1] * vp.y), b[2] * vp.y * e, k, new Color(SPLASH_COLS[k % SPLASH_COLS.length]));
+    }
+  }
+
+  /** One throw of powder: a body, a lumpy edge and loose grains round it. */
+  _puff(c, r, k, col) {
+    this.draw_circle(c, r * 0.9, col);
+    for (let j = 0; j < SPLASH_LUMPS; j++) {
+      const a = Math.PI * 2 * j / SPLASH_LUMPS + k * 1.7;
+      this.draw_circle(new Vector2(c.x + Math.cos(a) * r * 0.86, c.y + Math.sin(a) * r * 0.86), r * (0.19 + 0.08 * Math.sin(j * 2.3 + k)), col);
+    }
+    for (let j = 0; j < SPLASH_GRAINS; j++) {
+      const a = j * 2.4 + k;
+      const d = r * (1.12 + 0.42 * ((j * 0.618) % 1.0));
+      this.draw_circle(new Vector2(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d), r * (0.018 + 0.03 * ((j * 0.37) % 1.0)), col);
+    }
   }
 }
 

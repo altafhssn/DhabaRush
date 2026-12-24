@@ -4,7 +4,7 @@
 // under the bottleneck meter (x 12; the festival button moves under it) and
 // shows it while the year runs (Game.year_on(), after the tutorial). A
 // maroon pill with a marigold edge: the month's name ("APRIL") and
-// "GOALS 1/3" (or "BOOKS READY" once every goal is met, "MORE SOON" past
+// "GOALS 1/3" (or "BOOKS READY" once every goal is met, "MY JOURNEY" past
 // the data). A red "!" while the hisaab waits or a pay goal is affordable.
 // A tap, when the gate allows "year_chip", emits pressed() (UiRoot opens the
 // goals card, or the hisaab card once the month is done).
@@ -98,8 +98,9 @@ export class YearChip extends Control {
     let sub = '';
     let alert = false;
     if (bool(dget(st, 'past_data', false))) {
-      nm = this.tr('THE YEAR');
-      sub = this.tr('MORE SOON');
+      // (Stage 5: past March the chip opens the year review)
+      nm = this.tr('MY JOURNEY');
+      sub = this.tr('THE YEAR');
     } else if (bool(dget(st, 'done', false))) {
       sub = this.tr('BOOKS READY');
       alert = true;
@@ -114,6 +115,8 @@ export class YearChip extends Control {
         }
       }
     }
+    // "SEPTEMBER" and "MY JOURNEY" do not fit at the full size
+    this._month_lbl.add_theme_font_size_override('font_size', nm.length <= 8 ? 25 : 20);
     const sig = fmt('%s|%s|%s', nm, sub, str(alert));
     if (sig === this._sig) {
       return;

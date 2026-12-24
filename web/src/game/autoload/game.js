@@ -394,6 +394,7 @@ const SYSTEM_PATHS = {
   "stars": "res://scripts/v3/core/recipe_stars.gd",
   "hotel": "res://scripts/v3/core/hotel.gd",
   "izzat": "res://scripts/v3/core/izzat.gd",
+  "branch": "res://scripts/v3/core/branch.gd",
 };
 // C2.1: drive-pasts remembered for passed_last_min() (riders per vehicle).
 const PASS_RING = 64;
@@ -451,6 +452,11 @@ const RENO_ADDS = ["AC family hall: 3 more tables", "A 4th waiter", "Signboard u
 const RENO_HONEST = "Takings start lower and pass today's within about 10 minutes.";
 const MOVE_KEEPS = ["PRICES ×{mult} FOREVER", "Raju, Pinky and the team come with you", "Your cash",
     "The AC family hall", "VIP and No Ads", "Tasks and the chest", "Rani's help"];
+// Stage 5: the move in a year game.
+const YEAR_MOVE_KEEPS = ["PRICES ×{mult} FOREVER", "Raju and the team come with you", "Your cash",
+  "Junior partners, recipe stars and Izzat", "The AC family hall", "VIP and No Ads"];
+const YEAR_MOVE_RESET_LAST = "The signboard and the hotel start again";
+const YEAR_MOVE_ADDS = ["Pinky stays to run the old dhaba. It keeps earning for you."];
 const MOVE_RESETS = ["A Rajasthani menu: 16 dishes to unlock", "Tandoor, lassi and kadai to build again",
     "You start with 1 waiter, 1 cashier and 1 cook per counter", "Counter levels go back to 1",
     "Tables go back to 3", "The signboard starts again"];
@@ -546,6 +552,8 @@ export class GameAutoload extends Node {
     this.add_signals('hotel_changed'); // ()
     this.add_signals('hotel_paid'); // (amount: float, guests: float)
     this.add_signals('izzat_changed'); // ()
+    // Year one, Stage 5 (23 Dec): the old dhaba sent its money (module "branch").
+    this.add_signals('branch_changed'); // ()
     this.add_signals('delegation_changed'); // (key: String)
     this.add_signals('task_auto_claimed'); // (slot: int, reward: float)
     // Story (4 Nov): a message from Simran arrived on the phone (module "story").
@@ -1306,6 +1314,11 @@ export class GameAutoload extends Node {
 
   // Staff name for employee slot n (0 = the first one, e.g. Pinky).
   station_staff_name(id, n = 0) {
+    // Stage 5: Pinky runs the old dhaba, so NH 48's chai counter has its own cooks.
+    const bn = this._sys_str("branch", "cook_name", [id, n], "");
+    if (bn !== "") {
+      return bn;
+    }
     let names = GameAutoload._arr(this.station_def(id), "staff");
     if (names.is_empty()) {
       return "";
@@ -3103,7 +3116,8 @@ export class GameAutoload extends Node {
   // sales of the last 60 s through an EMA (the estimate until 30 s of data).
   rate_per_min() {
     // Stage 4: the hotel's nightly pay joins the HUD rate (never the reward rate).
-    const hotel = this._sys_float("hotel", "per_min", [], 0.0);
+    // Stage 5: so does the old dhaba's share (the branch).
+    const hotel = this._sys_float("hotel", "per_min", [], 0.0) + this._sys_float("branch", "per_min", [], 0.0);
     if (RATE_MODE === "rolling" && this.measured_income_per_min() >= 0.0 && this._rate_ema >= 0.0) {
       return this._rate_ema + hotel;
     }
@@ -3346,7 +3360,8 @@ export class GameAutoload extends Node {
     let thr = minf(this.arrivals_cap_per_min(), minf(this.serving_capacity_per_min(), this.galla_total_rate()));
     thr = minf(thr, minf(this.waiter_capacity_per_min(), this.seating_capacity_per_min()));
     // Stage 4: the hotel earns while away under the same rule.
-    return thr * this.earning_per_traveller() + this._sys_float("hotel", "per_min", [], 0.0);
+    return thr * this.earning_per_traveller() + this._sys_float("hotel", "per_min", [], 0.0)
+        + this._sys_float("branch", "per_min", [], 0.0);
   }
 
   // ================================================================ STAFF (round 2 step 2)
@@ -6111,6 +6126,8 @@ export class GameAutoload extends Node {
   static RENO_ADDS = RENO_ADDS;
   static RENO_HONEST = RENO_HONEST;
   static MOVE_KEEPS = MOVE_KEEPS;
+  static YEAR_MOVE_KEEPS = YEAR_MOVE_KEEPS;
+  static YEAR_MOVE_ADDS = YEAR_MOVE_ADDS;
   static MOVE_RESETS = MOVE_RESETS;
   static MOVE_ADDS = MOVE_ADDS;
   static PROMO_REASON_TEXT = PROMO_REASON_TEXT;
@@ -6202,6 +6219,13 @@ export class GameAutoload extends Node {
   build_dur(kind) {
     if (this._debug_build_dur >= 0.0) {
       return this._debug_build_dur;
+    }
+    // Stage 5: a year game has its own time for the move (year.build_dur).
+    if (this.year_on()) {
+      const yb = GameAutoload._dict(GameAutoload._dict(this.eco, "year"), "build_dur");
+      if (kind in yb) {
+        return maxf(0.0, float(yb[kind]));
+      }
     }
     return maxf(0.0, float(dget(this._build_def(kind), "dur_s", 0.0)));
   }
@@ -6605,7 +6629,7 @@ export class GameAutoload extends Node {
     let def = this.location_def(id);
     let current = id === this._location;
     let done = this._locations_done.has(id);
-    let cost = float(dget(def, "cost", 0.0));
+    let cost = float(dget(def, "cost", 0.0)) * this.year_promo_cost("move");
     let order = this.location_ids();
     let reason = "";
     if (!this._location_known(id)) {
@@ -6639,10 +6663,20 @@ export class GameAutoload extends Node {
 
   // The move popup's data, same shape as renovation_preview().
   move_preview(id) {
+    let keeps = MOVE_KEEPS.duplicate();
+    const adds = dget(MOVE_ADDS, id, []).duplicate();
+    const resets = MOVE_RESETS.duplicate();
+    if (this.year_on()) {
+      // Stage 5: Pinky stays and the old dhaba keeps earning (module "branch").
+      keeps = YEAR_MOVE_KEEPS.duplicate();
+      resets[resets.length - 1] = YEAR_MOVE_RESET_LAST;
+      adds.push(...YEAR_MOVE_ADDS);
+    }
     return {
-      "keeps": MOVE_KEEPS.duplicate(), "resets": MOVE_RESETS.duplicate(),
-      "adds": dget(MOVE_ADDS, id, []).duplicate(), "honest": "",
-      "mult_before": this.fame_mult(), "mult_after": this._fame_for(id), "cost": float(dget(this.location_def(id), "cost", 0.0)),
+      "keeps": keeps, "resets": resets,
+      "adds": adds, "honest": "",
+      "mult_before": this.fame_mult(), "mult_after": this._fame_for(id),
+      "cost": float(dget(this.location_def(id), "cost", 0.0)) * this.year_promo_cost("move"),
       "tables_max_after": this.layout_variant() === "family" ? this.table_max() : int(dget(this._sdef(), "tables_max_family", 8)),
       "waiters_max_after": this.layout_variant() === "family" ? this.waiter_max() : int(dget(this._wdef(), "max_family", 4)),
     };
@@ -6676,6 +6710,7 @@ export class GameAutoload extends Node {
   _apply_move(id, paid) {
     // W4-FIX-core: done, unclaimed baraat steps are paid at today's rate first.
     this._sys_call("event", "settle", ["promotion"]);
+    this._sys_call("branch", "before_move", []);   // Stage 5: what the old dhaba takes now
     let old = this._location;
     if (!this._locations_done.has(old)) {
       this._locations_done.append(old);
@@ -6691,6 +6726,19 @@ export class GameAutoload extends Node {
     }
     Analytics.event("location_move", {"to": id, "min_since_tutorial": this.free_play_min()});
     this._promote_reset("move", paid);
+  }
+
+  /** Stage 5: counter `sid`'s full dish ids on highway `loc`, in menu order. */
+  location_dish_ids(loc, sid) {
+    const sd = GameAutoload._dict(GameAutoload._dict(this._base_eco, "stations"), sid);
+    const od = GameAutoload._dict(GameAutoload._dict(this.location_def(loc), "stations"), sid);
+    const out = [];
+    for (const e of GameAutoload._arr("menu" in od ? od : sd, "menu")) {
+      if (is_dict(e)) {
+        out.push(fmt("%s.%s", sid, str(dget(e, "key", ""))));
+      }
+    }
+    return out;
   }
 
   // {milestone, sign_en, sign_hi} of the current highway ("" = the default).
@@ -7601,6 +7649,55 @@ export class GameAutoload extends Node {
   // Year one, Stage 4: the month's price dial alone (1.0 while the year is off).
   year_dial() {
     return this._sys_float("year", "cost_mult", [], 1.0);
+  }
+
+  // ---------------------------------------------------------------- the old dhaba (Stage 5, 23 Dec) -> module "branch"
+  branch_on() {
+    return this._sys_bool("branch", "is_on", [], false);
+  }
+
+  // {on, manager, share, per_min, galla, paid, since}.
+  branch_state() {
+    return this._sys_dict("branch", "state", [], {"on": false});
+  }
+
+  // Stage 5: the hotel's pay a minute (0 while it is closed).
+  hotel_per_min() {
+    return this._sys_float("hotel", "per_min", [], 0.0);
+  }
+
+  // ---------------------------------------------------------------- the end of the year (Stage 5, 23 Dec) -> module "year"
+  // Every month is closed: play goes on with no goals.
+  year_over() {
+    return this._sys_bool("year", "over", [], false);
+  }
+
+  // The closing scene (Holi) waits to play (FatherVisits).
+  year_scene_due() {
+    return this._sys_bool("year", "scene_due", [], false);
+  }
+
+  year_scene_done() {
+    this._sys_call("year", "scene_done", []);
+  }
+
+  // The year review waits to open by itself (MunshiNotes), once.
+  year_review_due() {
+    return this._sys_bool("year", "review_due", [], false);
+  }
+
+  year_review_seen() {
+    this._sys_call("year", "review_seen", []);
+  }
+
+  // {months, play_s, earned, sales, guests, partners, stars}.
+  year_review() {
+    return this._sys_dict("year", "review", [], {});
+  }
+
+  // The month a hotel can be opened in, when it is not this one ("" = none).
+  year_hotel_opens() {
+    return this._sys_str("year", "hotel_opens", [], "");
   }
 
   staff_kept() {

@@ -22,6 +22,7 @@ import { StaffRecords as C_v3_core_staff_records } from './v3/core/staff_records
 import { RecipeStars as C_v3_core_recipe_stars } from './v3/core/recipe_stars.js';
 import { Hotel as C_v3_core_hotel } from './v3/core/hotel.js';
 import { Izzat as C_v3_core_izzat } from './v3/core/izzat.js';
+import { Branch as C_v3_core_branch } from './v3/core/branch.js';
 import { Year as C_v3_core_year } from './v3/core/year.js';
 import { Offers as C_v3_core_offers } from './v3/core/offers.js';
 import { Readout as C_v3_core_readout } from './v3/core/readout.js';
@@ -74,6 +75,8 @@ import { YearPopup as C_v3_ui_year_popup } from './v3/ui/year_popup.js';
 import { TeamPopup as C_v3_ui_team_popup } from './v3/ui/team_popup.js';
 import { HotelPopup as C_v3_ui_hotel_popup } from './v3/ui/hotel_popup.js';
 import { IzzatPopup as C_v3_ui_izzat_popup } from './v3/ui/izzat_popup.js';
+import { BranchPopup as C_v3_ui_branch_popup } from './v3/ui/branch_popup.js';
+import { ReviewPopup as C_v3_ui_review_popup } from './v3/ui/review_popup.js';
 import { HireSlot as C_v3_ui_hire_slot } from './v3/ui/hire_slot.js';
 import { Hud as C_v3_ui_hud } from './v3/ui/hud.js';
 import { MenuPanel as C_v3_ui_menu_panel } from './v3/ui/menu_panel.js';
@@ -118,6 +121,7 @@ import { DayNight as C_v3_world_day_night } from './v3/world/day_night.js';
 import { DishArt as C_v3_world_dish_art } from './v3/world/dish_art.js';
 import { EventDeco as C_v3_world_event_deco } from './v3/world/event_deco.js';
 import { HotelNode as C_v3_world_hotel_node } from './v3/world/hotel_node.js';
+import { FestivalDeco as C_v3_world_festival_deco } from './v3/world/festival_deco.js';
 import { FairyLights as C_v3_world_fairy_lights } from './v3/world/fairy_lights.js';
 import { GallaNode as C_v3_world_galla_node } from './v3/world/galla_node.js';
 import { GateBoard as C_v3_world_gate_board } from './v3/world/gate_board.js';
@@ -157,6 +161,7 @@ const SCRIPTS = {
   'res://scripts/v3/core/recipe_stars.gd': [C_v3_core_recipe_stars, ''],
   'res://scripts/v3/core/hotel.gd': [C_v3_core_hotel, ''],
   'res://scripts/v3/core/izzat.gd': [C_v3_core_izzat, ''],
+  'res://scripts/v3/core/branch.gd': [C_v3_core_branch, ''],
   'res://scripts/v3/core/year.gd': [C_v3_core_year, ''],
   'res://scripts/v3/core/offers.gd': [C_v3_core_offers, ''],
   'res://scripts/v3/core/readout.gd': [C_v3_core_readout, ''],
@@ -209,6 +214,8 @@ const SCRIPTS = {
   'res://scripts/v3/ui/team_popup.gd': [C_v3_ui_team_popup, ''],
   'res://scripts/v3/ui/hotel_popup.gd': [C_v3_ui_hotel_popup, ''],
   'res://scripts/v3/ui/izzat_popup.gd': [C_v3_ui_izzat_popup, ''],
+  'res://scripts/v3/ui/branch_popup.gd': [C_v3_ui_branch_popup, ''],
+  'res://scripts/v3/ui/review_popup.gd': [C_v3_ui_review_popup, ''],
   'res://scripts/v3/ui/hire_slot.gd': [C_v3_ui_hire_slot, 'HireSlot'],
   'res://scripts/v3/ui/hud.gd': [C_v3_ui_hud, 'Hud'],
   'res://scripts/v3/ui/menu_panel.gd': [C_v3_ui_menu_panel, ''],
@@ -253,6 +260,7 @@ const SCRIPTS = {
   'res://scripts/v3/world/dish_art.gd': [C_v3_world_dish_art, 'DishArt'],
   'res://scripts/v3/world/event_deco.gd': [C_v3_world_event_deco, ''],
   'res://scripts/v3/world/hotel_node.gd': [C_v3_world_hotel_node, ''],
+  'res://scripts/v3/world/festival_deco.gd': [C_v3_world_festival_deco, ''],
   'res://scripts/v3/world/fairy_lights.gd': [C_v3_world_fairy_lights, 'FairyLights'],
   'res://scripts/v3/world/galla_node.gd': [C_v3_world_galla_node, 'GallaNode'],
   'res://scripts/v3/world/gate_board.gd': [C_v3_world_gate_board, ''],

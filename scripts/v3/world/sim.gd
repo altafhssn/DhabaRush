@@ -336,6 +336,8 @@ const EVENT_DECO_PATH := "res://scripts/v3/world/event_deco.gd"
 const REGION_LOOK_PATH := "res://scripts/v3/world/region_look.gd"
 ## Year one, Stage 4 (22 Dec): the highway hotel's rooms (family layout, first highway).
 const HOTEL_PATH := "res://scripts/v3/world/hotel_node.gd"
+## Year one, Stage 5: the Lohri bonfire and Holi's puffs of colour.
+const FESTIVAL_DECO_PATH := "res://scripts/v3/world/festival_deco.gd"
 ## W4-FIX-world (startup): the five prop scripts compile with this script,
 ## so _add_prop's load() finds them in the resource cache. Each one load()ed
 ## cold at run time re-analysed the Game autoload it names (~10-30 ms each,
@@ -403,6 +405,7 @@ var tandoor_lock: Node3D = null
 var tandoor_slab_area: Area3D = null
 ## Year one, Stage 4: the hotel's rooms (hotel_node.gd), or null.
 var hotel_rooms: Node3D = null
+var festival_deco: Node3D = null
 ## Built table sets (indices 0 .. tables_built - 1 of Layout3.TABLES).
 var tables_built: int = 0
 var table_nodes: Array[Node3D] = []
@@ -4021,9 +4024,11 @@ func _add_world_props() -> void:
 	if Layout3.stage_id() == "dhaba":
 		tv = _add_prop(TV_PATH)
 	shaadi_gate = _add_prop(EVENT_DECO_PATH)
+	festival_deco = _add_prop(FESTIVAL_DECO_PATH)
 	if _variant_s == "family":
 		_add_hall_sign()
-		if Game.location_id() == str(Game.location_ids()[0]):
+		# (Stage 5: NH 48 has its own hotel in a year game)
+		if Game.location_id() == str(Game.location_ids()[0]) or Game.year_on():
 			hotel_rooms = _add_prop(HOTEL_PATH)
 	region_look = _add_prop(REGION_LOOK_PATH, false)
 	if region_look != null:

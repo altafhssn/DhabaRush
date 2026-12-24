@@ -391,7 +391,8 @@ func _cur() -> String:
 
 
 func _year_on() -> bool:
-	return game != null and game.has_method("year_on") and bool(game.call("year_on"))
+	# Stage 5: once the year is over the weekend baraat is back.
+	return game != null and game.has_method("year_on") and bool(game.call("year_on")) and not bool(game.call("year_over"))
 
 
 ## The window key: the weekend's Saturday, or "y<month>:<id>" for a festival.

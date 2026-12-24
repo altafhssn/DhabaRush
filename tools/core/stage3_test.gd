@@ -96,7 +96,7 @@ func _run() -> void:
 	rs = game.call("renovation_state")
 	ok("in September only the counters hold it back", str(rs["reason"]) == "dishes", str(rs["reason"]))
 	ok("the move to NH 48 is locked while the month is in the data", not bool(year.call("move_ok"))
-			and str(game.call("_month_reason", "move")) == "Opens later")
+			and str(game.call("_month_reason", "move")) == "Opens in JANUARY")
 	var sep: Dictionary = months[5]
 	ok("September before the Family Dhaba: August's prices (dial_pre)", rel(float(game.call("difficulty_cost_mult")),
 			m_off * float(sep["dial_pre"])), "%.3f" % float(game.call("difficulty_cost_mult")))

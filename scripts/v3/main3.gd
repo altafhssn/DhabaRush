@@ -168,7 +168,7 @@ extends Node3D
 ##                       has no special without --special or --date)
 ##   --phone=ID,ID,...   story: Simran's messages now (story.gd MESSAGES ids;
 ##                       debug builds)
-##   --visit=N           story: the father's visit N (1-3) at the next calm
+##   --visit=N           story: the father's visit N (1-4; 4 = Holi) at the next calm
 ##   --event=on|off|auto the weekend baraat (debug runs with flags: off
 ##                       unless --event or --date)
 ##   --event-guests=N    N baraat guests counted at once
@@ -1111,7 +1111,7 @@ func _parse_cmdline() -> void:
 		elif arg.begins_with("--phone="):
 			_phone_arg = arg.get_slice("=", 1)
 		elif arg.begins_with("--visit="):
-			FatherVisits.debug_visit = clampi(int(arg.get_slice("=", 1)), 1, 3)
+			FatherVisits.debug_visit = clampi(int(arg.get_slice("=", 1)), 1, 4)
 		elif arg.begins_with("--event="):
 			_event_mode = arg.get_slice("=", 1)
 		elif arg.begins_with("--event-guests="):

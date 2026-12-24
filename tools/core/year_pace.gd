@@ -11,7 +11,7 @@ extends SceneTree
 ## Run in a QA slot only, at fixed fps (game time):
 ##   gdtest (with --fixed-fps 60) SLOT tools/core/year_pace.gd LOG 1800 -- --fresh --auto --seed=1 --year
 ## Prints one "[pace]" line a minute and "YEAR_PACE ..." at the end.
-## Stage 3 (17 Dec 2026): with --pace-months=N it plays N months in a row
+## Stage 3 (17 Dec 2026): with --pace-months=N it plays on to month N of the year
 ## (closing each month's books at once) and prints one "YEAR_PACE" line a
 ## month. It saves for the month's purchase goals first (a counter, the
 ## dhaba, the CHOWKIDAR, tables, waiters, cashiers, the signboard, the Family
@@ -245,6 +245,9 @@ func _target() -> Array:
 			best_any = o
 		if int(game.call("station_level", id)) < lvl_goal and (best.is_empty() or c < float(best[0])):
 			best = o
+	# Stage 5: before a month's reset the old counters' levels do not count.
+	if bool((game.call("system", "year") as Object).call("_pre", game.call("year_month_data"))):
+		return best_any
 	return best if not best.is_empty() else best_any
 
 
@@ -262,6 +265,11 @@ func _goal_buy(st: Dictionary) -> Array:
 				for gg in (md.get("goals", []) as Array):
 					if str((gg as Dictionary).get("id", "")) == str(gd["id"]):
 						var bid: String = str((gg as Dictionary).get("station", ""))
+						# Stage 5: on NH 48 the counters before it are not built yet
+						var why: String = str(game.call("build_block_reason", bid))
+						while why.begins_with("requires:"):
+							bid = why.substr(9)
+							why = str(game.call("build_block_reason", bid))
 						if bool(game.call("can_build", bid)):
 							return [float(game.call("build_cost", bid)), func() -> bool: return bool(game.call("build", bid))]
 						# a counter that needs another waiter first (Rani says so in play)
@@ -291,6 +299,11 @@ func _goal_buy(st: Dictionary) -> Array:
 				var rs: Dictionary = game.call("renovation_state")
 				if bool(rs.get("unlocked", false)):
 					return [float(rs.get("cost", 0.0)), func() -> bool: return bool(game.call("renovate"))]
+			# Stage 5: the move to NH 48
+			"moved":
+				var mv: Dictionary = game.call("location_state", "nh48")
+				if bool(mv.get("unlocked", false)):
+					return [float(mv.get("cost", 0.0)), func() -> bool: return bool(game.call("move_highway", "nh48"))]
 			# Stage 4: the hotel and its rooms
 			"hotel":
 				var hs: Dictionary = game.call("hotel_state")
@@ -322,6 +335,9 @@ func _buy(o: Array, el: float) -> bool:
 
 
 func _shop(el: float) -> void:
+	# Stage 5: nobody spends on the old dhaba while the new one is being built.
+	if str(game.call("build_job_kind")) == "move":
+		return
 	for _n in 20:
 		var tgt: Array = _target()
 		if not tgt.is_empty() and _buy(tgt, el):

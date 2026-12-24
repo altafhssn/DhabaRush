@@ -565,7 +565,7 @@ Built on 17 Dec as Stage 2 of [the year-one plan](year-one/build-plan.md), in bo
 - A year game's CHOWKIDAR has two levels (3 h, 4 h); partners add the rest.
 - The clock guard: the game's clock never runs back (saved `max_seen`), so moving the phone's date back pays nothing (away pay, payday, hearts, salaam) until the real date passes it.
 
-Not built: phone notifications (they need a phone build), the "Galla full!" browser tab title (Stage 5), recipe stars (built in Stage 3, below).
+Not built: phone notifications (they need a phone build), the "Galla full!" browser tab title (built in Stage 5), recipe stars (built in Stage 3, below).
 
 ### Months 2 to 6, May to September (Stage 3, 17 Dec)
 
@@ -616,6 +616,40 @@ Built as Stage 4 of [the year-one plan](year-one/build-plan.md), in both games. 
 **Measured in the real game (22 and 23 Dec).** The same test player (non-stop, no adverts) played April to September in 61, 66, 53, 73, 55 and 52 minutes, then October 50, November 46 and December 50: 8.4 hours for nine months, every month inside the 45 to 75 minute mark, November only just. On the first numbers October took 80 minutes (the partner cost 20 minutes of takings), the full hotel paid about 8 % of takings, December's rooms were bought in 2 seconds and 8 of the 9 Izzat levels at once; the owner then chose the prices above. With them the four rooms took 11 minutes of December and the hotel reached about a fifth of the income rate. The Izzat back pay (92) buys 6 of the 9 levels; the last three cost 40 each and a month earns about 12, so most players will not finish them within the year. November and December were timed from the saved start of November.
 
 Not built: a vrat thali menu, sound for the hotel, hotel rooms that take time to build.
+
+### Months 10 to 12, January to March (Stage 5, 23 Dec)
+
+Built as Stage 5 of [the year-one plan](year-one/build-plan.md), in both games. Owner's choices: the Holi ending is a scene at the dhaba; after March the player keeps playing with no month goals; NH 48 gets its own hotel to build; two small new festival pieces.
+
+| | January | February | March |
+|---|---|---|---|
+| Festival | Lohri | Basant | Holi |
+| Look | orange bulbs and a bonfire on the footpath (owner's OK 24 Dec); people strolling there stop short of it and turn back | yellow bulbs | bright bulbs and puffs of colour powder |
+| Goals | open the dhaba on NH 48; build its kadai; every NH 48 counter to Lv 50; 126 guests | 8 tables; 4 waiters; a third junior partner; open a hotel on NH 48; Lv 100; 126 guests | 3 hotel rooms; decide the Holi bonus; Lv 150; 126 guests |
+| Price factor | ×0.342 before the move, ×8.542 after | ×2.271 | ×1.415 |
+| Level cap | 280 before, 150 after | 200 | 250 |
+
+**The move.** In a year game it costs 57,500 (×2.3), opens in January and is built in 3 minutes, not 30. Ten minutes was tried: the player only piled up cash and bought the new dhaba in one go. Counters, tables, waiters, signboard and the hotel start again; cash, prices, partners, Izzat and recipe stars are kept. Stars move by place on the menu: the dish in slot 3 takes the stars of the old slot 3.
+
+**The old dhaba.** Pinky stays to run it, with Sonu, Rinku and Meenu at the new chai counter. It pays a quarter of what it and its hotel took a minute on the day of the move, sent to the galla every 30 seconds, and counts in the income rate and the away pay. THE OLD DHABA on the month card shows a picture of Pinky at work and what she has sent. It is an income line, not a second place to walk round.
+
+**The Holi scene.** Once March's goals are met, at the next calm moment, the father's white car arrives with Simran. They walk in through clouds of colour, Rani greets them, he says "Not a tea stall any more.", throws colour over the whole screen and ends with "Good. Now fix the roka." March's books then close.
+
+**The year review, MY JOURNEY.** Twelve months with their minutes, time played, money earned, bills paid, festival guests, partners and stars, and Rani's hint about the road to Gujarat. It opens once by itself, then from the month chip. After it both dhabas keep earning and nothing is locked.
+
+**Web only:** the browser tab says "Galla full!" once the player has been away for the whole earning limit.
+
+**Measured in the real game (23 Dec).** The same test player (non-stop, no adverts) played these months three times from the end of December, once carrying on from its own December (50 minutes):
+
+| | Run 1 | Run 2 | Carried on from December | Longest wait between purchases |
+|---|---|---|---|---|
+| January | 45.5 | 48.5 | 48 | 3 to 4 minutes |
+| February | 43 | 45 | 43 | 8 to 9 minutes, saving for the third partner |
+| March | 59 | 58.5 | 62 | 5 to 6.5 minutes |
+
+January and March are inside the 45 to 75 minute mark; February is up to about 2 minutes under it. With April to December (8.4 hours) the year is about 11 hours. The months were played in stretches, each from the save the one before left, not in one sitting. In January the move comes at minute 13 to 14 and the new counters reach Lv 50 at 36 to 44. In March the three hotel rooms are bought by minute 35 to 39. By the end of March 7 of the 9 Izzat levels are bought; the last two cost 40 each. An earlier run gave February 46 minutes and a 12-minute wait: its save lacked December's second partner, so it bought two.
+
+**The NH 48 hotel (owner, 24 Dec): nightly pay ×2.5** (`year.hotel.at.nh48.rate_base` 1,500; December's hotel keeps 600). Its prices follow the month's price factor and its pay did not: the opening and rooms 2 and 3 cost 176,000 and paid 5,400 a night (10 minutes), about 5 % of the takings. Now three basic rooms pay 13,500 a night, about 12 % of the income rate, and earn their price back in a little over 2 hours. Timed again twice from the end of January: February 43 and 45 minutes, March 58 and 58.
 
 ### Friend visits
 

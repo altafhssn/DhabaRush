@@ -454,7 +454,8 @@ export class BaraatEvent extends RefCounted {
   }
 
   _year_on() {
-    return this.game !== null && this.game.has_method('year_on') && bool(this.game.call('year_on'));
+    // Stage 5: once the year is over the weekend baraat is back.
+    return this.game !== null && this.game.has_method('year_on') && bool(this.game.call('year_on')) && !bool(this.game.call('year_over'));
   }
 
   /** The window key: the weekend's Saturday, or "y<month>:<id>" for a festival. */

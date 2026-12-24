@@ -1041,8 +1041,14 @@ export class MunshiNotes extends Node {
       return this._chip_note("stars_on", "stars_on");
     }
     // Year one, Stage 4: the hotel can open (November); Izzat opens (December).
-    if (Game.hotel_available() && !Game.hotel_open() && !Game.note_seen("hotel_ready")) {
-      return this._chip_note("hotel_ready", "hotel_ready");
+    // (Stage 5: NH 48's hotel has its own note and line)
+    const hk = Game.branch_on() ? "hotel_ready_48" : "hotel_ready";
+    if (Game.hotel_available() && !Game.hotel_open() && !Game.note_seen(hk)) {
+      return this._chip_note(hk, hk);
+    }
+    // Year one, Stage 5: the old dhaba, now Pinky's, sent its first money.
+    if (Game.branch_on() && !Game.note_seen("branch_on") && float(dget(Game.branch_state(), "paid", 0.0)) > 0.0) {
+      return this._chip_note("branch_on", "branch_on");
     }
     if (bool(dget(Game.izzat_state(), "on", false)) && !Game.note_seen("izzat_on")) {
       return this._chip_note("izzat_on", "izzat_on");
@@ -1093,6 +1099,20 @@ export class MunshiNotes extends Node {
       return false;
     }
     const m = int(dget(st, "month", 0));
+    // Stage 5: March's Holi scene (FatherVisits) comes before the hisaab, and
+    // the year review once its books are closed.
+    if (Game.year_scene_due()) {
+      return false;
+    }
+    if (Game.year_review_due()) {
+      const rui = Refs.ui;
+      if (rui == null || !is_instance_valid(rui) || !rui.has_method("open_review") || !bool(rui.call("open_review"))) {
+        return false;
+      }
+      this._calm = 0.0;
+      print(fmt("[munshi] year review at %.1f", Refs.clock));
+      return true;
+    }
     if (bool(dget(st, "done", false))) {
       if (this._hisaab_auto === m) {
         return false;

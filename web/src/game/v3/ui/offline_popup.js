@@ -4,7 +4,7 @@
 // no CHOWKIDAR level on sale says "The galla was full after {h}."
 import {
   Control, Panel, HBoxContainer, BoxContainer, Vector2, Color, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_TOP,
-  VERTICAL_ALIGNMENT_CENTER, int, float, bool, fmt, idiv, maxi, maxf, absf, dget, is_dict, unbind,
+  VERTICAL_ALIGNMENT_CENTER, str, int, float, bool, fmt, idiv, maxi, maxf, absf, dget, is_dict, unbind,
 } from '../../../gd/index.js';
 import { Game, Ads, Analytics } from '../../autoload.js';
 import { UiKit } from './ui_kit.js';

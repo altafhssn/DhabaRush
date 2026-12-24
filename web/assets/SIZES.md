@@ -1,20 +1,20 @@
 # Web asset sizes
 
-Written by `tools/web/pack_assets.py` (manifest version `c53206d-18535ff817`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
+Written by `tools/web/pack_assets.py` (manifest version `8ab45e1-0fabd2a382`). gzip = Python gzip level 9 per file (about what an HTTP gzip transfer costs).
 
 | folder | files | raw bytes | gzip bytes |
 |---|---:|---:|---:|
-| (root) | 2 | 50,993 | 8,568 |
+| (root) | 2 | 51,467 | 8,638 |
 | audio | 43 | 2,489,950 | 2,291,226 |
-| data | 7 | 191,716 | 53,113 |
+| data | 7 | 200,207 | 54,443 |
 | fonts | 2 | 687,584 | 256,732 |
-| models | 130 | 8,808,760 | 3,222,243 |
-| textures | 8 | 548,133 | 541,233 |
-| **web/assets total** | **192** | **12,777,136** | **6,373,115** |
+| models | 131 | 8,878,880 | 3,243,360 |
+| textures | 9 | 727,152 | 720,325 |
+| **web/assets total** | **194** | **13,035,240** | **6,574,724** |
 
-Boot set (`"boot": true`, needed before the first frame): 9,842,951 B raw. The MP3 copies (1,068,566 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
+Boot set (`"boot": true`, needed before the first frame): 10,100,581 B raw. The MP3 copies (1,068,566 B) are a fallback: a browser downloads either the .ogg or the .mp3 of each bed, not both.
 
-Download (gzip): boot set 3,682,586 B; everything with the Ogg beds 5,308,985 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 5,943,530 B (a browser without Vorbis).
+Download (gzip): boot set 3,884,125 B; everything with the Ogg beds 5,510,524 B (Chrome, Firefox, Edge); everything with the MP3 beds instead 6,145,069 B (a browser without Vorbis).
 
 ## 10 biggest files
 
@@ -35,15 +35,15 @@ Download (gzip): boot set 3,682,586 B; everything with the Ogg beds 5,308,985 B 
 
 | part | raw bytes | gzip bytes |
 |---|---:|---:|
-| web/assets (this packer) | 12,777,136 | 6,373,115 |
+| web/assets (this packer) | 13,035,240 | 6,574,724 |
 | web/lib (three.js 0.187 + addons, measured) | 984,788 | 233,243 |
 | ported game code (estimate) | 1,500,000 | ~375,000 |
-| **web build** | **15,261,924** | |
+| **web build** | **15,520,028** | |
 | budget | 20,000,000 | |
-| **headroom** | **4,738,076** (23.7 %) | |
+| **headroom** | **4,479,972** (22.4 %) | |
 
 ## Notes
 
-- Models: 130 glbs, worst dequantised vertex error 0.300 mm (dhaba_v3), worst normal error 0.37 deg, worst UV error 7.6e-06.
+- Models: 131 glbs, worst dequantised vertex error 0.300 mm (dhaba_v3), worst normal error 0.37 deg, worst UV error 7.6e-06.
 - Meshes kept with float positions: street_v3: street_v3 (1.31 mm).
-- Repo glbs packed: 14,672,756 B raw before -> 8,808,760 B after.
+- Repo glbs packed: 14,799,112 B raw before -> 8,878,880 B after.

@@ -21,6 +21,9 @@ extends RefCounted
 ## kept: module "staff"); Stage 4 (22 Dec 2026): "partners" n (junior
 ## partners, module "staff"), "hotel" (the highway hotel open, module
 ## "hotel"), "rooms" n (hotel rooms).
+## Stage 5 (23 Dec 2026): "moved" (the dhaba stands on the next highway).
+## A goal with after_reset: true counts nothing until the month's reset
+## happened (January: Lv 50 means the new dhaba's counters, not the old ones).
 ## ("built" names its counter in "station"; "id" is always the goal's own id.)
 ## Stage 3 month keys: renovate (true: the Family Dhaba may be bought this
 ## month; in a year game it is locked otherwise, as is the move to the next
@@ -28,6 +31,12 @@ extends RefCounted
 ## stay on), story_stay (module "staff"), and reset "renovated" with dial_pre,
 ## band_pre, level_cap_pre: the prices and level cap until the Family Dhaba is
 ## bought (Stage 0: last month's prices carry on until the rebuild).
+## Stage 5 month keys: move (true: the move to the next highway may be bought
+## this month), reset "moved" (as "renovated": the "_pre" prices hold until the
+## move), hotel_wait (the new highway's hotel opens in a later month), scene
+## ("holi": once this month's goals are met FatherVisits plays the closing
+## scene before Rani's hisaab). Past the data the year is over(): the year
+## review ("MY JOURNEY") opens once and play goes on freely.
 ## Goals are checked only while the game is open (CHECK_S); all of them must
 ## hold at the same moment. Then the month is done: Rani's hisaab card
 ## (UiRoot) waits for "START <next month>" (close_month()). Past the last
@@ -40,7 +49,7 @@ extends RefCounted
 ## --year-month=N starts at month N, --year=off switches it off.
 ## Game delegates year_* here and emits year_changed().
 ## No class_name: Game loads this by path. Saved under save["sys"]["year"]:
-## {on, m, s, done, paid, sales0, earned0, guests, hist}.
+## {on, m, s, done, paid, sales0, earned0, guests, hist, scene, rev}.
 
 const CHECK_S := 1.0
 ## A pay goal's price floor (reference money a minute), like daily_gift's.
@@ -56,6 +65,8 @@ var paid: Dictionary = {}       # pay goal id -> amount paid
 var sales0: int = 0             # Game.sales_total when the month began
 var earned0: float = 0.0        # Game.lifetime_earned when the month began
 var history: Array = []         # closed months: {m, id, name, play_s, earned, sales, guests}
+var scene_seen: bool = false     # Stage 5: the closing scene (Holi) has played
+var rev_seen: bool = false       # Stage 5: the year review was shown
 var _args_allow: bool = true
 var _args_force: bool = false
 var _args_off: bool = false
@@ -84,7 +95,8 @@ func save_dict() -> Dictionary:
 	if not started:
 		return {}
 	return {"on": true, "m": month, "s": snappedf(month_s, 0.1), "done": done, "paid": paid.duplicate(),
-			"sales0": sales0, "earned0": earned0, "hist": history.duplicate(true)}
+			"sales0": sales0, "earned0": earned0, "hist": history.duplicate(true),
+			"scene": scene_seen, "rev": rev_seen}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -105,6 +117,8 @@ func load_dict(d: Dictionary) -> void:
 	earned0 = float(d.get("earned0", 0.0))
 	var hv: Variant = d.get("hist", [])
 	history = (hv as Array).duplicate(true) if hv is Array else []
+	scene_seen = bool(d.get("scene", false))
+	rev_seen = bool(d.get("rev", false))
 
 
 func reset() -> void:
@@ -117,6 +131,8 @@ func reset() -> void:
 	sales0 = 0
 	earned0 = 0.0
 	history = []
+	scene_seen = false
+	rev_seen = false
 	_quotes = {}
 
 
@@ -180,7 +196,22 @@ func _pv(d: Dictionary, key: String, fallback: Variant) -> Variant:
 
 
 func _pre(d: Dictionary) -> bool:
-	return str(d.get("reset", "")) == "renovated" and game != null and int(game.renovations()) < 1
+	match str(d.get("reset", "")):
+		"renovated":
+			return game != null and int(game.renovations()) < 1
+		"moved":
+			return not moved()
+	return false
+
+
+## Stage 5: the dhaba stands on a highway after the first.
+func moved() -> bool:
+	return game != null and str(game.location_id()) != str((game.location_ids() as Array)[0])
+
+
+## Stage 5: the year runs and every month in the data is closed.
+func over() -> bool:
+	return active() and month > _months().size() and not _months().is_empty()
 
 
 ## x every post-tutorial cost this month (1.0 when off).
@@ -253,7 +284,78 @@ func flag_on(flag: String) -> bool:
 ## Stage 4: the highway hotel may be opened and built on this month (some
 ## month so far allowed it; always past the data).
 func hotel_ok() -> bool:
-	return active() and (md().is_empty() or flag_on("hotel"))
+	if not active():
+		return false
+	var d: Dictionary = md()
+	return d.is_empty() or (flag_on("hotel") and not (bool(d.get("hotel_wait", false)) and moved()))
+
+
+## Stage 5: the first later month (name) a hotel can be opened in ("" = none).
+func hotel_opens() -> String:
+	var ms: Array = _months()
+	for k in range(maxi(month, 1), ms.size()):
+		var d: Variant = ms[k]
+		if d is Dictionary and bool((d as Dictionary).get("hotel", false)) and not bool((d as Dictionary).get("hotel_wait", false)):
+			return str((d as Dictionary).get("name", ""))
+	return ""
+
+
+# ---------------------------------------------------------------- Stage 5: the end of the year
+## The closing scene waits: its month's goals are met (or the year is over)
+## and it has not played.
+func scene_due() -> bool:
+	if not active() or scene_seen:
+		return false
+	if over():
+		var ms: Array = _months()
+		return ms.back() is Dictionary and str((ms.back() as Dictionary).get("scene", "")) != ""
+	return done and str(md().get("scene", "")) != ""
+
+
+func scene_done() -> void:
+	if scene_seen:
+		return
+	scene_seen = true
+	print("[year] closing scene played")
+	_emit_changed()
+	game.request_save()
+
+
+## The year review waits: the books of the last month are closed, the scene
+## played, the card not shown yet.
+func review_due() -> bool:
+	return over() and not rev_seen and not scene_due()
+
+
+func review_seen() -> void:
+	if rev_seen:
+		return
+	rev_seen = true
+	Analytics.event("year_review", {"play_min": snappedf(float(review()["play_s"]) / 60.0, 0.1)})
+	_emit_changed()
+	game.request_save()
+
+
+## The year review's numbers: {months [{name, play_s, earned, guests}], play_s,
+## earned, sales, guests, partners, stars}. A month this save never played
+## (a debug start in the middle) is left out.
+func review() -> Dictionary:
+	var rows: Array = []
+	var out: Dictionary = {"play_s": 0.0, "earned": 0.0, "sales": 0, "guests": 0}
+	for h in history:
+		if not (h is Dictionary):
+			continue
+		var r: Dictionary = h
+		rows.append({"name": str(r.get("name", "")), "play_s": float(r.get("play_s", 0.0)),
+				"earned": float(r.get("earned", 0.0)), "guests": int(r.get("guests", 0))})
+		out["play_s"] = float(out["play_s"]) + float(r.get("play_s", 0.0))
+		out["earned"] = float(out["earned"]) + float(r.get("earned", 0.0))
+		out["sales"] = int(out["sales"]) + int(r.get("sales", 0))
+		out["guests"] = int(out["guests"]) + int(r.get("guests", 0))
+	out["months"] = rows
+	out["partners"] = int(game.staff_partners()) if game.has_method("staff_partners") else 0
+	out["stars"] = int(game.stars_total()) if game.has_method("stars_total") else 0
+	return out
 
 
 ## Counter `id` may be built this month.
@@ -330,7 +432,7 @@ func state() -> Dictionary:
 	return {"on": true, "month": month, "months": _months().size(), "id": str(d.get("id", "")),
 			"name": str(d.get("name", "")), "festival": f, "festival_title": str(_event_def(f).get("title", "")),
 			"goals": goals, "met": met, "total": goals.size(), "done": done, "play_s": month_s,
-			"next": next_name(), "past_data": d.is_empty()}
+			"next": next_name(), "past_data": d.is_empty(), "over": over()}
 
 
 ## Pays pay goal `id` at the price shown; false when not affordable or done.
@@ -389,6 +491,8 @@ func debug_start(m: int) -> void:
 	started = true
 	legacy = false
 	history = []
+	scene_seen = false
+	rev_seen = false
 	_open_month(maxi(1, m))
 	game.request_save()
 
@@ -486,7 +590,7 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 					have = mini(have, int(game.station_level(str(sid))))
 			if have == 1000000:
 				have = 0
-			text = "Every counter to Lv {n}"
+			text = str(g.get("text", "Every counter to Lv {n}"))
 		"pay":
 			have = 1 if paid.has(out["id"]) else 0
 			need = 1
@@ -506,7 +610,7 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 			var bid: String = str(g.get("station", ""))
 			have = 1 if game.is_built(bid) else 0
 			need = 1
-			text = "Build the {name}"
+			text = str(g.get("text", "Build the {name}"))
 			out["name"] = str(game.station_def(bid).get("name", bid)).to_upper()
 		"tables":
 			have = int(game.table_count())
@@ -546,11 +650,18 @@ func _goal_state(g: Dictionary, k: int) -> Dictionary:
 			have = 1 if (game.has_method("hotel_open") and bool(game.hotel_open())) else 0
 			need = 1
 			text = str(g.get("text", "Open the highway hotel"))
+		"moved":
+			have = 1 if moved() else 0
+			need = 1
+			text = str(g.get("text", "Open the dhaba on NH 48"))
 		"rooms":
 			have = int(game.hotel_rooms()) if game.has_method("hotel_rooms") else 0
 			text = str(g.get("text", "{n} hotel rooms"))
 		_:
 			text = kind
+	# Stage 5: nothing of the old dhaba counts toward the new one's goals.
+	if bool(g.get("after_reset", false)) and _pre(md()):
+		have = 0
 	out["have"] = mini(have, need)
 	out["need"] = need
 	out["done"] = have >= need

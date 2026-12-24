@@ -3,6 +3,7 @@ import { EngineHost } from './gd/engine.js';
 import { create_autoloads, Game } from './game/autoload.js';
 import { VisitsPlatform } from './game/v3/core/visits_platform.js';
 import { Main3 } from './game/v3/main3.js';
+import { hook_tab_title } from './tab_title.js';
 import './game/registry.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,7 @@ try {
     m.name = 'Main3';
     return m;
   }, () => create_autoloads(host.root));
+  hook_tab_title(Game);
   // Friend visits (docs/visits): a friend's link that opened this page carries
   // the dhaba code in the address (?d=<code> or #d=<code>). The module keeps
   // it until the UI can show the card (UiRoot._poll_visit_card); a bad or

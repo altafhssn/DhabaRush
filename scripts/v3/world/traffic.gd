@@ -388,6 +388,7 @@ const WALKER_RESPAWN := Vector2(3.0, 10.0)
 const WALKER_LINE_LOOK := 0.75
 const WALKER_LINE_CLEAR := 0.45
 const WALKER_LINE_NEAR := 0.45
+const WALKER_FLEE_REACH := 3.0       # (the door line is 2.15 m long)
 const WALKER_TURN_PAUSE := 1.2
 const WALKER_LINE_RECHECK := 0.5
 ## W3-FIX-look: the far line's east end (AMBIENT_WALK_X.y, AMBIENT_FAR_BACK_Z)
@@ -4388,6 +4389,10 @@ func _door_line_points() -> PackedVector3Array:
 	if dq is Array:
 		for i in (dq as Array).size():
 			out.append(Layout3.door_wait_slot(i))
+	# Year one, Stage 5: Lohri's bonfire on the sidewalk (FestivalDeco).
+	var deco: Variant = sim.get("festival_deco") if sim != null else null
+	if deco is Node3D and (deco as Node3D).has_method("walk_block"):
+		out.append_array((deco as Node3D).call("walk_block"))
 	return out
 
 
@@ -4428,12 +4433,13 @@ func villager_beside(pos: Vector3) -> bool:
 ## joiner is walking to the slot beside him, or the seats-beat fill pops
 ## travellers in on the slots): he walks off at once, out past the
 ## line's nearer end (its points form one stretch along the sidewalk), and
-## stops for it again only once WALKER_LINE_LOOK m clear of it.
+## stops for it again only once WALKER_LINE_LOOK m clear of it. (Stage 5: only
+## points within WALKER_FLEE_REACH m count: Lohri's bonfire is another stretch.)
 func _walker_flee(w: Walker, p: Vector3, pts: PackedVector3Array) -> void:
 	var lo: float = INF
 	var hi: float = -INF
 	for q in pts:
-		if absf(q.z - p.z) < WALKER_LINE_CLEAR:
+		if absf(q.z - p.z) < WALKER_LINE_CLEAR and absf(q.x - p.x) < WALKER_FLEE_REACH:
 			lo = minf(lo, q.x)
 			hi = maxf(hi, q.x)
 	w.dir = -1.0 if p.x - lo < hi - p.x else 1.0

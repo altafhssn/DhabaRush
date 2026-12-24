@@ -67,6 +67,17 @@ const CLEAR_WAIT_MAX := 8.0
 const MARKER_TIP := 2.1
 const SIMRAN_LAG := 0.9
 
+## Year one, Stage 5 (23 Dec 2026): visit 4, the Holi scene that ends the
+## year. Due while Game.year_scene_due() (March's goals are met) and no
+## earlier visit waits. As visit 3 up to the chai counter; colour goes up
+## round them as they walk (FestivalDeco.burst), he looks round, Rani speaks
+## (visit4_talk), he answers and calls the player over (the hero is never
+## shown: colour covers the screen, _Splash), Simran cheers and he fixes the
+## roka. Game.year_scene_done() instead of story_visit_done: Rani's hisaab for
+## March follows, then the year review.
+const HOLI_PUFFS := 5
+const HOLI_BUBBLE_GAP := 0.5
+
 ## A visit is playing (MunshiNotes and the visits' own check read it).
 static var busy: bool = false
 ## Debug (--visit=N): play visit N at the next calm.
@@ -157,7 +168,10 @@ func _due() -> int:
 		1:
 			return 2 if reno > 0 and Game.note_seen("reno_done_%d" % reno) else 0
 		2:
-			return 3 if not home and Game.note_seen("move_done_1") else 0
+			if not home and Game.note_seen("move_done_1"):
+				return 3
+		_:
+			return 4 if Game.year_scene_due() else 0
 	return 0
 
 
@@ -217,13 +231,18 @@ func _play(n: int) -> void:
 			await _wait(BUBBLE_S + 0.4)
 		2:
 			await _visit_meal()
+		4:
+			await _visit_holi()
 		_:
 			await _visit_daughter()
 	Fx.marker_hide()
 	await _drive(car, _out_curve(), DRIVE_OUT_S, Tween.EASE_IN)
 	_despawn(car)
 	_hold_road(false)
-	Game.story_visit_done(n)
+	if n == 4:
+		Game.year_scene_done()
+	else:
+		Game.story_visit_done(n)
 	await _wait_dialogue(20.0)
 	_line("visit%d_read" % n)
 	await _wait_dialogue(30.0)
@@ -298,6 +317,94 @@ func _visit_daughter() -> void:
 	await _wait(SIMRAN_LAG + 0.5)
 	_despawn(f)
 	_despawn(s)
+
+
+## Visit 4 (Holi): see HOLI_PUFFS above.
+func _visit_holi() -> void:
+	var f: Node3D = _spawn_actor(FATHER_ID, EXIT_SPOT)
+	var s: Node3D = _spawn_actor(SIMRAN_ID, EXIT_SPOT + Vector3(-0.7, 0.0, 0.1))
+	var frig: CharacterRig = f.get_node("Rig")
+	var srig: CharacterRig = s.get_node("Rig")
+	var path: Array = [GATE_WALK, Layout3.DOOR_IN, Layout3.HALL_S, Layout3.HALL_N, CHAI_LOOK]
+	var her_spot: Vector3 = CHAI_LOOK + Vector3(0.75, 0.0, 0.45)
+	var her_path: Array = path.duplicate()
+	her_path[her_path.size() - 1] = her_spot
+	_cam("follow", [f])
+	_puffs_along(f, 1.4)
+	_walk_later(s, srig, her_path, SIMRAN_LAG)
+	await _walk(f, frig, path)
+	var to_counter: Vector3 = Layout3.CHAI_COUNTER - CHAI_LOOK
+	frig.face(Vector3(to_counter.x, 0.0, to_counter.z).normalized())
+	await _wait(SIMRAN_LAG + 0.6)
+	srig.face(Vector3(-1.0, 0.0, -0.4).normalized())
+	_puff_ring(CHAI_LOOK, 1.3)
+	# he looks round the new dhaba
+	frig.face(Vector3(0.9, 0.0, 0.45).normalized())
+	await _wait(0.9)
+	frig.face(Vector3(-0.3, 0.0, 1.0).normalized())
+	await _wait(0.7)
+	_line("visit4_talk")
+	await _wait(0.3)
+	await _wait_dialogue(30.0)
+	# toward the player
+	frig.face(Vector3(0.35, 0.0, 1.0).normalized())
+	_bubble(f, frig.height + BUBBLE_UP, "Not a tea stall any more.")
+	await _wait(BUBBLE_S + HOLI_BUBBLE_GAP)
+	_bubble(f, frig.height + BUBBLE_UP, "Come here, beta.")
+	await _wait(1.6)
+	_splash()
+	Sfx.play("tv_cheer")
+	_puff_ring(CHAI_LOOK, 1.0)
+	await _wait(_Splash.HOLD_AT + 0.6)
+	_puff_ring(CHAI_LOOK, 1.5)
+	await _wait(0.8)
+	_bubble(s, srig.height + BUBBLE_UP, "Papa! You've turned him green!")
+	await _wait(BUBBLE_S + HOLI_BUBBLE_GAP)
+	_bubble(f, frig.height + BUBBLE_UP, "Good. Now fix the roka.")
+	await _wait(1.2)
+	_puff_ring(CHAI_LOOK, 1.2)
+	await _wait(BUBBLE_S - 0.7)
+	var back: Array = [Layout3.HALL_N, Layout3.HALL_S, Layout3.DOOR_IN, GATE_WALK, EXIT_SPOT]
+	_walk_later(s, srig, back.slice(0, back.size() - 1) + [EXIT_SPOT + Vector3(-0.7, 0.0, 0.1)], SIMRAN_LAG)
+	_cam("fly_to", [GATE_VIEW, CameraRig.GAME])
+	await _walk(f, frig, back)
+	await _wait(SIMRAN_LAG + 0.5)
+	_despawn(f)
+	_despawn(s)
+
+
+## FestivalDeco (the yard's festival pieces), or null.
+func _deco() -> Node:
+	var sim: Node = Refs.sim
+	if sim == null or not is_instance_valid(sim):
+		return null
+	var d: Variant = sim.get("festival_deco")
+	return d if d != null and is_instance_valid(d) else null
+
+
+## HOLI_PUFFS puffs of colour in a ring of `r` m round `at`.
+func _puff_ring(at: Vector3, r: float) -> void:
+	var d: Node = _deco()
+	if d == null:
+		return
+	for k in HOLI_PUFFS:
+		var a: float = TAU * float(k) / float(HOLI_PUFFS) + 0.4
+		d.call("burst", at + Vector3(cos(a) * r, 0.0, sin(a) * r), 0.7, 1.15)
+	Sfx.play("pop")
+
+
+## Colour goes up beside `n` every `every` s for as long as it walks in.
+func _puffs_along(n: Node3D, every: float) -> void:
+	for k in 6:
+		await _wait(every)
+		var d: Node = _deco()
+		if d == null or not is_instance_valid(n):
+			return
+		d.call("burst", n.position + Vector3(1.1 if k % 2 == 0 else -1.0, 0.0, 0.5), 0.7, 1.0)
+
+
+func _splash() -> void:
+	_layer.add_child(_Splash.new())
 
 
 ## A free seat for the meal: the AC hall's tables first, then any built one.
@@ -447,6 +554,58 @@ func _bubble(target: Node3D, up: float, text: String) -> void:
 	_layer.add_child(b)
 	b.show_text(text, BUBBLE_S)
 	print("[story] bubble \"%s\"" % text)
+
+
+## Holi colour thrown at the player: blobs of colour grow over the whole
+## screen, hold a moment and fade away. Taps pass through.
+class _Splash:
+	extends Control
+	const GROW := 0.32
+	const HOLD_AT := 0.9
+	const FADE := 0.7
+	const LUMPS := 13
+	const GRAINS := 16
+	const COLS := [Color("ff3d8b"), Color("3ddc5a"), Color("ffd21f"), Color("2fa8ff"), Color("a24bff"), Color("ff8a1f")]
+	## [x, y (0 to 1 of the screen), radius (of its height), start s]
+	const BLOBS := [[0.5, 0.42, 0.30, 0.0], [0.12, 0.2, 0.28, 0.06], [0.88, 0.26, 0.28, 0.1], [0.2, 0.62, 0.28, 0.13],
+			[0.85, 0.66, 0.30, 0.17], [0.5, 0.95, 0.30, 0.2], [0.5, 0.06, 0.24, 0.22], [0.05, 0.92, 0.24, 0.25],
+			[0.96, 0.98, 0.24, 0.27], [0.55, 0.68, 0.22, 0.3]]
+	var t: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= HOLD_AT + FADE:
+			queue_free()
+			return
+		modulate.a = 1.0 - clampf((t - HOLD_AT) / FADE, 0.0, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var vp: Vector2 = get_viewport().get_visible_rect().size
+		for k in BLOBS.size():
+			var b: Array = BLOBS[k]
+			var u: float = clampf((t - float(b[3])) / GROW, 0.0, 1.0)
+			if u <= 0.0:
+				continue
+			var e: float = 1.0 - (1.0 - u) * (1.0 - u)
+			_puff(Vector2(float(b[0]) * vp.x, float(b[1]) * vp.y), float(b[2]) * vp.y * e, k, COLS[k % COLS.size()])
+
+	## One throw of powder: a body, a lumpy edge and loose grains round it.
+	func _puff(c: Vector2, r: float, k: int, col: Color) -> void:
+		draw_circle(c, r * 0.9, col)
+		for j in LUMPS:
+			var a: float = TAU * float(j) / float(LUMPS) + float(k) * 1.7
+			draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.86, r * (0.19 + 0.08 * sin(float(j) * 2.3 + float(k))), col)
+		for j in GRAINS:
+			var a2: float = float(j) * 2.4 + float(k)
+			var d: float = r * (1.12 + 0.42 * fposmod(float(j) * 0.618, 1.0))
+			draw_circle(c + Vector2(cos(a2), sin(a2)) * d, r * (0.018 + 0.03 * fposmod(float(j) * 0.37, 1.0)), col)
 
 
 ## A cream speech bubble with a maroon border and a tail, following a 3D point.

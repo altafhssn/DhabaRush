@@ -19,7 +19,7 @@
 // No class_name: Game loads this by path. Saved under save["sys"]["stars"]:
 // {on, base {dish: count}, bonus {dish: serves}, seen {dish: stars}}.
 import {
-  RefCounted, print, fmt, dget, dhas, dkeys, ddup, dempty, is_dict, str, int, float, bool, maxi, roundf,
+  RefCounted, print, fmt, dget, dhas, dkeys, ddup, dempty, is_dict, str, int, float, bool, mini, maxi, roundf,
 } from '../../../gd/index.js';
 import { Analytics } from '../../autoload.js';
 
@@ -85,6 +85,45 @@ export class RecipeStars extends RefCounted {
     this._check_new();
   }
 
+  /** Stage 5: the move to the next highway changes every menu. The dish in slot k
+   *  of a counter takes over the serves and stars of the old menu's slot k. */
+  on_promoted(kind) {
+    if (kind !== 'move' || !this.on || this.game === null) {
+      return;
+    }
+    const done = this.game.get('_locations_done');
+    if (done.length === 0) {
+      return;
+    }
+    const dc = this.game.get('dish_counts');
+    const nb = {};
+    const nx = {};
+    const ns = {};
+    let kept = 0;
+    for (const sid of this.game.station_ids()) {
+      const id = str(sid);
+      const old = this.game.call('location_dish_ids', str(done[done.length - 1]), id);
+      const cur = this.game.dish_ids(id);
+      for (let k = 0; k < mini(old.length, cur.length); k++) {
+        const a = str(old[k]);
+        const b = str(cur[k]);
+        nb[b] = is_dict(dc) ? int(dget(dc, b, 0)) : 0;
+        const n = this._serves(a);
+        if (n > 0) {
+          nx[b] = n;
+        }
+        if (int(dget(this.seen, a, 0)) > 0) {
+          ns[b] = int(this.seen[a]);
+          kept += int(this.seen[a]);
+        }
+      }
+    }
+    this.base = nb;
+    this.bonus = nx;
+    this.seen = ns;
+    print(fmt('[stars] the move keeps %d stars by menu place', kept));
+  }
+
   // ================================================================ public (Game delegates here)
   /** A dish's stars (0 while off). Read from the once-a-second count (seen):
    *  prices read this on every sale and every rate sample. */
@@ -142,8 +181,11 @@ export class RecipeStars extends RefCounted {
       return 0;
     }
     let out = 0;
-    for (const d of this._dishes()) {
-      out += this.stars_of(str(d));
+    // (every dish of the menus: after a move the locked places keep theirs)
+    for (const sid of this.game.station_ids()) {
+      for (const d of this.game.dish_ids(str(sid))) {
+        out += this.stars_of(str(d));
+      }
     }
     return out;
   }

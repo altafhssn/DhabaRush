@@ -32,6 +32,8 @@ import { YearPopup } from './year_popup.js';
 import { TeamPopup } from './team_popup.js';
 import { HotelPopup } from './hotel_popup.js';
 import { IzzatPopup } from './izzat_popup.js';
+import { BranchPopup } from './branch_popup.js';
+import { ReviewPopup } from './review_popup.js';
 import { VisitCard } from './visit_card.js';
 import { VisitHud } from './visit_hud.js';
 import { NeighboursPopup } from './neighbours_popup.js';
@@ -293,6 +295,8 @@ export class UiRoot extends CanvasLayer {
   static get TeamPopupScript() { return TeamPopup; }
   static get HotelPopupScript() { return HotelPopup; }
   static get IzzatPopupScript() { return IzzatPopup; }
+  static get BranchPopupScript() { return BranchPopup; }
+  static get ReviewPopupScript() { return ReviewPopup; }
   static get VisitCardScript() { return VisitCard; }
   static get VisitHudScript() { return VisitHud; }
   static get NeighboursScript() { return NeighboursPopup; }
@@ -344,6 +348,9 @@ export class UiRoot extends CanvasLayer {
   // Stage 2: popup "team", opened by the HUD's TEAM (open_team()) and by the
   // month card's DECIDE on the festival bonus (open_team("bonus")).
   team_popup = null;
+  // Stage 5: popups "branch" (open_branch()) and "review" (open_review()).
+  branch_popup = null;
+  review_popup = null;
   menu_pop = null;
   /** "LEAVE THE DHABA?" (handle_back with nothing to close; layer LAYER_QUIT;
    *  scripts/v3/ui/quit_popup.gd). */
@@ -638,6 +645,15 @@ export class UiRoot extends CanvasLayer {
     this._popup_root.add_child(this.hotel_popup);
     this.hotel_popup.close_pressed.connect(this.cb('_on_popup_x'));
     this.hotel_popup.bought.connect((what) => this.button_pressed.emit('hotel_' + what));
+    this.branch_popup = new BranchPopup();
+    this.branch_popup.name = 'BranchPopup';
+    this._popup_root.add_child(this.branch_popup);
+    this.branch_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.review_popup = new ReviewPopup();
+    this.review_popup.name = 'ReviewPopup';
+    this._popup_root.add_child(this.review_popup);
+    this.review_popup.close_pressed.connect(this.cb('_on_popup_x'));
+    this.review_popup.keep_playing.connect(this.cb('_on_popup_x'));
     this.izzat_popup = new IzzatPopup();
     this.izzat_popup.name = 'IzzatPopup';
     this._popup_root.add_child(this.izzat_popup);
@@ -1208,6 +1224,10 @@ export class UiRoot extends CanvasLayer {
     if (this.current_popup !== '') {
       return false;
     }
+    // Stage 5: past March the chip is MY JOURNEY, the year review.
+    if (Game.year_over()) {
+      return this.open_review();
+    }
     let m = mode;
     if (m === '') {
       m = bool(dget(Game.year_state(), 'done', false)) ? 'hisaab' : 'goals';
@@ -1233,6 +1253,11 @@ export class UiRoot extends CanvasLayer {
       this.call_deferred('open_hotel');
     } else if (kind === 'izzat') {
       this.call_deferred('open_izzat');
+    } else if (kind === 'branch') {
+      this.call_deferred('open_branch');
+    } else if (kind === 'moved') {
+      // Stage 5: MOVE opens BUILD at the next highway's row.
+      this.call_deferred('_open_move_row');
     } else {
       this.call_deferred('open_team', kind === 'bonus' ? 'bonus' : 'team');
     }
@@ -1245,6 +1270,35 @@ export class UiRoot extends CanvasLayer {
     }
     this.hotel_popup.open();
     this._show_popup('hotel');
+    return true;
+  }
+
+  /** Stage 5: BUILD at the next highway's row (the month card's MOVE). */
+  _open_move_row() {
+    this.open_daftar('build');
+    this.daftar.focus_row('move');
+  }
+
+  /** Stage 5: the old dhaba's card (the branch Pinky runs). */
+  open_branch() {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    this.branch_popup.open();
+    this._show_popup('branch');
+    return true;
+  }
+
+  /** Stage 5: the year review, MY JOURNEY. */
+  open_review() {
+    if (this.current_popup !== '') {
+      return false;
+    }
+    this.review_popup.open();
+    this._show_popup('review');
+    if (Game.year_review_due()) {
+      Game.year_review_seen();
+    }
     return true;
   }
 
@@ -1693,6 +1747,12 @@ export class UiRoot extends CanvasLayer {
         break;
       case 'izzat':
         this.izzat_popup.close();
+        break;
+      case 'branch':
+        this.branch_popup.close();
+        break;
+      case 'review':
+        this.review_popup.close();
         break;
       case 'promo':
         this.promo_popup.close();
@@ -2319,7 +2379,7 @@ export class UiRoot extends CanvasLayer {
       if (mb.pressed && mb.button_index === MOUSE_BUTTON_LEFT) {
         this._popup_dim.accept_event();
         // Only settings and the phone close on an outside tap; offers need their X.
-        if (['settings', 'phone', 'gift', 'year', 'team', 'hotel', 'izzat'].has(this.current_popup) && !this.lock_close) {
+        if (['settings', 'phone', 'gift', 'year', 'team', 'hotel', 'izzat', 'branch'].has(this.current_popup) && !this.lock_close) {
           this._hide_popup();
         }
       }

@@ -387,6 +387,42 @@ const LINES = {
   },
   "fest_fog": {"text": "The fog has closed the highway! Feed the stranded truckers. Tap [k]FOG[/k].", "pose": "worried", "chip": true},
   "izzat_on": {"text": "People respect us on this highway now: [k]IZZAT[/k]! Spend it on the month card.", "pose": "cheer", "chip": true},
+  // ---- Year one, Stage 5 (23 Dec): January to March, the old dhaba, the end of the year
+  "year_january": {
+    "text": "January, Bhaiya, and there's a place for sale on [n]NH 48[/n]. Pinky says she can run this dhaba on her own.",
+    "pose": "point", "enter": "bottom", "chain": ["ledger"], "dim": true,
+  },
+  "year_january_2": {
+    "text": "She keeps it open and sends us a share, day and night. We build the next one! The move is in [k]BUILD[/k].",
+    "pose": "cheer", "chain": [], "dim": true,
+  },
+  "fest_lohri": {"text": "Happy Lohri! Kites all over the sky, and everyone wants peanuts. Tap [k]LOHRI[/k].", "pose": "cheer", "chip": true},
+  "branch_on": {"text": "Pinky sent the first money from the old dhaba! See it on the month card.", "pose": "cheer", "chip": true},
+  "year_february": {
+    "text": "February! Simran calls me every evening now, Bhaiya. Mostly we laugh at you. Eight tables, four waiters, she says!",
+    "pose": "cheer", "enter": "bottom", "chain": ["point"], "dim": true,
+  },
+  "year_february_2": {
+    "text": "And the truckers here need beds too. This dhaba gets its own [n]HOTEL[/n], and we need a third partner.",
+    "pose": "ledger", "chain": [], "dim": true,
+  },
+  "fest_basant": {"text": "Basant Panchami! Yellow turbans, yellow saris, yellow rice. Tap [k]BASANT[/k].", "pose": "cheer", "chip": true},
+  "hotel_ready_48": {"text": "We can open a hotel here too, Bhaiya. Tap [k]HOTEL[/k] on the month card.", "pose": "point", "chip": true},
+  "year_march": {
+    "text": "March, Bhaiya. The last page of my book. Three rooms, a Holi bonus for everyone... and Simran says Papa-ji is coming for Holi.",
+    "pose": "ledger", "enter": "bottom", "chain": ["cheer"], "dim": true,
+  },
+  "fest_holi": {"text": "Holi hai! Watch your clothes, Bhaiya. Tap [k]HOLI[/k].", "pose": "cheer", "chip": true},
+  //      the Holi scene (FatherVisits visit 4): arrival chip, their talk, the read
+  "visit4_arrive": {"text": "Bhaiya! It's them. And he's wearing WHITE. On HOLI!", "pose": "cheer", "chip": true},
+  "visit4_talk": {
+    "text": "Namaste, Papa-ji! Two dhabas, two hotels, and every bill in this book. You called it a tea stall. Remember?",
+    "pose": "namaste", "enter": "bottom", "chain": ["ledger"], "dim": false,
+  },
+  "visit4_read": {
+    "text": "He put the first colour on you himself, Bhaiya! And the roka is fixed. I'm getting a [n]BHABHI[/n]!",
+    "pose": "cheer", "enter": "bottom",
+  },
   // ---- Year one, Stage 2 (17 Dec): staff moments and the festival bonus (chips)
   "moment_payday": {"text": "It's payday, Bhaiya! Tap [k]TEAM[/k] and pay everyone.", "pose": "ledger", "chip": true},
   "moment_waiting": {"text": "Someone on the staff wants a word, Bhaiya. Tap [k]TEAM[/k].", "pose": "point", "chip": true},

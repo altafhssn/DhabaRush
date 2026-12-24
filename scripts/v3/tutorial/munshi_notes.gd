@@ -858,8 +858,13 @@ func _chip_lines() -> bool:
 	if Game.year_stars_on() and not Game.note_seen("stars_on"):
 		return _chip_note("stars_on", "stars_on")
 	# Year one, Stage 4: the hotel can open (November); Izzat opens (December).
-	if Game.hotel_available() and not Game.hotel_open() and not Game.note_seen("hotel_ready"):
-		return _chip_note("hotel_ready", "hotel_ready")
+	# (Stage 5: NH 48's hotel has its own note and line)
+	var hk: String = "hotel_ready_48" if Game.branch_on() else "hotel_ready"
+	if Game.hotel_available() and not Game.hotel_open() and not Game.note_seen(hk):
+		return _chip_note(hk, hk)
+	# Year one, Stage 5: the old dhaba, now Pinky's, sent its first money.
+	if Game.branch_on() and not Game.note_seen("branch_on") and float(Game.branch_state().get("paid", 0.0)) > 0.0:
+		return _chip_note("branch_on", "branch_on")
 	if bool(Game.izzat_state().get("on", false)) and not Game.note_seen("izzat_on"):
 		return _chip_note("izzat_on", "izzat_on")
 	# Story (4 Nov): Rani points at Simran's first message once PHONE shows,
@@ -901,6 +906,17 @@ func _year_lines() -> bool:
 	if not bool(st.get("on", false)):
 		return false
 	var m: int = int(st.get("month", 0))
+	# Stage 5: March's Holi scene (FatherVisits) comes before the hisaab, and
+	# the year review once its books are closed.
+	if Game.year_scene_due():
+		return false
+	if Game.year_review_due():
+		var rui: Node = Refs.ui
+		if rui == null or not is_instance_valid(rui) or not rui.has_method("open_review") or not bool(rui.call("open_review")):
+			return false
+		_calm = 0.0
+		print("[munshi] year review at %.1f" % Refs.clock)
+		return true
 	if bool(st.get("done", false)):
 		if _hisaab_auto == m:
 			return false

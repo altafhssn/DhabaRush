@@ -1,10 +1,10 @@
 {
  "format": 1,
- "version": "c53206d-18535ff817",
+ "version": "8ab45e1-0fabd2a382",
  "base": "urls are relative to web/ (the page's folder)",
- "total_bytes": 12721759,
- "boot_bytes": 9842951,
- "count": 186,
+ "total_bytes": 12979389,
+ "boot_bytes": 10100581,
+ "count": 188,
  "shared": {
   "palette": "assets/textures/palette.png",
   "splash": "assets/textures/boot_splash.png",
@@ -105,7 +105,7 @@
    "bytes": 36988,
    "boot": true,
    "palette": true,
-   "from": "v3/story/father_visits.gd:209"
+   "from": "v3/story/father_visits.gd:223"
   },
   "res://assets/models/car_blue.glb": {
    "url": "assets/models/car_blue.glb",
@@ -179,6 +179,14 @@
    "palette": true,
    "from": "v3/world/event_deco.gd:23"
   },
+  "res://assets/models/deco_lohri.glb": {
+   "url": "assets/models/deco_lohri.glb",
+   "type": "glb",
+   "bytes": 70120,
+   "boot": true,
+   "palette": true,
+   "from": "v3/world/festival_deco.gd:80"
+  },
   "res://assets/models/dhaba_v3.glb": {
    "url": "assets/models/dhaba_v3.glb",
    "type": "glb",
@@ -217,7 +225,7 @@
    "bytes": 91252,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:4006"
+   "from": "v3/world/sim.gd:4009"
   },
   "res://assets/models/family_table.glb": {
    "url": "assets/models/family_table.glb",
@@ -321,7 +329,7 @@
    "bytes": 43320,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:3994"
+   "from": "v3/world/sim.gd:3997"
   },
   "res://assets/models/growth_sand.glb": {
    "url": "assets/models/growth_sand.glb",
@@ -649,7 +657,7 @@
    "bytes": 5648,
    "boot": true,
    "palette": true,
-   "from": "v3/story/father_visits.gd:255"
+   "from": "v3/story/father_visits.gd:274"
   },
   "res://assets/models/pass_rabri.glb": {
    "url": "assets/models/pass_rabri.glb",
@@ -865,7 +873,7 @@
    "bytes": 65100,
    "boot": true,
    "palette": true,
-   "from": "v3/story/father_visits.gd:238"
+   "from": "v3/story/father_visits.gd:257"
   },
   "res://assets/models/story_simran.glb": {
    "url": "assets/models/story_simran.glb",
@@ -873,7 +881,7 @@
    "bytes": 54784,
    "boot": true,
    "palette": true,
-   "from": "v3/story/father_visits.gd:277"
+   "from": "v3/story/father_visits.gd:296"
   },
   "res://assets/models/street_v3.glb": {
    "url": "assets/models/street_v3.glb",
@@ -881,7 +889,7 @@
    "bytes": 1625004,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:4000"
+   "from": "v3/world/sim.gd:4003"
   },
   "res://assets/models/tandoor_lock.glb": {
    "url": "assets/models/tandoor_lock.glb",
@@ -889,7 +897,7 @@
    "bytes": 55728,
    "boot": true,
    "palette": true,
-   "from": "v3/world/sim.gd:4084"
+   "from": "v3/world/sim.gd:4089"
   },
   "res://assets/models/tandoor_station.glb": {
    "url": "assets/models/tandoor_station.glb",
@@ -1081,6 +1089,12 @@
    "bytes": 94215,
    "boot": true
   },
+  "res://assets/textures/branch_card.png": {
+   "url": "assets/textures/branch_card.png",
+   "type": "texture",
+   "bytes": 179019,
+   "boot": true
+  },
   "res://assets/textures/narrator/rani_face.png": {
    "url": "assets/textures/narrator/rani_face.png",
    "type": "texture",
@@ -1146,7 +1160,7 @@
   },
   "res://data/economy_v3.json": {
    "url": "assets/data/data/economy_v3.json",
-   "bytes": 94069,
+   "bytes": 102560,
    "type": "json",
    "boot": true
   },
@@ -1697,6 +1711,7 @@
   "res://assets/models/jassi.glb": "falls through to the code's list [economy name Jassi (stations.*.staff)]",
   "res://assets/models/kamla.glb": "falls through to the code's list [economy name Kamla (stations.*.staff)]",
   "res://assets/models/kishan.glb": "falls through to the code's list [economy name Kishan (stations.*.staff)]",
+  "res://assets/models/meenu.glb": "falls through to the code's list [economy name Meenu (year.branch.staff.*)]",
   "res://assets/models/prop_kadai_4.glb": "placeholder box [data/economy_v3.json locations.nh48.stations.kadai.menu[3] has no prop (station_node.gd prop_%s_%d)]",
   "res://assets/models/rinku.glb": "falls through to the code's list [economy name Rinku (stations.*.staff)]",
   "res://assets/models/shambhu.glb": "falls through to the code's list [economy name Shambhu (waiters.names)]",

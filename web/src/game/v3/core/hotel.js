@@ -83,6 +83,16 @@ export class Hotel extends RefCounted {
     this._last_phase = -1.0;
   }
 
+  /** Stage 5: the old hotel stays behind with the old dhaba. */
+  on_promoted(kind) {
+    if (kind === 'move' && this._year()) {
+      if (this.opened) {
+        print(fmt('[hotel] the old hotel stays with the old dhaba (%d rooms)', this.rooms.length));
+      }
+      this.reset();
+    }
+  }
+
   tick(delta) {
     this._t += delta;
     if (this._t < CHECK_S) {
@@ -308,8 +318,19 @@ export class Hotel extends RefCounted {
     const e = this.game !== null ? this.game.eco : null;
     if (is_dict(e)) {
       const y = dget(e, 'year', null);
-      if (is_dict(y) && is_dict(dget(y, 'hotel', null)) && key in y['hotel']) {
-        return y['hotel'][key];
+      if (is_dict(y) && is_dict(dget(y, 'hotel', null))) {
+        // (Stage 5: year.hotel.at.<location id> may replace any number for that highway)
+        const h = y['hotel'];
+        const at = dget(h, 'at', null);
+        if (is_dict(at) && this.game.has_method('location_id')) {
+          const here = dget(at, str(this.game.call('location_id')), null);
+          if (is_dict(here) && key in here) {
+            return here[key];
+          }
+        }
+        if (key in h) {
+          return h[key];
+        }
       }
     }
     return DEF[key];

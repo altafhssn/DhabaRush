@@ -2121,15 +2121,155 @@
           "trav_trucker"
         ]
       ]
+    },
+    "lohri": {
+      "_comment": "Year one, Stage 5 (23 Dec 2026): January's festival, the tested guest rush (bus every 100 s, owner 19 Dec) with its own name, look and lines (owner, 23 Dec). look: lohri: warm fire-coloured bulbs and the bonfire in the yard.",
+      "title": "LOHRI",
+      "button": "LOHRI",
+      "info": "Lohri night! Families stop for sesame sweets and a warm fire on the way home.",
+      "goal_text": "Serve {n} Lohri guests",
+      "look": "lohri",
+      "bulbs": [
+        "#FF8A1F",
+        "#FFC24D",
+        "#FF5A2A"
+      ],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_sardar",
+          "trav_family_f"
+        ],
+        [
+          "trav_farmer",
+          "trav_elder"
+        ]
+      ]
+    },
+    "basant": {
+      "_comment": "Year one, Stage 5 (23 Dec 2026): February's festival, the tested guest rush (bus every 100 s, owner 19 Dec) with its own name, look and lines (owner, 23 Dec). look: basant: yellow bulbs.",
+      "title": "BASANT PANCHAMI",
+      "button": "BASANT",
+      "info": "Basant Panchami! Everyone is in yellow, the mustard is in flower and kites are up.",
+      "goal_text": "Serve {n} Basant guests",
+      "look": "basant",
+      "bulbs": [
+        "#FFD21F",
+        "#FFF07A",
+        "#FFB800"
+      ],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_family_f",
+          "trav_student"
+        ],
+        [
+          "trav_family_m",
+          "trav_elder"
+        ]
+      ]
+    },
+    "holi": {
+      "_comment": "Year one, Stage 5 (23 Dec 2026): March's festival, the tested guest rush (bus every 100 s, owner 19 Dec) with its own name, look and lines (owner, 23 Dec). look: holi: pink, blue and green bulbs and puffs of colour in the yard.",
+      "title": "HOLI",
+      "button": "HOLI",
+      "info": "Holi hai! Colour on every face, and everyone wants chai and gujiya.",
+      "goal_text": "Serve {n} Holi guests",
+      "look": "holi",
+      "bulbs": [
+        "#FF3D8B",
+        "#2FA8FF",
+        "#3DDC5A"
+      ],
+      "start_s": 180,
+      "first_s": 5,
+      "bus_interval_s": 100,
+      "riders": 6,
+      "min_room": 2,
+      "steps": [
+        24,
+        60,
+        126
+      ],
+      "reward_minutes": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "reward_min": [
+        50.0,
+        75.0,
+        125.0
+      ],
+      "bus": "bus_baraat",
+      "guests": [
+        [
+          "trav_student",
+          "trav_family_f"
+        ],
+        [
+          "trav_techie",
+          "trav_family_m"
+        ]
+      ]
     }
   },
   "year": {
-    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Stage 3 (17 Dec): months 3 to 6, promo_cost (x the Family Dhaba's price, Stage 0: 12,000), stars; a month may also hold renovate (the Family Dhaba may be bought), stars, story_stay {name, station, from} (a scripted job offer, goal kind kept), and reset renovated with dial_pre, band_pre, level_cap_pre (prices until the Family Dhaba is bought). Stage 4 (22 Dec): months 7 to 9, the hotel and izzat blocks; a month may also hold hotel (true: the hotel may be opened), rooms_max, izzat (Izzat opens, and stays open), story_partner ({name, station} or {pick: loyal}: a scripted partner offer, goal kind partners). Months 10 to 12 come in Stage 5; past the last month the year holds with no locks and the last month's prices.",
+    "_comment": "Year one, Stage 1 (17 Dec 2026; docs/year-one/build-plan.md, numbers from the Stage 0 paper test, tools/sim/year1/tuned.json). Read by scripts/v3/core/year.gd for a game whose tutorial ends with the year present (old saves never start it). Each month: dial (x every post-tutorial cost on top of difficulty.cost_mult, not the CHOWKIDAR), band_from (each level above it costs x steep more), level_cap, stations (counters that may be built), grow (highest growth stage), tables_max, waiters_max, gallas_max, sign_max, watch_max (caps on buying; nothing owned is taken away), festival (an event id), goals and Rani's hisaab line. Stage 3 (17 Dec): months 3 to 6, promo_cost (x the Family Dhaba's price, Stage 0: 12,000), stars; a month may also hold renovate (the Family Dhaba may be bought), stars, story_stay {name, station, from} (a scripted job offer, goal kind kept), and reset renovated with dial_pre, band_pre, level_cap_pre (prices until the Family Dhaba is bought). Stage 4 (22 Dec): months 7 to 9, the hotel and izzat blocks; a month may also hold hotel (true: the hotel may be opened), rooms_max, izzat (Izzat opens, and stays open), story_partner ({name, station} or {pick: loyal}: a scripted partner offer, goal kind partners). Stage 5 (23 Dec): months 10 to 12; a month may also hold move (the move to NH 48 may be bought), reset moved (as renovated, until the move), hotel_wait (after the move the new hotel waits for a later month), scene (holi: the closing scene), a goal after_reset (nothing of the old dhaba counts). Past the last month the year is over: no locks, no goals, the last month's prices.",
     "steep": 1.03,
     "watch_levels": 2,
-    "promo_cost": {"renovation": 1.2, "hotel": 4.0},
+    "promo_cost": {"renovation": 1.2, "hotel": 4.0, "move": 2.3},
+    "build_dur": {"_comment": "Year one, Stage 5 (23 Dec 2026): a year game's own building times in seconds (growth.builds otherwise): the move to NH 48 is built in 3 minutes, not 30: a longer wait only piled up cash that bought the new dhaba in one go (timing run, 23 Dec).", "move": 180},
+    "branch": {
+      "_comment": "Year one, Stage 5 (23 Dec 2026): the old dhaba after the move (scripts/v3/core/branch.gd), Stage 0 number: share of what it and its hotel took a minute on the day of the move, sent every send_s seconds of play; staff: NH 48's own cooks at the counters whose cook (manager) stayed behind.",
+      "share": 0.25,
+      "send_s": 30.0,
+      "manager": "Pinky",
+      "staff": {"chai": ["Sonu", "Rinku", "Meenu"]}
+    },
     "hotel": {
-      "_comment": "Year one, Stage 4 (22 Dec 2026): the highway hotel (scripts/v3/core/hotel.gd), Stage 0 numbers (tools/sim/year1/tuned.json content.hotel): opening cost x the price multiplier x promo_cost.hotel (12,000 x 2 = 24,000 at the Family Dhaba); room n+1 room_costs[n-1], room level L level_cost_base x level_cost_growth^(L-1), both x the price multiplier x the month's dial; a room at level L earns rate_base x rate_growth^(L-1) x the price multiplier a night; a night's guests = guests_per_tpm x the travellers a minute, filling the best rooms first; paid at dawn of each day cycle; looks: the level each room look starts at (owner, 22 Dec: 3 looks). 23 Dec (owner, after the nine-month run): room_costs 200 / 300 / 450 -> 13,000 / 20,000 / 32,000 (about 2, 3 and 4.5 minutes of December takings), rate_base 150 -> 600, level_cost_base 250 -> 2,000.",
+      "_comment": "Year one, Stage 4 (22 Dec 2026): the highway hotel (scripts/v3/core/hotel.gd), Stage 0 numbers (tools/sim/year1/tuned.json content.hotel): opening cost x the price multiplier x promo_cost.hotel (12,000 x 2 = 24,000 at the Family Dhaba); room n+1 room_costs[n-1], room level L level_cost_base x level_cost_growth^(L-1), both x the price multiplier x the month's dial; a room at level L earns rate_base x rate_growth^(L-1) x the price multiplier a night; a night's guests = guests_per_tpm x the travellers a minute, filling the best rooms first; paid at dawn of each day cycle; looks: the level each room look starts at (owner, 22 Dec: 3 looks). 23 Dec (owner, after the nine-month run): room_costs 200 / 300 / 450 -> 13,000 / 20,000 / 32,000 (about 2, 3 and 4.5 minutes of December takings), rate_base 150 -> 600, level_cost_base 250 -> 2,000. at.<highway>: numbers for that highway only. 24 Dec (owner): NH 48 rate_base 600 -> 1,500, because its prices follow the month's dial and its pay did not (three rooms paid about 5 % of the takings).",
       "cost": 3000.0,
       "rooms_start": 1,
       "rooms_max": 4,
@@ -2140,7 +2280,10 @@
       "rate_base": 600.0,
       "rate_growth": 1.5,
       "guests_per_tpm": 0.35,
-      "looks": [1, 3, 5]
+      "looks": [1, 3, 5],
+      "at": {
+        "nh48": {"rate_base": 1500.0}
+      }
     },
     "izzat": {
       "_comment": "Year one, Stage 4 (22 Dec 2026): Izzat stars (scripts/v3/core/izzat.gd; owner, 22 Dec: small perks). From the first month with izzat: true (December): earned for each festival step claimed (1 / 2 / 3), each month's books closed (3) and each recipe star (1); on the day it opens, every month already closed and every star already earned is paid. Spent on three perks, each 3 levels at costs: cooks (x (1 + cook_pct x level) speed), waiters (the same for waiters), prices (x (1 + price_pct x level)). 23 Dec (owner): costs 5 / 10 / 20 -> 10 / 20 / 40, because the back pay bought 8 of the 9 levels at once.",
@@ -2586,6 +2729,170 @@
           }
         ],
         "hisaab": "December's books are closed. The fog trapped half the highway here and every room was full. Bhaiya... is it time for a bigger highway?"
+      },
+      {
+        "id": "january",
+        "name": "JANUARY",
+        "festival": "lohri",
+        "move": true,
+        "reset": "moved",
+        "dial_pre": 0.342,
+        "band_pre": 180,
+        "level_cap_pre": 280,
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 2,
+        "hotel": true,
+        "hotel_wait": true,
+        "rooms_max": 4,
+        "izzat": true,
+        "dial": 8.542,
+        "band_from": 0,
+        "level_cap": 150,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "nh48",
+            "kind": "moved",
+            "text": "Open the dhaba on NH 48"
+          },
+          {
+            "id": "kadai48",
+            "text": "Build the {name} on NH 48",
+            "kind": "built",
+            "station": "kadai",
+            "after_reset": true
+          },
+          {
+            "id": "lv50j",
+            "text": "Every NH 48 counter to Lv {n}",
+            "kind": "levels",
+            "n": 50,
+            "after_reset": true
+          },
+          {
+            "id": "lohri",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "A new highway, a new dhaba, and Papa-ji brought Simran to see it. January's books are closed, Bhaiya. Two dhabas now!"
+      },
+      {
+        "id": "february",
+        "name": "FEBRUARY",
+        "festival": "basant",
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 3,
+        "hotel": true,
+        "rooms_max": 1,
+        "izzat": true,
+        "story_partner": {
+          "pick": "loyal"
+        },
+        "dial": 2.271,
+        "band_from": 50,
+        "level_cap": 200,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "tables8",
+            "kind": "tables",
+            "n": 8
+          },
+          {
+            "id": "waiters4",
+            "kind": "waiters",
+            "n": 4
+          },
+          {
+            "id": "partner3",
+            "kind": "partners",
+            "n": 3,
+            "text": "A third junior partner"
+          },
+          {
+            "id": "hotel48",
+            "kind": "hotel",
+            "text": "Open a hotel on NH 48"
+          },
+          {
+            "id": "lv100",
+            "kind": "levels",
+            "n": 100
+          },
+          {
+            "id": "basant",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "Two dhabas, two hotels, three partners. Simran and I counted February's books together, Bhaiya. She's faster than me!"
+      },
+      {
+        "id": "march",
+        "name": "MARCH",
+        "festival": "holi",
+        "bonus": "Holi",
+        "scene": "holi",
+        "tables_max": 8,
+        "waiters_max": 4,
+        "partners_max": 3,
+        "hotel": true,
+        "rooms_max": 4,
+        "izzat": true,
+        "dial": 1.415,
+        "band_from": 100,
+        "level_cap": 250,
+        "stations": [
+          "chai",
+          "tandoor",
+          "lassi",
+          "kadai"
+        ],
+        "grow": 2,
+        "gallas_max": 2,
+        "sign_max": 6,
+        "watch_max": 2,
+        "goals": [
+          {
+            "id": "rooms3",
+            "kind": "rooms",
+            "n": 3
+          },
+          {
+            "id": "holi_bonus",
+            "kind": "bonus",
+            "text": "Decide the Holi bonus"
+          },
+          {
+            "id": "lv150",
+            "kind": "levels",
+            "n": 150
+          },
+          {
+            "id": "holi",
+            "kind": "event"
+          }
+        ],
+        "hisaab": "The last page of the year, Bhaiya. I opened this book when we had one chai counter. Tap CONTINUE and see how far we came."
       }
     ]
   },

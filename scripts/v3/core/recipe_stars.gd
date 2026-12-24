@@ -9,8 +9,10 @@ extends RefCounted
 ## serves ("bonus"). A star at each of economy year.stars.tiers serves x the
 ## counter's factor (station_mult) x the dish's menu slot factor (slot_mult),
 ## rounded. Each star adds pct (1 %) to that dish's price (Game.dish_price and
-## Game.price_mean read dish_mult()). Tracks are kept per full dish id; the
-## move to another highway (Stage 5) will need them per menu slot (X3.1).
+## Game.price_mean read dish_mult()). Tracks are kept per full dish id. The
+## move to another highway (Stage 5, on_promoted("move")) hands each dish's
+## serves and stars to the dish in the same slot of the new menu (X3.1); a
+## slot that is locked again keeps its stars for when it is back.
 ## A new star: Game.star_earned(dish id, stars) and rate_changed (prices
 ## moved); the HUD shows a toast. Checked every CHECK_S s.
 ## The salaam's star (gift()): the next star of the least-starred dish on the
@@ -71,6 +73,39 @@ func tick(delta: float) -> void:
 	_check_new()
 
 
+## Stage 5: the move to the next highway changes every menu. The dish in slot k
+## of a counter takes over the serves and stars of the old menu's slot k.
+func on_promoted(kind: String) -> void:
+	if kind != "move" or not on or game == null:
+		return
+	var done: Array = game.get("_locations_done")
+	if done.is_empty():
+		return
+	var dc: Variant = game.get("dish_counts")
+	var nb: Dictionary = {}
+	var nx: Dictionary = {}
+	var ns: Dictionary = {}
+	var kept: int = 0
+	for sid in game.station_ids():
+		var id: String = str(sid)
+		var old: Array = game.call("location_dish_ids", str(done.back()), id)
+		var cur: Array = game.dish_ids(id)
+		for k in mini(old.size(), cur.size()):
+			var a: String = str(old[k])
+			var b: String = str(cur[k])
+			nb[b] = int((dc as Dictionary).get(b, 0)) if dc is Dictionary else 0
+			var n: int = _serves(a)
+			if n > 0:
+				nx[b] = n
+			if int(seen.get(a, 0)) > 0:
+				ns[b] = int(seen[a])
+				kept += int(seen[a])
+	base = nb
+	bonus = nx
+	seen = ns
+	print("[stars] the move keeps %d stars by menu place" % kept)
+
+
 # ================================================================ public (Game delegates here)
 ## A dish's stars (0 while off). Read from the once-a-second count (seen):
 ## prices read this on every sale and every rate sample.
@@ -120,8 +155,10 @@ func total() -> int:
 	if not _live() or not on:
 		return 0
 	var out: int = 0
-	for d in _dishes():
-		out += stars_of(str(d))
+	# (every dish of the menus: after a move the locked places keep theirs)
+	for sid in game.station_ids():
+		for d in game.dish_ids(str(sid)):
+			out += stars_of(str(d))
 	return out
 
 

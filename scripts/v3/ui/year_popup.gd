@@ -25,6 +25,10 @@ signal started(month: int)
 ## Stage 2: DECIDE on a "bonus" goal (UiRoot opens the TEAM card's bonus);
 ## Stage 3: TEAM on a "kept" goal (kind "kept": the TEAM card).
 signal decide(kind: String)
+## Stage 5: MOVE on the "moved" goal (kind "moved": the BUILD panel's move row)
+## and OLD DHABA in the action button's place while a month is not done and
+## the branch runs (kind "branch": the old dhaba's card).
+var branch_button: UiButton
 ## Stage 4: the header's IZZAT button (visible once Izzat is open).
 var izzat_button: UiButton
 
@@ -158,6 +162,13 @@ func _build() -> void:
 	action_button.position = Vector2((DESIGN.x - 440.0) * 0.5, DESIGN.y - 90.0 - 44.0)
 	action_button.tapped.connect(_on_action)
 	_body.add_child(action_button)
+	branch_button = UiButton.new("THE OLD DHABA", UiKit.TEAL, Vector2(360, 76))
+	branch_button.name = "BranchButton"
+	branch_button.set_font_sizes(24)
+	branch_button.position = Vector2((DESIGN.x - 360.0) * 0.5, DESIGN.y - 76.0 - 50.0)
+	branch_button.visible = false
+	branch_button.tapped.connect(func() -> void: decide.emit("branch"))
+	_body.add_child(branch_button)
 
 
 func _build_hisaab() -> void:
@@ -211,6 +222,7 @@ func _fit_height(n: int) -> void:
 		_card.size = Vector2(DESIGN.x, h)
 	_foot.position.y = foot_y
 	action_button.position.y = h - 90.0 - 44.0
+	branch_button.position.y = h - 76.0 - 50.0
 	_layout()
 
 
@@ -248,11 +260,11 @@ func _build_rows(goals: Array) -> void:
 		prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		prog.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var pay: UiButton = null
-		if str(g.get("kind", "")) in ["bonus", "kept", "partners", "hotel", "rooms"]:
+		if str(g.get("kind", "")) in ["bonus", "kept", "partners", "hotel", "rooms", "moved"]:
 			# Stage 3: a "kept" goal's TEAM opens the TEAM card (the job offer);
 			# Stage 4: "partners" TEAM too, "hotel" / "rooms" HOTEL (the hotel card).
 			var gk: String = str(g.get("kind", ""))
-			var cap: String = "DECIDE" if gk == "bonus" else ("HOTEL" if gk in ["hotel", "rooms"] else "TEAM")
+			var cap: String = "DECIDE" if gk == "bonus" else ("HOTEL" if gk in ["hotel", "rooms"] else ("MOVE" if gk == "moved" else "TEAM"))
 			pay = UiButton.new(cap, UiKit.SAFFRON, Vector2(150, 76))
 			pay.name = cap.capitalize() + str(k + 1)
 			pay.set_font_sizes(22)
@@ -285,6 +297,7 @@ func refresh() -> void:
 	var nm: String = str(st.get("name", ""))
 	if hisaab:
 		izzat_button.visible = false
+		branch_button.visible = false
 		if _h != DESIGN.y:
 			_sig = ""
 			_fit_height(-1)
@@ -317,7 +330,7 @@ func refresh() -> void:
 		sb.border_color = DONE_EDGE if done else UiKit.CARD.darkened(0.16)
 		var prog: Label = r["prog"]
 		var pay: UiButton = r["pay"]
-		if kind in ["bonus", "kept", "hotel"]:
+		if kind in ["bonus", "kept", "hotel", "moved"]:
 			prog.visible = done
 			prog.text = tr("DONE")
 			if pay != null:
@@ -343,6 +356,7 @@ func refresh() -> void:
 	_foot.text = tr("Played this month: {n} min").replace("{n}", str(mins))
 	var month_done: bool = bool(st.get("done", false))
 	action_button.visible = month_done
+	branch_button.visible = not month_done and bool(UiKit.gcall("branch_on", [], false))
 	action_button.set_caption(tr("CLOSE THE BOOKS"))
 
 

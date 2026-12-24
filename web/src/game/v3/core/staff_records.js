@@ -155,6 +155,50 @@ export class StaffRecords extends RefCounted {
     this._t = SYNC_S;
   }
 
+  /** Stage 5: the move to the next highway. The branch's manager (Pinky) stays at
+   *  the old dhaba: her record leaves the counter ("branch:<counter>", off the
+   *  floor; a partner stays a partner), and the counter's other cooks keep their
+   *  records under the names of the new line-up (module "branch" cook_name()). */
+  on_promoted(kind) {
+    if (kind !== 'move' || !this.game.has_method('branch_on') || !bool(this.game.call('branch_on'))) {
+      return;
+    }
+    const boss = str(dget(this.game.call('branch_state'), 'manager', ''));
+    for (const sid of this.game.station_ids()) {
+      const id = str(sid);
+      const old = {};
+      let mine = false;
+      const mykeys = Object.keys(this.workers).filter((key) => key.startsWith('cook:' + id + ':'));
+      for (const key of mykeys) {
+        const nm = str(dget(this.workers[key], 'name', ''));
+        if (nm === boss) {
+          mine = true;
+        }
+        old[nm] = this.workers[key];
+      }
+      if (!mine) {
+        continue;
+      }
+      for (const key of mykeys) {
+        delete this.workers[key];
+      }
+      const b = old[boss];
+      b['on'] = false;
+      this.workers['branch:' + id] = b;
+      for (let k = 0; k < 3; k++) {
+        const nm = str(this.game.station_staff_name(id, k));
+        if (nm in old && nm !== boss) {
+          this.workers[fmt('cook:%s:%d', id, k)] = old[nm];
+          delete old[nm];
+        }
+      }
+      if (str(dget(this.moment, 'key', '')).startsWith('cook:' + id + ':')) {
+        this.moment = {};
+      }
+      print(fmt('[staff] %s stays to run the old dhaba', boss));
+    }
+  }
+
   tick(delta) {
     this._t += delta;
     if (this._t < SYNC_S) {
